@@ -4,6 +4,7 @@
     EXPENSE_CATEGORIES,
     EXPENSE_CATEGORY_LABEL,
     moneyAmountText,
+    formatMoney,
     parseMoney,
     type Expense,
     type ExpenseCategory
@@ -86,7 +87,13 @@
     placeholder="0.00"
     mono
     inputmode="decimal"
-    hint={amount.trim() !== '' && money === null ? `That is not an amount of ${currency}.` : undefined}
+    hint={amount.trim() === ''
+      ? undefined
+      : money === null
+        ? `That is not an amount of ${currency}.`
+        : /[.,]/.test(amount)
+          ? `Reads as ${formatMoney(money)}.`
+          : undefined}
     bind:value={amount}
   />
   <div class="chip-row" role="group" aria-label="Currency">

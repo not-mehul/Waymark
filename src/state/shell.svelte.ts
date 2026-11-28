@@ -1,12 +1,11 @@
 // The page's side of the Android shell: what it hands over (the reminders to
 // post, the journey to draw, the widget's bookings) and what comes in from it
 // (a reminder or the widget tapped, an email or a trip shared in, a link from
-// a sibling app, the earlier app's trips on the first launch). In a browser
-// none of this runs.
+// a sibling app, the earlier app's trips on the first launch).
 
 import { liveQuery } from 'dexie';
 import { parseLink } from '../platform/links';
-import { callNative, isNativeShell, onNativeEvent } from '../platform/native';
+import { callNative, onNativeEvent } from '../platform/native';
 import type { HandoverSource } from '../share/handover';
 import { readTripCode, readTripText } from '../share/files';
 import { openSharedText, showIncoming } from './actions';
@@ -26,7 +25,6 @@ const SETTLE_MILLIS = 1_000;
 
 /** Keeps the shell's reminders, journey and widget in step with the trips. */
 export function startShellSync(): void {
-  if (!isNativeShell()) return;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const soon = () => {
     if (timer) clearTimeout(timer);
@@ -52,15 +50,19 @@ export function startShellSync(): void {
 
 async function push(): Promise<void> {
   const now = Date.now();
+  // Two separate jobs: a widget that cannot be drawn must not stop reminders, nor the other way round.
   try {
-    const [itinerary, next] = await Promise.all([
-      trips.reminderItinerary(now),
-      trips.nextAcrossTrips(now, WIDGET_ENTRIES)
-    ]);
+    const itinerary = await trips.reminderItinerary(now);
     await callNative('schedule', { ...shellSchedule(itinerary, settings.reminders, now) });
-    await callNative('updateWidget', { entries: widgetEntries(next) });
   } catch (err) {
-    console.error('Could not update the shell', err);
+    console.error('Could not update the reminders', err);
+  }
+  try {
+    await callNative('updateWidget', {
+      entries: widgetEntries(await trips.nextAcrossTrips(now, WIDGET_ENTRIES))
+    });
+  } catch (err) {
+    console.error('Could not update the widget', err);
   }
 }
 
@@ -70,7 +72,7 @@ async function push(): Promise<void> {
  * remind about. Turned down, they can be allowed from system settings.
  */
 export async function askForReminders(): Promise<void> {
-  if (!isNativeShell() || !settings.reminders.anyOn || asked()) return;
+  if (!settings.reminders.anyOn || asked()) return;
   try {
     localStorage.setItem(ASKED, '1');
   } catch {

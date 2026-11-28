@@ -1,7 +1,7 @@
 // Hands the trip to whatever the traveler wants to keep it in: a Waymark trip
 // file another phone opens back into a whole trip, a calendar file, the
-// itinerary as markdown, or printed pages (which the print dialog also saves
-// as a PDF). Nothing is uploaded by Waymark itself. Ported from TripExport.kt.
+// itinerary as markdown, or printed pages (which Android's print dialog also
+// saves as a PDF). Nothing is uploaded by Waymark itself. Ported from TripExport.kt.
 
 import { mount, unmount } from 'svelte';
 import PrintItinerary from '../components/share/PrintItinerary.svelte';
@@ -12,7 +12,7 @@ import { markdownFileName, renderMarkdown } from '../domain/markdown';
 import type { WeatherDay } from '../domain/model';
 import { systemZone, todayIn } from '../domain/time';
 import { weatherStops } from '../domain/weather';
-import { callNative, isNativeShell } from '../platform/native';
+import { callNative } from '../platform/native';
 import { shareFile } from '../share/files';
 import { archiveOf, encodeArchive, MIME } from '../share/trip-archive';
 import { weather } from './app';
@@ -78,22 +78,13 @@ export async function printItinerary(model: TripModel): Promise<void> {
   document.body.append(host);
   const view = mount(PrintItinerary, { target: host, props: { blocks, footer: `${d.trip.name} · Waymark` } });
   document.body.classList.add('printing');
-  const done = () => {
-    document.body.classList.remove('printing');
-    void unmount(view);
-    host.remove();
-    window.removeEventListener('afterprint', done);
-  };
-  if (isNativeShell()) {
-    // The WebView has no print dialog of its own: the shell hands this page,
-    // laid out for print, to Android's, and answers once the job is spooled.
-    await callNative('print', { name: d.trip.name }).catch((err: unknown) => {
-      console.error('Print', err);
-      ui.notify('The itinerary could not be printed.', 'error');
-    });
-    done();
-    return;
-  }
-  window.addEventListener('afterprint', done);
-  window.print();
+  // The WebView has no print dialog of its own: the shell hands this page,
+  // laid out for print, to Android's, and answers once the job is spooled.
+  await callNative('print', { name: d.trip.name }).catch((err: unknown) => {
+    console.error('Print', err);
+    ui.notify('The itinerary could not be printed.', 'error');
+  });
+  document.body.classList.remove('printing');
+  void unmount(view);
+  host.remove();
 }

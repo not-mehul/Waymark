@@ -224,15 +224,21 @@ The page needs Node 24 (`.nvmrc`); nothing else.
 
 ```bash
 npm ci
-npm run dev        # the app in a browser, at http://localhost:5173
+npm run dev        # the page at a desk, at http://localhost:5173
 npm run check      # tokens and contrast, formatting, lint, types, tests, build
 npm test           # the unit suite alone
 ```
 
-In a browser the app is the whole app except what Android does for it:
-reminders, the widget, reading a barcode from a picture where the browser has
-no `BarcodeDetector`, and shares from other apps. Data lives in the browser's
-IndexedDB, so the browser build is also where to try a backup safely.
+**Waymark is an Android app.** The release page starts only inside the
+Capacitor shell; opened anywhere else it says so and does nothing. So that
+screens can still be built and tested at a desk, `npm run dev` and the e2e
+build (`vite build --mode e2e`) install a stand-in for the shell,
+`src/platform/dev-shell.ts`: files the app would hand to the share sheet are
+downloaded, printing opens the desktop print dialog, and everything only
+Android does (reminders, the widget, reading barcodes, shares from other apps,
+folder sync) resolves and does nothing. A release build leaves the stand-in
+out. Data lives in the desktop browser's IndexedDB, so the dev server is also
+where to try a backup safely.
 
 **The Android app** needs a JDK 21 and an Android SDK with API 37, found through
 `android/local.properties` or `ANDROID_HOME`:
@@ -404,14 +410,19 @@ from the Kotlin app on an emulator.
 
 
 
-### In a browser
+### At a desk, in Chromium
 
-`npm run test:e2e` builds the page and runs Playwright in Chromium at phone
-size, with the clock pinned and the time zone set to UTC.
+`npm run test:e2e` builds the page with the stand-in shell (`--mode e2e`) and
+runs Playwright in Chromium at phone size, with the clock pinned and the time
+zone set to UTC.
 
 - `a11y.spec.ts` — the shelf, a trip and its menu, a booking, the
   before-you-go list and finding a booking across trips each pass axe, and
   hold at 200% text without scrolling sideways
+- `hostile-files.spec.ts` — trip files made by hand to break things: a
+  booking a million years out is left out and the trip still opens, a trip
+  named twice opens once, a file with no readable dates says so, and a web
+  page passed off as a ticket is never kept
 - `flows.spec.ts` — a new trip set from the app's own calendar (nothing
   changes until Choose, the last day follows the first and can't go before
   it, the trip is still there after a reload); a stay added one question at a

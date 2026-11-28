@@ -4,7 +4,15 @@
 // properties are functions here, because these values go into IndexedDB as
 // plain objects.
 
-import { daysBetween, systemZone, zonedAt, zoneOrUtc, type LocalDate, type ZonedDateTime } from './time';
+import {
+  daysBetween,
+  isPlausibleMillis,
+  systemZone,
+  zonedAt,
+  zoneOrUtc,
+  type LocalDate,
+  type ZonedDateTime
+} from './time';
 
 // — Place ———————————————————————————————————————————————————————————————
 
@@ -392,6 +400,36 @@ export function chronological<T extends Segment>(segments: readonly T[]): T[] {
   );
 }
 
+/**
+ * A booking whose times can be shown, or null for one that cannot (a damaged
+ * file's time a million years out). One that ends before it starts is kept,
+ * ending as it starts, so the traveler sees it and can put the times right.
+ */
+export function withSaneTimes<T extends Segment>(s: T): T | null {
+  if (!isPlausibleMillis(s.startEpochMillis) || !isPlausibleMillis(s.endEpochMillis)) return null;
+  return s.endEpochMillis < s.startEpochMillis ? { ...s, endEpochMillis: s.startEpochMillis } : s;
+}
+
+/**
+ * A trip whose dates can be shown: an end before the start is swapped, and
+ * dates that cannot be read are taken from its bookings. Null when neither
+ * the trip nor any booking on it has a date Waymark can read.
+ */
+export function tripWithSaneTimes(t: Trip, segments: readonly Segment[]): Trip | null {
+  if (isPlausibleMillis(t.startEpochMillis) && isPlausibleMillis(t.endEpochMillis)) {
+    return t.endEpochMillis < t.startEpochMillis
+      ? { ...t, startEpochMillis: t.endEpochMillis, endEpochMillis: t.startEpochMillis }
+      : t;
+  }
+  const sane = segments.map(withSaneTimes).filter((s): s is Segment => s !== null);
+  if (sane.length === 0) return null;
+  return {
+    ...t,
+    startEpochMillis: Math.min(...sane.map((s) => s.startEpochMillis)),
+    endEpochMillis: Math.max(...sane.map((s) => s.endEpochMillis))
+  };
+}
+
 export function involves(s: Segment, travelerId: string): boolean {
   return s.travelerIds.length === 0 || s.travelerIds.includes(travelerId);
 }
@@ -557,17 +595,22 @@ export function addMoney(a: Money, b: Money): Money {
 
 /**
  * What a person typed, read as an amount of [currency]: "12.5", "12,50",
- * "1 200", "1,200.00". Null for anything that is not a positive amount with
- * no more decimals than the currency has.
+ * "1 200", "1,200.00", "1.200,00". Null for anything that is not a positive
+ * amount with no more decimals than the currency has, or whose thousands are
+ * not grouped in threes: "1.5.3" is a typo, not 153, and "0.001" euros is not
+ * one euro.
  */
 export function parseMoney(text: string, currency: string): Money | null {
-  const cleaned = [...text.trim()].filter((c) => c !== ' ' && c !== ' ' && c !== "'").join('');
+  const cleaned = [...text.trim()]
+    .filter((c) => c !== ' ' && c !== '\u00a0' && c !== '\u202f' && c !== "'")
+    .join('');
   if (cleaned === '') return null;
   const places = currencyDigits(currency);
   const decimal = decimalSeparator(cleaned, places);
   const cut = decimal === null ? -1 : cleaned.lastIndexOf(decimal);
   const whole = decimal === null ? cleaned : cleaned.slice(0, cut);
   const fraction = decimal === null ? '' : cleaned.slice(cut + 1);
+  if (!groupedInThrees(whole)) return null;
   const normalised = whole.replace(/[,.]/g, '') + (decimal === null ? '' : `.${fraction}`);
   const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(normalised);
   if (!match || (match[2] === '' && (match[3] ?? '') === '')) return null;
@@ -578,12 +621,22 @@ export function parseMoney(text: string, currency: string): Money | null {
   return { minor, currency };
 }
 
+/** "1,234,567" and "1234" yes; "1,23,4", "1.5.3" and "1,234.567.8" no. */
+function groupedInThrees(whole: string): boolean {
+  const marks = new Set(whole.match(/[,.]/g) ?? []);
+  if (marks.size === 0) return true;
+  if (marks.size > 1) return false;
+  const [first, ...rest] = whole.split([...marks][0]!);
+  return /^[+-]?\d{1,3}$/.test(first!) && rest.every((g) => /^\d{3}$/.test(g));
+}
+
 /**
  * Which of '.' and ',' marks the decimals in [text], if either does. With
  * both, the later one. With one, used once, it is the decimal mark unless
  * exactly three digits follow it in a currency that does not have three
- * decimals — "1,200" is twelve hundred, "12,50" twelve and a half. Used more
- * than once, it groups thousands.
+ * decimals and a whole number other than nought comes before — "1,200" is
+ * twelve hundred, "12,50" twelve and a half, and "0.001" a fraction. Used
+ * more than once, it groups thousands.
  */
 function decimalSeparator(text: string, places: number): '.' | ',' | null {
   const dot = text.lastIndexOf('.');
@@ -592,8 +645,11 @@ function decimalSeparator(text: string, places: number): '.' | ',' | null {
   const mark = dot >= 0 ? '.' : comma >= 0 ? ',' : null;
   if (mark === null) return null;
   if (text.split(mark).length - 1 > 1) return null;
-  const after = text.length - text.lastIndexOf(mark) - 1;
-  return after === 3 && places !== 3 ? null : mark;
+  const at = text.lastIndexOf(mark);
+  const after = text.length - at - 1;
+  const before = text.slice(0, at).replace(/^[+-]/, '');
+  const grouping = after === 3 && places !== 3 && /^[1-9]\d{0,2}$/.test(before);
+  return grouping ? null : mark;
 }
 
 /**

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { loadCatalog } from '../catalog/load';
-  import { callNative, isNativeShell } from '../platform/native';
-  import { NO_HANDOVER, runHandover } from '../share/handover';
+  import { callNative } from '../platform/native';
+  import { runHandover } from '../share/handover';
   import { listenToShell, nativeHandover, startShellSync } from '../state/shell.svelte';
   import { startKeeping } from '../state/keeping.svelte';
   import { openTripFile } from '../state/actions';
@@ -30,16 +30,17 @@
 
   onMount(() => {
     // The shelf is on screen: tell the shell, which reports the app fully drawn.
-    if (isNativeShell()) requestAnimationFrame(() => void callNative('ready').catch(() => undefined));
+    requestAnimationFrame(() => void callNative('ready').catch(() => undefined));
     // Every station and city, for reading places typed into a booking. Fetched
     // once, beside the page; nothing on the shelf waits for it.
     loadCatalog().catch((err: unknown) => console.error('Catalog', err));
     void (async () => {
       await trips.repair();
       // The Kotlin app's last copy of every trip, on the first launch after it.
-      const handover = await runHandover(isNativeShell() ? nativeHandover : NO_HANDOVER, trips).catch(
-        (err: unknown) => ({ outcome: 'failed' as const, reason: String(err) })
-      );
+      const handover = await runHandover(nativeHandover, trips).catch((err: unknown) => ({
+        outcome: 'failed' as const,
+        reason: String(err)
+      }));
       if (handover.outcome === 'imported') {
         ui.notify(
           handover.trips === 1 ? 'One trip moved across.' : `${handover.trips} trips moved across.`,
@@ -93,7 +94,12 @@
       {:else if modal.name === 'about'}
         <About />
       {:else if modal.name === 'import'}
-        <ImportPreview bundles={modal.bundles} existing={modal.existing} />
+        <ImportPreview
+          bundles={modal.bundles}
+          existing={modal.existing}
+          backup={modal.backup}
+          skipped={modal.skipped}
+        />
       {:else if modal.name === 'problem'}
         <Problem title={modal.title} detail={modal.detail} />
       {:else if modal.name === 'traveler'}

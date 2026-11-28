@@ -7,7 +7,7 @@
 import type { TripRepository } from '../db/trips';
 import { InvalidArchive, bundlesOf, decodeArchive } from './trip-archive';
 
-/** Where the handover file comes from: the native shell, or nowhere in a browser. */
+/** Where the handover file comes from: the native shell. */
 export interface HandoverSource {
   /** The file's text, or null when there is none. */
   read(): Promise<string | null>;
@@ -21,7 +21,7 @@ export interface HandoverSource {
 }
 
 export type HandoverResult =
-  /** No file: a fresh install, a browser, or a handover already done. */
+  /** No file: a fresh install, or a handover already done. */
   | { outcome: 'none' }
   /** Trips are in the earlier app's database, which a page cannot open, and there is no file. */
   | { outcome: 'stranded' }
@@ -60,9 +60,3 @@ export async function runHandover(source: HandoverSource, trips: TripRepository)
     bookings: [...expected.values()].reduce((a, b) => a + b, 0)
   };
 }
-
-/** No native shell: nothing to hand over. */
-export const NO_HANDOVER: HandoverSource = {
-  read: () => Promise.resolve(null),
-  remove: () => Promise.resolve()
-};

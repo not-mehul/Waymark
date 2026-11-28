@@ -41,6 +41,24 @@ export function isKnownZone(id: string): boolean {
   }
 }
 
+/** The earliest and latest instants a booking or a trip can hold: 1900 to 2200. */
+export const EARLIEST_MILLIS = Date.UTC(1900, 0, 1);
+export const LATEST_MILLIS = Date.UTC(2200, 0, 1);
+
+/**
+ * Whether [millis] is a moment Waymark can show. Temporal refuses anything
+ * past about 275,000 years either side of 1970, and a booking outside these
+ * two centuries is a damaged file, not a trip.
+ */
+export function isPlausibleMillis(millis: number): boolean {
+  return Number.isFinite(millis) && millis >= EARLIEST_MILLIS && millis <= LATEST_MILLIS;
+}
+
+/** [id] when it names a zone this device knows, else UTC: what a stored zone is written as. */
+export function knownZoneOrUtc(id: string | null | undefined): string {
+  return id && isKnownZone(id) ? id : UTC;
+}
+
 /** `Instant.ofEpochMilli(ms).atZone(zone)`. */
 export function zonedAt(epochMillis: number, zoneId: string): ZonedDateTime {
   return Temporal.Instant.fromEpochMilliseconds(epochMillis).toZonedDateTimeISO(zoneOrUtc(zoneId));

@@ -4,7 +4,14 @@
 // the same logic the screens use; the shell only keeps time.
 
 import { journeyWindows, type JourneyWindow } from '../domain/live-journey';
-import { segmentStart, segmentTitle, shortLabel, type Segment, type Trip } from '../domain/model';
+import {
+  segmentStart,
+  segmentTitle,
+  shortLabel,
+  withSaneTimes,
+  type Segment,
+  type Trip
+} from '../domain/model';
 import { scheduledReminders, type ReminderPreferences, type ScheduledReminder } from '../domain/reminders';
 import { clock, dayCompact } from '../domain/time-text';
 
@@ -17,10 +24,13 @@ export interface ShellSchedule {
 export const MAX_SCHEDULED = 200;
 
 export function shellSchedule(
-  itinerary: readonly Segment[],
+  bookings: readonly Segment[],
   preferences: ReminderPreferences,
   nowMillis: number
 ): ShellSchedule {
+  // A booking at a time no calendar can show says nothing worth posting, and
+  // must not stop every other trip's reminders from being worked out.
+  const itinerary = bookings.map(withSaneTimes).filter((s): s is Segment => s !== null);
   return {
     reminders: scheduledReminders(itinerary, preferences, nowMillis).slice(0, MAX_SCHEDULED),
     journeys: journeyWindows(itinerary, preferences, nowMillis).slice(0, MAX_SCHEDULED)
@@ -50,7 +60,8 @@ export interface WidgetEntry {
 export const WIDGET_ENTRIES = 12;
 
 export function widgetEntries(next: readonly (readonly [Trip, Segment])[]): WidgetEntry[] {
-  return next.slice(0, WIDGET_ENTRIES).map(([trip, segment]) => {
+  const shown = next.filter(([, segment]) => withSaneTimes(segment) !== null);
+  return shown.slice(0, WIDGET_ENTRIES).map(([trip, segment]) => {
     const start = segmentStart(segment);
     return {
       tripId: trip.id,

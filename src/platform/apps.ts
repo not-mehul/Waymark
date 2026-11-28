@@ -1,27 +1,18 @@
 // Handing something to a sibling app (style.md §14.1): its link when it is
-// installed, otherwise the share sheet with plain text it can still read.
+// installed, otherwise the plain text, copied, for wherever it should go.
+// (Android's WebView has no Web Share, so there is no share sheet to offer.)
 
-import { callNative, isNativeShell } from './native';
+import { callNative } from './native';
 
-export type Handoff = 'opened' | 'shared' | 'copied' | 'failed';
+export type Handoff = 'opened' | 'copied' | 'failed';
 
 export async function handOff(url: string, fallbackText: string): Promise<Handoff> {
-  if (isNativeShell()) {
-    try {
-      if (await callNative<boolean>('canOpenUrl', { url })) {
-        if (await callNative<boolean>('openUrl', { url })) return 'opened';
-      }
-    } catch (err) {
-      console.warn('Opening a sibling app', err);
+  try {
+    if (await callNative<boolean>('canOpenUrl', { url })) {
+      if (await callNative<boolean>('openUrl', { url })) return 'opened';
     }
-  }
-  if (typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ text: fallbackText });
-      return 'shared';
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return 'failed';
-    }
+  } catch (err) {
+    console.warn('Opening a sibling app', err);
   }
   try {
     await navigator.clipboard.writeText(fallbackText);

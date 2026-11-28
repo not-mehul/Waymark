@@ -5,21 +5,28 @@
 // the phone). A trip changed on one side only takes that side. A trip
 // deleted on one side and untouched on the other stays deleted. A trip
 // changed on both phones since they last met keeps this phone's copy, and
-// the merge says so.
+// the folder's copy arrives beside it as a second trip, so neither phone's
+// edits are lost; the merge says so.
 
 import { archiveOf, encodeArchive, type TripBundle } from './trip-archive';
+
+/** What a conflicting copy is called, beside the trip it conflicts with. */
+export const conflictName = (name: string) => `${name} (conflicting copy)`;
 
 /** Trip id → fingerprint, as both sides were after the last sync. */
 export type SyncBase = Record<string, string>;
 
 export interface SyncMerge {
-  /** Trips to write into this phone: new or changed in the folder. */
+  /** Trips to write into this phone: new or changed in the folder, and conflicting copies. */
   incoming: TripBundle[];
   /** Trip ids to delete from this phone: deleted in the folder and untouched here. */
   removed: string[];
   /** Every trip, as the folder should now hold it. */
   merged: TripBundle[];
-  /** Trips changed on both sides, where this phone's copy was kept. */
+  /**
+   * Trips changed on both sides: this phone's copy keeps the id, and the
+   * folder's copy is in [incoming] as a new trip.
+   */
   conflicts: string[];
   base: SyncBase;
 }
@@ -35,10 +42,41 @@ export function fingerprint(bundle: TripBundle): string {
   return `${hash.toString(16)}:${text.length}`;
 }
 
+/**
+ * [bundle] as a trip of its own: a new id for the trip and for everything on
+ * it, so it can sit beside the original. Travelers keep theirs: a profile is
+ * the person, not the trip.
+ */
+export function conflictingCopy(bundle: TripBundle, newId: (prefix: string) => string): TripBundle {
+  const tripId = newId('trip');
+  const segmentIds = new Map(bundle.segments.map((s) => [s.id, newId('seg')]));
+  const segment = (id: string | null) => (id === null ? null : (segmentIds.get(id) ?? null));
+  return {
+    ...bundle,
+    trip: { ...bundle.trip, id: tripId, name: conflictName(bundle.trip.name) },
+    segments: bundle.segments.map((s) => ({ ...s, id: segmentIds.get(s.id)!, tripId })),
+    ideas: bundle.ideas.map((i) => ({
+      ...i,
+      id: newId('idea'),
+      tripId,
+      scheduledSegmentId: segment(i.scheduledSegmentId)
+    })),
+    costs: bundle.costs && {
+      ...bundle.costs,
+      expenses: bundle.costs.expenses.map((e) => ({ ...e, id: newId('exp'), tripId }))
+    },
+    documents:
+      bundle.documents?.map((d) => ({ ...d, id: newId('doc'), tripId, segmentId: segment(d.segmentId) })) ??
+      null,
+    checklist: bundle.checklist?.map((c) => ({ ...c, id: newId('chk'), tripId })) ?? null
+  };
+}
+
 export function mergeTrips(
   local: readonly TripBundle[],
   remote: readonly TripBundle[],
-  base: SyncBase
+  base: SyncBase,
+  newId: (prefix: string) => string = (prefix) => `${prefix}-${crypto.randomUUID()}`
 ): SyncMerge {
   const mine = new Map(local.map((b) => [b.trip.id, b]));
   const theirs = new Map(remote.map((b) => [b.trip.id, b]));
@@ -60,8 +98,12 @@ export function mergeTrips(
         incoming.push(r);
         merged.push(r);
       } else {
+        // Both changed: keep this phone's, and the folder's beside it.
+        const copy = conflictingCopy(r, newId);
         conflicts.push(id);
         merged.push(l);
+        incoming.push(copy);
+        merged.push(copy);
       }
     } else if (l) {
       // Only here: new on this phone, or deleted in the folder.

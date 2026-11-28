@@ -8,6 +8,8 @@
 import {
   copyCommon,
   normaliseParty,
+  tripWithSaneTimes,
+  withSaneTimes,
   type Segment,
   type Traveler,
   type Trip,
@@ -47,6 +49,19 @@ export function newId(prefix: string): string {
 }
 
 const byStart = (a: Segment, b: Segment) => a.startEpochMillis - b.startEpochMillis;
+
+/** [mine], with only what it leaves empty taken from [theirs]. */
+export function withBlanksFilled(mine: Traveler, theirs: Traveler): Traveler {
+  return {
+    ...mine,
+    nickname: mine.nickname ?? theirs.nickname,
+    seatPreference: mine.seatPreference === 'NONE' ? theirs.seatPreference : mine.seatPreference,
+    mealPreference: mine.mealPreference ?? theirs.mealPreference,
+    loyaltyRefs: mine.loyaltyRefs.length > 0 ? mine.loyaltyRefs : [...theirs.loyaltyRefs],
+    contactPhone: mine.contactPhone ?? theirs.contactPhone,
+    identityDocs: mine.identityDocs.length > 0 ? mine.identityDocs : [...theirs.identityDocs]
+  };
+}
 
 export class TripRepository {
   constructor(private readonly db: WaymarkDb) {}
@@ -314,11 +329,28 @@ export class TripRepository {
 
   /**
    * Housekeeping at start-up: reminders whose booking has gone, profiles on
-   * no trip, and booking parties naming people no longer on the trip.
+   * no trip, booking parties naming people no longer on the trip, and times
+   * an earlier version let in from a damaged file (bundlesOf says which).
    */
   async repair(): Promise<void> {
     const { db } = this;
-    await db.transaction('rw', db.alerts, db.travelers, db.members, db.segments, async () => {
+    await db.transaction('rw', db.trips, db.alerts, db.travelers, db.members, db.segments, async () => {
+      for (const row of await db.segments.toArray()) {
+        const segment = segmentOf(row);
+        if (!segment) continue;
+        const sane = withSaneTimes(segment);
+        if (sane === null) await db.segments.delete(segment.id);
+        else if (sane !== segment) await db.segments.put(sane);
+      }
+      for (const trip of await db.trips.toArray()) {
+        const sane = tripWithSaneTimes(trip, await this.segments(trip.id));
+        // A trip with no readable date anywhere is still the traveler's: it
+        // gets today, rather than being removed.
+        if (sane === null) {
+          const now = Date.now();
+          await db.trips.put({ ...trip, startEpochMillis: now, endEpochMillis: now });
+        } else if (sane !== trip) await db.trips.put(sane);
+      }
       await this.pruneAlerts();
       await this.pruneTravelers();
       const members = new Map<string, string[]>();
@@ -416,8 +448,17 @@ export class TripRepository {
    * wholesale — a booking the sender removed must not survive here.
    * Travelers are matched by id too, so someone on several shared trips
    * stays one person.
+   *
+   * [profiles] says what happens to a profile already on this phone. A
+   * backup, a sync from this person's own phones and the move from the
+   * Kotlin app `replace` it. A trip somebody else sent only `fillBlanks`:
+   * their copy of your profile may be months old, and must not take your
+   * passport's new expiry date or a loyalty number with it.
    */
-  async importBundles(bundles: readonly TripBundle[]): Promise<void> {
+  async importBundles(
+    bundles: readonly TripBundle[],
+    { profiles = 'replace' }: { profiles?: 'replace' | 'fillBlanks' } = {}
+  ): Promise<void> {
     if (bundles.length === 0) return;
     const { db } = this;
     await db.transaction('rw', [...this.everyTable()], async () => {
@@ -425,7 +466,13 @@ export class TripRepository {
         const tripId = bundle.trip.id;
         await db.trips.put(bundle.trip);
         await db.members.where('tripId').equals(tripId).delete();
-        await db.travelers.bulkPut(bundle.travelers);
+        if (profiles === 'replace') await db.travelers.bulkPut(bundle.travelers);
+        else {
+          const here = await db.travelers.bulkGet(bundle.travelers.map((t) => t.id));
+          await db.travelers.bulkPut(
+            bundle.travelers.map((t, i) => (here[i] ? withBlanksFilled(here[i], t) : t))
+          );
+        }
         await db.members.bulkPut(
           bundle.travelers.map((t, position) => ({ tripId, travelerId: t.id, position }))
         );

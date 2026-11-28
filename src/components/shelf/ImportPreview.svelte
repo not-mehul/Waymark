@@ -8,14 +8,19 @@
   import Icon from '../ui/Icon.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
 
-  let { bundles, existing }: { bundles: TripBundle[]; existing: Set<string> } = $props();
+  let {
+    bundles,
+    existing,
+    backup,
+    skipped
+  }: { bundles: TripBundle[]; existing: Set<string>; backup: boolean; skipped: number } = $props();
   let busy = $state(false);
   const replacing = $derived(bundles.some((b) => existing.has(b.trip.id)));
 
   async function confirm() {
     busy = true;
     try {
-      await importTrips(bundles);
+      await importTrips(bundles, backup);
     } catch (error) {
       console.error('Import failed', error);
       busy = false;
@@ -46,6 +51,17 @@
   {/each}
 </ul>
 <p class="t-hint">Opening a trip that is already here replaces it with this copy, bookings and all.</p>
+<p class="t-hint">
+  {backup
+    ? 'A backup puts the travelers’ profiles back as it has them.'
+    : 'Profiles already on this phone keep what they have; the file only fills in what they are missing.'}
+</p>
+{#if skipped > 0}
+  <p class="t-hint" style:color="var(--accent-amber)">
+    {plural(skipped, 'trip')} in the file {skipped === 1 ? 'has' : 'have'} no date Waymark can read, and
+    {skipped === 1 ? 'is' : 'are'} left out.
+  </p>
+{/if}
 <div class="btn-row">
   <button type="button" class="btn btn-muted" onclick={() => ui.close()}>Cancel</button>
   <button type="button" class="btn btn-primary" disabled={busy} onclick={confirm}>
