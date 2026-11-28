@@ -71,7 +71,7 @@ test('a new trip, its dates from the app calendar, kept after a reload', async (
 
 test('a stay, added one question at a time, lands under its days', async ({ page }) => {
   await newTrip(page);
-  await page.getByRole('button', { name: 'Add plan' }).click();
+  await page.getByRole('button', { name: 'Add a plan' }).click();
   await page.getByRole('button', { name: /Somewhere to stay/ }).click();
 
   // Step two needs a name before Next.
@@ -119,7 +119,7 @@ test('a stay, added one question at a time, lands under its days', async ({ page
 test('an expense split between two, and the payment that squares it', async ({ page }) => {
   await newTrip(page);
   await page.getByRole('tab', { name: 'Costs' }).click();
-  await expect(page.getByRole('button', { name: 'Add an expense' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add an expense' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Party' }).click();
   for (const name of ['Mehul Sen', 'Asha Rao']) {

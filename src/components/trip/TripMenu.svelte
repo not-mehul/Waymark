@@ -1,12 +1,15 @@
 <script lang="ts">
-  // Everything that is not one of the tabs, named, one tap further away: the
-  // right distance for things reached for once a trip rather than once a minute.
+  // What is done to a trip rather than read in it, in three groups: sending
+  // it somewhere, how it behaves, and taking it off the shelf. The trip's
+  // other screens (Before you go, the map, the numbers, the notes) are on the
+  // overview at the top of its timeline.
   import { settings } from '../../state/app';
   import { printItinerary, shareCalendar, shareMarkdown, shareTripFile } from '../../state/exports';
   import { ui } from '../../state/ui.svelte';
   import type { IconName } from '../../util/icons';
   import Icon from '../ui/Icon.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
+  import SectionHeader from '../ui/SectionHeader.svelte';
   import { useTrip, type TripSheet } from './context';
 
   const { model, open, close } = useTrip();
@@ -21,81 +24,46 @@
   }
   const opens = (sheet: TripSheet) => () => open(sheet);
 
-  const goes = (view: 'map' | 'numbers' | 'notes' | 'checklist') => () => {
-    close();
-    ui.go({ name: 'trip', tripId: model.tripId, view });
-  };
-  const started = $derived(model.dossier ? model.dossier.trip.startEpochMillis <= Date.now() : false);
-  const viewRows: Row[] = $derived([
-    {
-      icon: 'checkSquare',
-      title: 'Before you go',
-      detail: 'Packing, passports and visas, and documents for the whole trip',
-      act: goes('checklist')
-    },
-    {
-      icon: 'map',
-      title: 'The map',
-      detail: 'Every leg, on a chart or a globe, or as a list',
-      act: goes('map')
-    },
-    { icon: 'chart', title: 'The numbers', detail: 'Distance, days, legs, carbon', act: goes('numbers') },
-    {
-      icon: 'compass',
-      title: 'Destination notes',
-      detail: 'Money, plugs, emergency numbers',
-      act: goes('notes')
-    },
-    ...(started
-      ? [
-          {
-            icon: 'star' as const,
-            title: 'After the trip',
-            detail: 'Rate each city in Ledger',
-            act: opens({ name: 'afterTrip' })
-          }
-        ]
-      : [])
-  ]);
-
   const exports = (act: () => unknown) => () => {
     close();
     void act();
   };
-  const shareRows: Row[] = [
+  // Five ways out, as tiles: each is one tap and needs no explaining past its name.
+  const shareTiles: { icon: IconName; title: string; label: string; act: () => void }[] = [
     {
       icon: 'share',
-      title: 'Send the trip',
-      detail: 'A file the party can open in Waymark',
+      title: 'Send',
+      label: 'Send the trip to the party',
       act: exports(() => shareTripFile(model))
     },
-    {
-      icon: 'qr',
-      title: 'Show as a code',
-      detail: 'For a phone in the same room to scan',
-      act: opens({ name: 'tripCode' })
-    },
+    { icon: 'qr', title: 'Code', label: 'Show as a code to scan', act: opens({ name: 'tripCode' }) },
     {
       icon: 'calendar',
-      title: 'Add to a calendar',
-      detail: 'Every booking, as calendar events',
+      title: 'Calendar',
+      label: 'Add every booking to a calendar',
       act: exports(() => shareCalendar(model))
     },
     {
       icon: 'printer',
-      title: 'Print the itinerary',
-      detail: 'Every booking by day, with the references and costs; or save it as a PDF',
+      title: 'Print',
+      label: 'Print the itinerary, or save it as a PDF',
       act: exports(() => printItinerary(model))
     },
     {
       icon: 'fileText',
-      title: 'Export as markdown',
-      detail: 'The whole trip, as text to keep or edit',
+      title: 'Text',
+      label: 'Export the trip as markdown text',
       act: exports(() => shareMarkdown(model))
     }
   ];
 
   const settingsRows: Row[] = $derived([
+    {
+      icon: 'edit',
+      title: 'Edit this trip',
+      detail: 'Name, destinations, first and last day',
+      act: opens({ name: 'edit' })
+    },
     {
       icon: 'globe',
       title: 'Online extras',
@@ -112,12 +80,6 @@
     }
   ]);
   const tripRows: Row[] = $derived([
-    {
-      icon: 'edit',
-      title: 'Edit this trip',
-      detail: 'Name, destinations, first and last day',
-      act: opens({ name: 'edit' })
-    },
     {
       icon: 'archive',
       title: archived ? 'Bring it back' : 'Put it away',
@@ -157,10 +119,18 @@
 {/snippet}
 
 <ModalHead title="This trip" />
-{@render rows(viewRows)}
-<hr class="hairline" />
-{@render rows(shareRows)}
-<hr class="hairline" />
+<SectionHeader label="Share" />
+<ul class="share-tiles">
+  {#each shareTiles as tile (tile.title)}
+    <li>
+      <button type="button" class="share-tile" aria-label={tile.label} onclick={tile.act}>
+        <Icon name={tile.icon} />
+        <span>{tile.title}</span>
+      </button>
+    </li>
+  {/each}
+</ul>
+<SectionHeader label="Settings" />
 {@render rows(settingsRows)}
-<hr class="hairline" />
+<SectionHeader label="Off the shelf" />
 {@render rows(tripRows)}

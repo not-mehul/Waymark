@@ -16,7 +16,7 @@ import {
   type Segment,
   type TripDossier
 } from './model';
-import { daysBetween, zonedAt, type LocalDate, type ZonedDateTime } from './time';
+import { daysBetween, zonedAt, zoneOrUtc, type LocalDate, type ZonedDateTime } from './time';
 import { clockChange, dayHeadline, dayOffsetSuffix, relative, zoneLabel } from './time-text';
 import { estimateBest, type TransitEstimate } from './transit';
 
@@ -125,7 +125,7 @@ export function buildTimeline(
     const date = localTime.toPlainDate();
 
     if (!nowEmitted && nowMillis < millis) {
-      const label = relative(millis, nowMillis);
+      const label = relative(millis, nowMillis, zoneOrUtc(dossier.trip.homeZoneId));
       entries.push({
         type: 'now',
         label: label.charAt(0).toUpperCase() + label.slice(1),

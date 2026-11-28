@@ -133,14 +133,6 @@
     {/each}
   {/each}
 
-  <button
-    type="button"
-    class="btn btn-primary btn-block"
-    disabled={costs.party.length === 0}
-    onclick={() => open({ name: 'expense', expense: null })}
-  >
-    <Icon name="plus" /> Add an expense
-  </button>
   {#if costs.party.length === 0 && costs.loaded}
     <p class="t-hint">Add somebody to the party first: an expense is paid by someone.</p>
   {/if}

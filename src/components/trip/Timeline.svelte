@@ -19,9 +19,11 @@
   import type { IconName } from '../../util/icons';
   import Icon from '../ui/Icon.svelte';
   import { useTrip } from './context';
+  import TripOverview from './TripOverview.svelte';
+  import { ui } from '../../state/ui.svelte';
 
-  let { onopen, onaddflight }: { onopen: (segmentId: string) => void; onaddflight: () => void } = $props();
-  const { model, open } = useTrip();
+  let { onopen }: { onopen: (segmentId: string) => void } = $props();
+  const { model } = useTrip();
 
   const party = $derived(model.party);
   const initialsById = $derived(new Map(party.map((t) => [t.id, initials(t)])));
@@ -126,49 +128,42 @@
       ?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
   }
 
+  // Whose trip the timeline shows: everyone, or one person's. Names while
+  // they fit, initials past three or at large text (each still named for TalkBack).
   const filtered = $derived(party.find((t) => t.id === model.travelerFilter) ?? null);
-  const nextInParty = $derived.by(() => {
-    if (!filtered) return null;
-    const i = party.findIndex((t) => t.id === filtered.id);
-    return party[i + 1] ?? null;
-  });
+  const whose = $derived([
+    { id: null, short: 'Everyone', tiny: 'All', name: 'Everyone' },
+    ...party.map((t) => ({
+      id: t.id,
+      short: party.length > 3 ? initials(t) : displayName(t),
+      tiny: initials(t),
+      name: displayName(t)
+    }))
+  ]);
 </script>
 
 <div class="timeline">
-  <!-- Nothing in the ordinary case; filtered, a plain statement of what is hidden. -->
+  <TripOverview />
+  {#if party.length >= 2}
+    <div class="segmented full whose" role="radiogroup" aria-label="Whose timeline">
+      {#each whose as option (option.id ?? '')}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={model.travelerFilter === option.id}
+          aria-label={option.name}
+          onclick={() => model.showOnly(option.id)}
+          ><span class="name">{option.short}</span><span class="initials">{option.tiny}</span></button
+        >
+      {/each}
+    </div>
+  {/if}
   {#if showJump && !filtered}
     <div class="tl-tools">
       <button type="button" class="filter-hint t-hint" onclick={jumpToNow}>
         <Icon name="arrowDown" /> Jump to now
       </button>
-      {#if party.length >= 2}
-        <button type="button" class="filter-hint t-hint" onclick={() => model.filterBy(party[0]!.id)}>
-          Showing everyone
-        </button>
-      {/if}
     </div>
-  {:else if party.length >= 2}
-    {#if filtered}
-      <div class="filter-bar">
-        <span class="t-body-small">Showing {displayName(filtered)} only</span>
-        {#if nextInParty}
-          {@const next = nextInParty}
-          <button type="button" class="link-button" onclick={() => model.filterBy(next.id)}>Next</button>
-        {/if}
-        <button
-          type="button"
-          class="btn-icon"
-          aria-label="Show everyone"
-          onclick={() => model.filterBy(null)}
-        >
-          <Icon name="x" />
-        </button>
-      </div>
-    {:else}
-      <button type="button" class="filter-hint t-hint" onclick={() => model.filterBy(party[0]!.id)}>
-        Showing everyone
-      </button>
-    {/if}
   {/if}
 
   {#if model.dossier && model.timeline.length === 0}
@@ -228,7 +223,12 @@
             {#if entry.arrivalDayOffset}<span class="t-field-label">{entry.arrivalDayOffset}</span>{/if}
           </div>
           <span class="tl-mark"><Icon name={iconFor(segment)} /></span>
-          <button type="button" class="panel tl-card" onclick={() => onopen(segment.id)}>
+          <button
+            type="button"
+            class="panel tl-card"
+            style:view-transition-name={ui.opening === segment.id ? 'booking' : null}
+            onclick={() => onopen(segment.id)}
+          >
             <span class="tl-card-top">
               <span class="tl-card-text">
                 <span class="t-card-title">{headline(segment, entry.role)}</span>
@@ -248,13 +248,4 @@
       {/if}
     </div>
   {/each}
-
-  <div class="btn-row timeline-actions">
-    <button type="button" class="btn btn-muted" onclick={() => open({ name: 'addPlan' })}>
-      <Icon name="plus" /> Add plan
-    </button>
-    <button type="button" class="btn btn-primary" onclick={onaddflight}
-      ><Icon name="plane" /> Add flight</button
-    >
-  </div>
 </div>

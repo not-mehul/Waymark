@@ -7,6 +7,7 @@
   import { systemZone, todayIn } from '../../domain/time';
   import { clock, day, dayCompact, relative } from '../../domain/time-text';
   import { ui } from '../../state/ui.svelte';
+  import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
   import { ThemeToggle, konami, play, secretTaps } from 'dusk-dawn';
@@ -122,7 +123,8 @@
           <Icon name="compass" />
           <p class="empty-title">No trips yet</p>
           <p class="empty-text">
-            Every flight, stay and transfer for a trip, on one timeline that works offline.
+            Every flight, stay and transfer for a trip, on one timeline that works offline. Start one with +,
+            or look round the worked example first.
           </p>
           <button type="button" class="btn btn-secondary" onclick={loadExample}
             >Load the worked example</button
@@ -160,10 +162,8 @@
     <p class="t-hint empty-line">Reading the shelf…</p>
   {/if}
 
-  <button type="button" class="btn btn-primary btn-block" onclick={() => ui.open({ name: 'newTrip' })}>
-    <Icon name="plus" /> New trip
-  </button>
   <button type="button" class="version-line t-data-small" onclick={() => ui.open({ name: 'about' })}>
     Waymark {APP_VERSION} · offline
   </button>
+  <Fab label="New trip" onclick={() => ui.open({ name: 'newTrip' })} />
 </section>

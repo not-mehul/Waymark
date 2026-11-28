@@ -3,6 +3,8 @@
   // than one screen of eleven fields, in the order the answers arrive: what
   // sort of thing, what it is called and where, when, and then the reference
   // numbers somebody has to go and find. Only the first two are needed.
+  // The first question is also the timeline's add menu: a flight has its own
+  // screen, which reads a boarding pass or an email, so choosing one goes there.
   import { displayName, initials, type GroundMode, type SegmentKind } from '../../domain/model';
   import { systemZone, todayIn, type LocalDate } from '../../domain/time';
   import { defaultPlanDay, newPlanDraft, planContext, planSegment, withKind } from '../../state/plan';
@@ -15,6 +17,7 @@
   import StepFooter from '../ui/StepFooter.svelte';
   import StepRail from '../ui/StepRail.svelte';
   import TimeField from '../ui/TimeField.svelte';
+  import { ui } from '../../state/ui.svelte';
   import { useTrip } from './context';
   import PlaceReading from './PlaceReading.svelte';
 
@@ -76,6 +79,16 @@
 <div class="step-body">
   {#if step === 0}
     <p class="step-question">What are you adding?</p>
+    <ChoiceCard
+      title="A flight"
+      detail="From a boarding pass, an email, or the flight number"
+      icon="plane"
+      selected={false}
+      onclick={() => {
+        close();
+        ui.go({ name: 'trip', tripId: model.tripId, adding: 'flight' });
+      }}
+    />
     {#each KINDS as option (option.kind)}
       <ChoiceCard
         title={option.title}

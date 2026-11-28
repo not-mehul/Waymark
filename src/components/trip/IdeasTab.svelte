@@ -20,7 +20,7 @@
   /** A day with more than this pencilled in is a day nobody will keep. */
   const FULL_DAY_MINUTES = 480;
 
-  const { model, open } = useTrip();
+  const { model } = useTrip();
   let grouping = $state<Grouping>('KIND');
 
   // For the evening nobody can decide: one open idea, brought into view and opened.
@@ -112,8 +112,4 @@
       </p>
     </div>
   {/if}
-
-  <button type="button" class="btn btn-primary btn-block" onclick={() => open({ name: 'addIdea' })}>
-    <Icon name="plus" /> Add an idea
-  </button>
 </div>

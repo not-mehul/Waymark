@@ -110,8 +110,9 @@ export class TripModel {
   }
 
   /** Tapping the traveler already shown clears the filter. */
-  filterBy(travelerId: string | null): void {
-    this.travelerFilter = this.travelerFilter === travelerId ? null : travelerId;
+  /** Shows one person's trip, or everyone's with null. */
+  showOnly(travelerId: string | null): void {
+    this.travelerFilter = travelerId;
   }
 
   get reminders() {

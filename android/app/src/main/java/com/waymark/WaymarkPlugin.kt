@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Base64
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.IntentCompat
 import com.getcapacitor.JSObject
@@ -56,9 +57,24 @@ class WaymarkPlugin : Plugin() {
 
     // Enabled only while the page has something to dismiss or go back from.
     // Otherwise the system owns Back, which keeps the predictive
-    // back-to-home animation working.
+    // back-to-home animation working. While a Back gesture is under way the
+    // page hears how far it has gone (`backProgress`), so the screen or sheet
+    // it would close can follow the finger, and `backCancel` if it is let go.
     private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackStarted(backEvent: BackEventCompat) =
+            notifyListeners("backProgress", progressOf(backEvent))
+
+        override fun handleOnBackProgressed(backEvent: BackEventCompat) =
+            notifyListeners("backProgress", progressOf(backEvent))
+
+        override fun handleOnBackCancelled() = notifyListeners("backCancel", JSObject())
+
         override fun handleOnBackPressed() = notifyListeners("back", JSObject())
+    }
+
+    private fun progressOf(event: BackEventCompat) = JSObject().apply {
+        put("progress", event.progress.toDouble())
+        put("edge", if (event.swipeEdge == BackEventCompat.EDGE_LEFT) "left" else "right")
     }
 
     override fun load() {

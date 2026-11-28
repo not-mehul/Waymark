@@ -11,9 +11,11 @@ import AndroidOnly from './components/AndroidOnly.svelte';
 import App from './components/App.svelte';
 import { DEV_SHELL_BUILD, devShell } from './platform/dev-shell';
 import { installNativeBridge } from './platform/native';
+import { installPredictiveBack } from './platform/predictive-back';
 import { settings } from './state/app';
 import { applyTheme } from './state/settings.svelte';
 
 const inShell = installNativeBridge() || (DEV_SHELL_BUILD && installNativeBridge(devShell()));
+if (inShell) installPredictiveBack();
 applyTheme(settings);
 mount(inShell ? App : AndroidOnly, { target: document.getElementById('app')! });

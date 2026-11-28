@@ -64,7 +64,7 @@
           class="traveler-filter"
           aria-label="Show only {displayName(t)}'s bookings"
           onclick={() => {
-            model.filterBy(t.id);
+            model.showOnly(t.id);
             model.tab = 'TIMELINE';
           }}
         >
@@ -100,10 +100,6 @@
       {/if}
     </div>
   {/each}
-
-  <button type="button" class="btn btn-primary btn-block" onclick={() => open({ name: 'addTraveler' })}>
-    <Icon name="users" /> Add traveler
-  </button>
 
   <SectionHeader label="Apart" />
   {#if model.splits.length === 0}
