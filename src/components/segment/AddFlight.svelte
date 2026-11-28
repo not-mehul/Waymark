@@ -381,8 +381,10 @@
       </div>
     {/if}
 
-    <button type="submit" class="btn btn-primary btn-block" disabled={!ready}>
-      <Icon name="check" /> Add to the trip
-    </button>
+    <div class="form-foot">
+      <button type="submit" class="btn btn-primary btn-block" disabled={!ready}>
+        <Icon name="check" /> Add to the trip
+      </button>
+    </div>
   </form>
 </section>

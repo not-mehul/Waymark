@@ -5,6 +5,7 @@
   import { dateRange } from '../../domain/time-text';
   import { TRIP_TABS } from '../../state/trip.svelte';
   import { ui } from '../../state/ui.svelte';
+  import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
   import { TabRail } from 'dusk-dawn';
@@ -17,6 +18,23 @@
   const { model, open } = useTrip();
   const trip = $derived(model.dossier?.trip);
   const openSegment = (segmentId: string) => ui.go({ name: 'trip', tripId: model.tripId, segmentId });
+
+  // The add of whichever view is showing. An expense needs someone to have
+  // paid it, so Costs has none until there is a party (its tab says so).
+  const add = $derived.by(() => {
+    switch (model.tab) {
+      case 'TIMELINE':
+        return { label: 'Add a plan', run: () => open({ name: 'addPlan' }) };
+      case 'IDEAS':
+        return { label: 'Add an idea', run: () => open({ name: 'addIdea' }) };
+      case 'PARTY':
+        return { label: 'Add traveler', run: () => open({ name: 'addTraveler' }) };
+      default:
+        return model.party.length > 0
+          ? { label: 'Add an expense', run: () => open({ name: 'expense', expense: null }) }
+          : null;
+    }
+  });
 </script>
 
 <section class="screen" aria-labelledby="trip-title">
@@ -58,10 +76,7 @@
   <div role="tabpanel" id="trip-tab-panel" aria-labelledby={TRIP_TABS.find((t) => t.id === model.tab)?.domId}>
     {#key model.tab}<div class="tab-settle">
         {#if model.tab === 'TIMELINE'}
-          <Timeline
-            onopen={openSegment}
-            onaddflight={() => ui.go({ name: 'trip', tripId: model.tripId, adding: 'flight' })}
-          />
+          <Timeline onopen={openSegment} />
         {:else if model.tab === 'IDEAS'}
           <IdeasTab />
         {:else if model.tab === 'PARTY'}
@@ -71,4 +86,6 @@
         {/if}
       </div>{/key}
   </div>
+
+  {#if add}<Fab label={add.label} onclick={add.run} />{/if}
 </section>

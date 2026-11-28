@@ -54,6 +54,90 @@
 .tab-settle {
   animation: settle-in var(--dur-settle) var(--ease-settle);
 }
+
+/* ─── Moving between screens (style.md §11) ───────────────────
+   ui.go wraps each move in a View Transition. The screen is its own layer:
+   deeper slides in from the right, Back slides it home from the left, and a
+   move across cross-fades. Position rides the spatial spring; opacity the
+   effects spring, which never overshoots. The page around it does not move.
+   Where the WebView has View Transitions the screen's own settle-in is left
+   out: the slide does its work, and a settle-in turned back on after it
+   would play a second time. */
+.screen {
+  view-transition-name: screen;
+}
+@supports (view-transition-name: none) {
+  .screen {
+    animation: none;
+  }
+}
+.booking-hero {
+  view-transition-name: booking;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(screen),
+::view-transition-group(booking) {
+  animation-duration: var(--spring-spatial-default-dur);
+  animation-timing-function: var(--spring-spatial-default);
+}
+html[data-nav='forward']::view-transition-old(screen) {
+  animation:
+    vt-to-left var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
+    vt-fade-out var(--spring-effects-fast-dur) var(--spring-effects-fast) both;
+}
+html[data-nav='forward']::view-transition-new(screen) {
+  animation:
+    vt-from-right var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
+    vt-fade-in var(--spring-effects-default-dur) var(--spring-effects-default) both;
+}
+html[data-nav='back']::view-transition-old(screen) {
+  animation:
+    vt-to-right var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
+    vt-fade-out var(--spring-effects-fast-dur) var(--spring-effects-fast) both;
+}
+html[data-nav='back']::view-transition-new(screen) {
+  animation:
+    vt-from-left var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
+    vt-fade-in var(--spring-effects-default-dur) var(--spring-effects-default) both;
+}
+@keyframes vt-from-right {
+  from {
+    transform: translateX(48px);
+  }
+}
+@keyframes vt-from-left {
+  from {
+    transform: translateX(-48px);
+  }
+}
+@keyframes vt-to-left {
+  to {
+    transform: translateX(-48px);
+  }
+}
+@keyframes vt-to-right {
+  to {
+    transform: translateX(48px);
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* A screen with a FAB keeps its last row clear of it: the button's height,
+   the gap it floats in, and the gesture bar. */
+.screen:has(> .fab) {
+  padding-bottom: calc(56px + 2 * var(--space-5) + var(--inset-bottom));
+}
 /* A bar reaches its value once, as it first appears (§8.15). */
 @keyframes fill-in {
   from {
@@ -74,6 +158,17 @@
     transform: none;
   }
 }
+/* A long form's buttons, held at the bottom of the screen while it scrolls,
+   over a fade of the page so the fields pass under them cleanly. */
+.form-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: var(--space-5) var(--space-5) calc(var(--inset-bottom) + var(--space-3));
+  background: linear-gradient(to bottom, transparent, var(--bg-grad-bot) var(--space-5));
+}
+
 .screen-head {
   display: flex;
   align-items: center;
@@ -635,6 +730,101 @@ button.panel:active {
 
 /* ─── Timeline ────────────────────────────────────────────── */
 
+/* The trip menu's ways out: five tiles in a row, each a full touch target. */
+.share-tiles {
+  display: grid;
+  /* Five across on a phone; fewer, and wrapping, as the text grows. */
+  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.share-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-3) 2px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--corner-md);
+  background: var(--chip-bg);
+  color: var(--text-body);
+  transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
+}
+.share-tile:hover {
+  background: var(--chip-bg-hover);
+}
+.share-tile:active {
+  transform: scale(var(--press-scale));
+}
+.share-tile span {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.share-tile svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent-amber);
+}
+
+/* Whose timeline: names while they fit, initials once the text is large. */
+.whose .initials {
+  display: none;
+}
+@container timeline (max-width: 20em) {
+  .whose .name {
+    display: none;
+  }
+  .whose .initials {
+    display: inline;
+  }
+}
+
+/* The top of a trip's timeline: where it stands, and its other screens. */
+.trip-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.overview-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.overview-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-faint);
+  text-align: left;
+  color: var(--text-body);
+}
+.overview-links {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  /* Runs to the panel's edges, so a chip half out of view says there is more. */
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0 var(--space-5);
+  scrollbar-width: none;
+}
+.overview-links .chip {
+  flex-shrink: 0;
+}
+.overview-links .chip svg {
+  width: 16px;
+  height: 16px;
+}
+
 .timeline {
   /* In rem, so the time column grows with the phone's text size: at 200% a
      56px column held "16:2" and the plane icon sat on the 0. */
@@ -656,21 +846,6 @@ button.panel:active {
 }
 .filter-hint:hover {
   background: var(--hover-bg);
-}
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border-radius: var(--radius);
-  background: rgba(var(--accent-amber-rgb), 0.14);
-}
-.filter-bar .t-body-small {
-  flex: 1;
-  color: var(--text-heading);
-}
-.filter-bar .link-button {
-  margin: 0;
 }
 .tl-rule {
   flex: 1;
@@ -1067,9 +1242,6 @@ button.panel:active {
 }
 .place-reading .link-button {
   margin-left: calc(-1 * var(--space-3));
-}
-.timeline-actions {
-  padding-top: var(--space-4);
 }
 /* Hover belongs to fine pointers (style.md §13). On a phone the last tap
    leaves :hover stuck, which filled a secondary button solid after a tap

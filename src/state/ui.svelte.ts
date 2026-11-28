@@ -2,6 +2,7 @@
 // that says something finished. Screens read and set this;
 // it holds no trip data, which comes live from IndexedDB.
 
+import { flushSync } from 'svelte';
 import type { BookingReading } from '../share/booking-text';
 import type { TripBundle } from '../share/trip-archive';
 import type { Traveler } from '../domain/model';
@@ -22,6 +23,32 @@ export function parentOf(screen: Screen): Screen | null {
   if (screen.name === 'trip' && (screen.segmentId || screen.adding || screen.view))
     return { name: 'trip', tripId: screen.tripId };
   return { name: 'shelf' };
+}
+
+/** How many levels below the shelf a screen is: the shelf 0, a trip 1, a booking in it 2. */
+function depthOf(screen: Screen): number {
+  let depth = 0;
+  for (let at = parentOf(screen); at; at = parentOf(at)) depth++;
+  return depth;
+}
+
+/**
+ * Which way a move goes, for the transition: deeper slides in from the
+ * right, shallower back from the left, and a move across (one trip to
+ * another, a view to a view) cross-fades.
+ */
+export function directionOf(from: Screen, to: Screen): 'forward' | 'back' | 'across' {
+  const [a, b] = [depthOf(from), depthOf(to)];
+  return b > a ? 'forward' : b < a ? 'back' : 'across';
+}
+
+/** View Transitions, where the WebView has them and motion is wanted. */
+function transitions(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    typeof document.startViewTransition === 'function' &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 export type ToastKind = 'success' | 'error' | 'info' | 'celebrate';
@@ -64,6 +91,12 @@ class Ui {
   // Raw: a dialog carries domain objects on their way to IndexedDB, which
   // cannot store the proxies that deep $state would wrap them in.
   modal = $state.raw<Modal | null>(null);
+  /**
+   * The booking being opened from the timeline, for the length of the
+   * transition: its card and the booking's screen share a name, so one grows
+   * into the other.
+   */
+  opening = $state<string | null>(null);
   /** Bumped whenever a dialog replaces another, so the modal can reset its scroll and focus. */
   modalKey = $state(0);
   toast = $state.raw<Toast | null>(null);
@@ -72,13 +105,31 @@ class Ui {
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastKey = 0;
 
-  /** Off the shelf, Back climbs one level. */
+  /** Off the shelf, Back climbs one level. Where it can, the move is animated (style.md §11). */
   go(screen: Screen): void {
-    this.screen = screen;
-    this.releaseBack?.();
-    const parent = parentOf(screen);
-    this.releaseBack = parent ? pushBackHandler(() => this.go(parent)) : null;
-    window.scrollTo({ top: 0 });
+    const from = this.screen;
+    const apply = () => {
+      this.screen = screen;
+      this.releaseBack?.();
+      const parent = parentOf(screen);
+      this.releaseBack = parent ? pushBackHandler(() => this.go(parent)) : null;
+      window.scrollTo({ top: 0 });
+    };
+    if (!transitions()) {
+      apply();
+      return;
+    }
+    const root = document.documentElement;
+    const booking =
+      screen.name === 'trip' && from.name === 'trip' && !from.segmentId ? screen.segmentId : undefined;
+    // The card is named before the old page is captured; the booking's screen always carries the name.
+    flushSync(() => (this.opening = booking ?? null));
+    root.dataset.nav = directionOf(from, screen);
+    const moving = document.startViewTransition(() => flushSync(apply));
+    void moving.finished.finally(() => {
+      delete root.dataset.nav;
+      this.opening = null;
+    });
   }
 
   back(): void {

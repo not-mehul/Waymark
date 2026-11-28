@@ -71,7 +71,7 @@
   >
     <SectionHeader label={KIND_HEADING[original.kind]} />
     {#if original.kind === 'FLIGHT'}
-      <Field label="Flight number" id="edit-name" placeholder="BA286" mono bind:value={form.name} />
+      <Field label="Number" id="edit-name" placeholder="BA286" mono bind:value={form.name} />
       <div class="field-row">
         <Field label="From" id="edit-from" placeholder="SFO" mono bind:value={form.where} />
         <Field label="To" id="edit-to" placeholder="LHR" mono bind:value={form.destination} />
@@ -271,7 +271,6 @@
       {/each}
     {/if}
 
-    <SectionHeader label="Note" />
     <Field
       label="Note"
       id="edit-note"
@@ -282,9 +281,10 @@
 
     {#if problem}<p class="t-hint form-problem" role="alert">{problem}</p>{/if}
 
-    <button type="submit" class="btn btn-primary btn-block" disabled={!edited}>
-      <Icon name="check" /> Save changes
-    </button>
-    <button type="button" class="btn btn-muted btn-block" onclick={oncancel}>Cancel</button>
+    <!-- Paired, Cancel first (style.md §8.1), and held at the bottom of the screen however long the form. -->
+    <div class="btn-row form-foot">
+      <button type="button" class="btn btn-muted" onclick={oncancel}>Cancel</button>
+      <button type="submit" class="btn btn-primary" disabled={!edited}><Icon name="check" /> Save</button>
+    </div>
   </form>
 </section>

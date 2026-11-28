@@ -76,8 +76,10 @@ test('a web page passed off as a ticket is not kept', async ({ page, context }) 
     archive([trip({ documents: [{ id: 'd1', mime: 'text/html', name: 'ticket.html', data: html }] })])
   );
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('button', { name: /Before you go/ }).click();
+  await page
+    .getByRole('navigation', { name: 'More of this trip' })
+    .getByRole('button', { name: /Before you go/ })
+    .click();
   await expect(page.getByRole('button', { name: 'Show ticket.html' })).toHaveCount(0);
   expect(context.pages()).toHaveLength(1);
 });

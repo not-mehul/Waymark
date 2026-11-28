@@ -129,15 +129,21 @@ export function durationBetween(startMillis: number, endMillis: number): string 
   return duration(Math.trunc((endMillis - startMillis) / 60_000));
 }
 
-/** "in 3h 10m", "12m ago", "now". */
-export function relative(targetMillis: number, nowMillis: number = Date.now()): string {
+/**
+ * "in 3h 10m", "12m ago", "now"; two days out or more, "in 6 days". Days are
+ * counted on the calendar of [zone]: a trip's own screens pass its home zone,
+ * so they count as its card on the shelf does.
+ */
+export function relative(
+  targetMillis: number,
+  nowMillis: number = Date.now(),
+  zone: string = systemZone()
+): string {
   const deltaMinutes = Math.trunc((targetMillis - nowMillis) / 60_000);
   if (Math.abs(deltaMinutes) < 1) return 'now';
   const span = Math.abs(deltaMinutes);
-  // Two days out the hours stop mattering, and the count is of calendar days
-  // on this phone, as the trip card beside it counts them ("In 6 days").
+  // Two days out the hours stop mattering.
   if (span < 2 * DAY_MINUTES) return deltaMinutes > 0 ? `in ${duration(span)}` : `${duration(span)} ago`;
-  const zone = systemZone();
   const days = Math.abs(
     daysBetween(zonedAt(nowMillis, zone).toPlainDate(), zonedAt(targetMillis, zone).toPlainDate())
   );

@@ -143,7 +143,7 @@
       {@const end = segmentEnd(segment)}
       {@const destination = destinationOf(segment)}
       {@const shift = zoneShift(segment.startZoneId, segment.endZoneId, segment.startEpochMillis)}
-      <div class="panel">
+      <div class="panel booking-hero">
         <div class="ends">
           <div>
             <span class="t-field-label">{endLabels(segment)[0]}</span>

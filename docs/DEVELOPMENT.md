@@ -32,6 +32,9 @@ as a raw hex outside the token blocks would be.
 | Undo instead of asking, one toast at a time | `Toast`, through `ui.notify` |
 | Segmented control for a real choice, quiet rail for navigation | `OptionChips` vs `TabRail` |
 | Motion answers the reader, on springs (style.md §11) | Package components ride the `--spring-*` tokens; Waymark's own transitions still use the `--dur-*` and `--ease-*` tokens, and nothing outside them |
+| One add per screen, a FAB (style.md §8.1) | `Fab`: on the shelf and on each trip tab, named for what it adds; the timeline's opens the add menu (a flight, a stay, getting around, something booked) |
+| A trip opens on where it stands | `TripOverview`: the countdown or the day of the trip, the next booking once under way, and chips for Before you go (with what is still to do), Map, Numbers and Notes. The trip menu keeps only Share, Settings and Off the shelf |
+| Screens move, and Back follows the finger (style.md §11) | `ui.go` wraps each move in a View Transition: deeper slides in from the right, Back from the left, across cross-fades, and a booking grows out of its card. The shell forwards Android's predictive Back gesture (`backProgress`, `backCancel`), and `predictive-back.ts` shrinks whatever Back would close as the finger moves |
 | Bright amber is a fill, never text (style.md §3.3) | `test/styles/token-roles.test.ts` fails on `color: var(--accent-bright)`; anything a traveler reads is `--text-dim` at the faintest |
 
 ### The mark
@@ -423,6 +426,10 @@ zone set to UTC.
 - `a11y.spec.ts` — the shelf, a trip and its menu, a booking, the
   before-you-go list and finding a booking across trips each pass axe, and
   hold at 200% text without scrolling sideways
+- `navigation.spec.ts` — the add button stays on screen at the end of the
+  longest timeline and adds what each tab holds, the add menu sends a flight
+  to its own screen, the overview opens the trip's other screens, the trip
+  menu fits a phone without scrolling, and the timeline narrows to one person
 - `hostile-files.spec.ts` — trip files made by hand to break things: a
   booking a million years out is left out and the trip still opens, a trip
   named twice opens once, a file with no readable dates says so, and a web
