@@ -28,6 +28,8 @@ import {
   traveler,
   trip,
   tripCosts,
+  tripWithSaneTimes,
+  withSaneTimes,
   type ChecklistItem,
   type IdentityDoc,
   type Idea,
@@ -38,7 +40,7 @@ import {
   type TripCosts,
   type TripDocument
 } from '../domain/model';
-import { parseDate } from '../domain/time';
+import { knownZoneOrUtc, parseDate } from '../domain/time';
 import { airportPlace, findAirport } from '../catalog/airports';
 
 export const FORMAT = 'waymark';
@@ -76,6 +78,12 @@ export interface WaymarkArchive {
   format: string;
   version: number;
   exportedAt: number;
+  /**
+   * Every trip on the phone that wrote it, as a backup is: opening one puts
+   * its profiles back as they were. A trip sent to the party leaves it out,
+   * and only fills in what a profile here is missing.
+   */
+  backup?: boolean;
   travelers: ArchiveTraveler[];
   trips: ArchiveTrip[];
 }
@@ -372,6 +380,7 @@ const ARCHIVE: Schema = [
   req('format', 'string'),
   req('version', 'number'),
   req('exportedAt', 'number'),
+  opt('backup', 'boolean', false),
   opt('travelers', { list: TRAVELER }, []),
   opt('trips', { list: TRIP }, [])
 ];
@@ -460,7 +469,11 @@ function decodeValue(kind: Kind, v: unknown, at: string): unknown {
 
 // — Building and reading archives ———————————————————————————————————————
 
-export function archiveOf(bundles: readonly TripBundle[], nowMillis: number = Date.now()): WaymarkArchive {
+export function archiveOf(
+  bundles: readonly TripBundle[],
+  nowMillis: number = Date.now(),
+  { backup = false }: { backup?: boolean } = {}
+): WaymarkArchive {
   const seen = new Set<string>();
   const travelers: ArchiveTraveler[] = [];
   for (const t of bundles.flatMap((b) => b.travelers)) {
@@ -472,6 +485,7 @@ export function archiveOf(bundles: readonly TripBundle[], nowMillis: number = Da
     format: FORMAT,
     version: VERSION,
     exportedAt: nowMillis,
+    backup,
     travelers,
     trips: bundles.map((b) => ({
       id: b.trip.id,
@@ -524,38 +538,86 @@ export function decodeArchive(text: string): WaymarkArchive {
   return restore(archive);
 }
 
-/** The archive's trips as the domain knows them. */
+/** What a phone can show a document as: a picture in Waymark's viewer, or a PDF in the phone's reader. */
+export function isKeptDocumentType(mime: string): boolean {
+  return /^image\/[a-z0-9.+-]+$/i.test(mime) || mime.toLowerCase() === 'application/pdf';
+}
+
+/** Base64, as btoa writes it or as Android wraps it at 76 characters. */
+const BASE64 = /^[A-Za-z0-9+/\s]*={0,2}\s*$/;
+const CURRENCY = /^[A-Z]{3}$/;
+
+/**
+ * The archive's trips as the domain knows them, with anything a phone could
+ * not show or count taken out or put right rather than stored as it came:
+ *
+ * - a trip named twice is read once, as its last copy;
+ * - a booking at a time no calendar can show is left out, and one that ends
+ *   before it starts ends as it starts; a trip's dates are put in order, or
+ *   taken from its bookings when they cannot be read;
+ * - a zone this phone does not know is read as UTC;
+ * - currencies are read in capitals, and an amount that is not a whole
+ *   number of cents, pence or yen is left out;
+ * - a document that is not a picture or a PDF is left out: Waymark only ever
+ *   shows those two, and anything else would be handed to another app unseen.
+ *
+ * Trips with no readable date at all are left out.
+ */
 export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
   const travelers = new Map(archive.travelers.map((t) => [t.id, travelerFromArchive(t)]));
-  return archive.trips.map((t) => ({
-    trip: trip({
-      id: t.id,
-      name: t.name,
-      destinationSummary: t.destinationSummary,
-      startEpochMillis: t.start,
-      endEpochMillis: t.end,
-      homeZoneId: t.homeZone,
-      archived: t.archived
-    }),
-    travelers: t.party.map((id) => travelers.get(id)).filter((x): x is Traveler => x !== undefined),
-    segments: t.segments.map((s) => segmentFromArchive(s, t.id)).filter((x): x is Segment => x !== null),
-    ideas: t.ideas.map((i) => ideaFromArchive(i, t.id)).filter((x): x is Idea => x !== null),
-    costs: t.costs ? costsFromArchive(t.costs, t.id) : null,
-    documents:
-      t.documents?.map((d) => ({
-        id: d.id,
-        tripId: t.id,
-        segmentId: d.segment,
-        name: d.name,
-        mime: d.mime,
-        dataBase64: d.data,
-        code: d.code,
-        addedAtMillis: d.added
-      })) ?? null,
-    checklist:
-      t.checklist?.map((c, position) => ({ id: c.id, tripId: t.id, text: c.text, done: c.done, position })) ??
-      null
-  }));
+  const byId = new Map(archive.trips.map((t) => [t.id, t]));
+  const seenSegments = new Set<string>();
+  const out: TripBundle[] = [];
+  for (const t of byId.values()) {
+    const segments = t.segments
+      .map((s) => segmentFromArchive(s, t.id))
+      .filter((x): x is Segment => x !== null)
+      .map(withSaneTimes)
+      .filter((x): x is Segment => x !== null && !seenSegments.has(x.id))
+      .map((x) => (seenSegments.add(x.id), x));
+    const read = tripWithSaneTimes(
+      trip({
+        id: t.id,
+        name: t.name,
+        destinationSummary: t.destinationSummary,
+        startEpochMillis: t.start,
+        endEpochMillis: t.end,
+        homeZoneId: knownZoneOrUtc(t.homeZone),
+        archived: t.archived
+      }),
+      segments
+    );
+    if (!read) continue;
+    out.push({
+      trip: read,
+      travelers: t.party.map((id) => travelers.get(id)).filter((x): x is Traveler => x !== undefined),
+      segments,
+      ideas: t.ideas.map((i) => ideaFromArchive(i, t.id)).filter((x): x is Idea => x !== null),
+      costs: t.costs ? costsFromArchive(t.costs, t.id) : null,
+      documents:
+        t.documents
+          ?.filter((d) => isKeptDocumentType(d.mime) && BASE64.test(d.data))
+          .map((d) => ({
+            id: d.id,
+            tripId: t.id,
+            segmentId: d.segment,
+            name: d.name,
+            mime: d.mime.toLowerCase(),
+            dataBase64: d.data,
+            code: d.code,
+            addedAtMillis: d.added
+          })) ?? null,
+      checklist:
+        t.checklist?.map((c, position) => ({
+          id: c.id,
+          tripId: t.id,
+          text: c.text,
+          done: c.done,
+          position
+        })) ?? null
+    });
+  }
+  return out;
 }
 
 // — QR codes —————————————————————————————————————————————————————————————
@@ -783,7 +845,7 @@ function placeFromArchive(p: ArchivePlace): Place {
     country: p.country,
     latitude: p.lat,
     longitude: p.lon,
-    timeZoneId: p.zone,
+    timeZoneId: knownZoneOrUtc(p.zone),
     address: p.address
   });
 }
@@ -813,16 +875,19 @@ function costsToArchive(c: TripCosts): ArchiveCosts {
 
 function costsFromArchive(c: ArchiveCosts, tripId: string): TripCosts {
   return tripCosts({
-    settleCurrency: c.settleIn !== null && c.settleIn.length === 3 ? c.settleIn : null,
+    settleCurrency:
+      c.settleIn !== null && CURRENCY.test(c.settleIn.toUpperCase()) ? c.settleIn.toUpperCase() : null,
     expenses: c.expenses.flatMap((row) => {
       const day = parseDate(row.day);
-      if (day === null || row.amount <= 0 || row.currency.length !== 3) return [];
+      const currency = row.currency.toUpperCase();
+      if (day === null || !Number.isSafeInteger(row.amount) || row.amount <= 0 || !CURRENCY.test(currency))
+        return [];
       return [
         {
           id: row.id,
           tripId,
           description: row.description,
-          amount: { minor: row.amount, currency: row.currency.toUpperCase() },
+          amount: { minor: row.amount, currency },
           paidBy: row.paidBy,
           splitAmong: [...new Set(row.among)],
           spentOn: day,
@@ -835,8 +900,10 @@ function costsFromArchive(c: ArchiveCosts, tripId: string): TripCosts {
     }),
     rates: c.rates.flatMap((row) => {
       const asOf = parseDate(row.asOf);
-      if (asOf === null || !(row.perUnit > 0) || !Number.isFinite(row.perUnit)) return [];
-      return [{ currency: row.currency, perUnit: row.perUnit, asOf, manual: row.manual }];
+      const currency = row.currency.toUpperCase();
+      if (asOf === null || !(row.perUnit > 0) || !Number.isFinite(row.perUnit) || !CURRENCY.test(currency))
+        return [];
+      return [{ currency, perUnit: row.perUnit, asOf, manual: row.manual }];
     })
   });
 }
@@ -943,8 +1010,10 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
     tripId,
     startEpochMillis: row.start,
     endEpochMillis: row.end,
-    startZoneId: row.startZone,
-    endZoneId: row.endZone,
+    startZoneId:
+      row.startZone && knownZoneOrUtc(row.startZone) === row.startZone ? row.startZone : origin.timeZoneId,
+    endZoneId:
+      row.endZone && knownZoneOrUtc(row.endZone) === row.endZone ? row.endZone : destination.timeZoneId,
     travelerIds: [...new Set(row.travelers)],
     confirmationCode: row.reference,
     bookedWith: row.bookedWith,

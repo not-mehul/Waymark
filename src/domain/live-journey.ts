@@ -31,9 +31,15 @@ function leadMillis(kind: SegmentKind): number {
   return kind === 'FLIGHT' ? 3 * 60 * MINUTE : 30 * MINUTE;
 }
 
+/**
+ * A ground leg longer than this is not a journey to count down: a rental car
+ * kept for a week, a cruise. Its departure reminder still comes.
+ */
+export const MAX_GROUND_JOURNEY_MILLIS = 12 * 60 * MINUTE;
+
 function shown(s: Segment, preferences: ReminderPreferences): boolean {
   return (
-    (s.kind === 'FLIGHT' || s.kind === 'GROUND') &&
+    (s.kind === 'FLIGHT' || (s.kind === 'GROUND' && durationMillis(s) <= MAX_GROUND_JOURNEY_MILLIS)) &&
     s.endEpochMillis > s.startEpochMillis &&
     REMINDER_CATEGORIES.some((c) => {
       const info = REMINDER_CATEGORY[c];

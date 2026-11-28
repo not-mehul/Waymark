@@ -22,9 +22,7 @@
   };
 
   function said(result: Handoff, app: string) {
-    if (result === 'shared') ui.notify(`${app} isn't on this phone, so it went to the share sheet.`, 'info');
-    else if (result === 'copied')
-      ui.notify(`${app} isn't on this phone. The city is copied instead.`, 'info');
+    if (result === 'copied') ui.notify(`${app} isn't on this phone. The city is copied instead.`, 'info');
     else if (result === 'failed') ui.notify(`That could not be sent to ${app}.`, 'error');
   }
 

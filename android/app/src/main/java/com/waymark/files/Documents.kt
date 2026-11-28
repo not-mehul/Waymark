@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.WindowManager
@@ -24,47 +23,33 @@ object Documents {
 
     /**
      * Writes [text] as Documents/Waymark/Backups/[name] and keeps the newest
-     * [keep] backups there. Returns where it went, as a person would say it.
-     *
-     * Android 10 and later take it through MediaStore, which needs no storage
-     * permission; earlier versions get the app's own Documents folder, which
-     * is still reachable from a file manager over USB.
+     * [keep] backups there, through MediaStore, which needs no storage
+     * permission. Returns where it went, as a person would say it.
      */
     suspend fun writeBackup(context: Context, name: String, text: String, keep: Int): String =
         withContext(Dispatchers.IO) {
             val safe = Exports.sanitize(name)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val resolver = context.contentResolver
-                val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
-                    put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/$BACKUP_DIR/")
-                }
-                val uri = resolver.insert(collection, values) ?: throw IllegalStateException("Could not create the backup")
-                try {
-                    resolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
-                        ?: throw IllegalStateException("Could not write the backup")
-                } catch (e: Exception) {
-                    resolver.delete(uri, null, null)
-                    throw e
-                }
-                pruneMediaStore(context, keep)
-                "Documents/$BACKUP_DIR/$safe"
-            } else {
-                val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), BACKUP_DIR).apply { mkdirs() }
-                File(dir, safe).writeText(text)
-                dir.listFiles { f -> f.name.startsWith("waymark-backup-") }
-                    ?.sortedByDescending { it.name }
-                    ?.drop(keep)
-                    ?.forEach { it.delete() }
-                "Android/data/${context.packageName}/files/Documents/$BACKUP_DIR/$safe"
+            val resolver = context.contentResolver
+            val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOCUMENTS}/$BACKUP_DIR/")
             }
+            val uri = resolver.insert(collection, values) ?: throw IllegalStateException("Could not create the backup")
+            try {
+                resolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
+                    ?: throw IllegalStateException("Could not write the backup")
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            pruneMediaStore(context, keep)
+            "Documents/$BACKUP_DIR/$safe"
         }
 
     /** Only Waymark's own backups are listed (MediaStore shows an app its own files), newest name first. */
     private fun pruneMediaStore(context: Context, keep: Int) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val resolver = context.contentResolver
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME)
@@ -79,8 +64,16 @@ object Documents {
         }
     }
 
+    /**
+     * The only kind of file handed to another app: a PDF. Pictures open in
+     * Waymark's own viewer; anything else came from a damaged or hostile trip
+     * file, and would reach a browser unseen.
+     */
+    internal fun isOpenable(mime: String): Boolean = mime.equals("application/pdf", ignoreCase = true)
+
     /** A ticket or document, written to cacheDir/exports and opened in the app that reads its type. */
     suspend fun open(activity: Activity, name: String, mime: String, bytes: ByteArray): Boolean {
+        if (!isOpenable(mime)) return false
         val file = withContext(Dispatchers.IO) {
             val dir = File(activity.cacheDir, "exports").apply { mkdirs() }
             File(dir, Exports.sanitize(name)).apply { writeBytes(bytes) }

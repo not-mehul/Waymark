@@ -1,14 +1,15 @@
 // Keeping trips safe off this phone's database: a dated backup each week in
 // Documents/Waymark/Backups, and, when a folder is picked, sync through that
 // folder with whatever keeps it the same across phones (Syncthing, Drive,
-// Nextcloud). Both run on the phone only; in a browser there is the manual
-// backup in the shelf menu.
+// Nextcloud). Both beside the backup file the shelf menu writes on demand.
 
 import { FolderSync, type SyncFolderIO } from '../platform/folder';
-import { callNative, isNativeShell } from '../platform/native';
+import { callNative } from '../platform/native';
 import { fingerprint, mergeTrips } from '../share/sync-merge';
 import { archiveOf, bundlesOf, decodeArchive, encodeArchive } from '../share/trip-archive';
+import type { TripRepository } from '../db/trips';
 import { settings, trips } from './app';
+import type { Settings } from './settings.svelte';
 
 const HOUR = 3_600_000;
 /** A backup a week, with an hour of slack so it doesn't drift later each week. */
@@ -30,7 +31,7 @@ export function datedBackupName(at: Date): string {
 /** Writes every trip to Documents/Waymark/Backups, keeping the newest five. Returns where it went. */
 export async function backupToDocuments(at = Date.now()): Promise<string> {
   const now = new Date(at); // eslint-disable-line svelte/prefer-svelte-reactivity -- a timestamp, not state
-  const text = encodeArchive(archiveOf(await trips.bundles(), now.getTime()));
+  const text = encodeArchive(archiveOf(await trips.bundles(), now.getTime(), { backup: true }));
   const where = await callNative<string>('writeBackup', {
     name: datedBackupName(now),
     text,
@@ -44,7 +45,7 @@ let backingUp = false;
 
 /** On launch and on coming back to the app: a backup when a week has gone by and there is a trip to keep. */
 export async function autoBackupIfDue(): Promise<void> {
-  if (!isNativeShell() || backingUp || !backupDue(settings.lastBackupAt, Date.now())) return;
+  if (backingUp || !backupDue(settings.lastBackupAt, Date.now())) return;
   backingUp = true;
   try {
     if ((await trips.trips()).length > 0) await backupToDocuments();
@@ -83,52 +84,63 @@ export class FolderSyncState {
   private seen: number | undefined;
   private running: Promise<SyncResult> | null = null;
 
-  constructor(private readonly io: SyncFolderIO = FolderSync) {}
+  constructor(
+    private readonly io: SyncFolderIO = FolderSync,
+    /** The phone's trips and settings; a test gives each phone its own. */
+    private readonly phone: { trips: TripRepository; settings: Settings } = { trips, settings }
+  ) {}
 
   get on(): boolean {
-    return settings.syncFolder !== null;
+    return this.phone.settings.syncFolder !== null;
   }
 
-  /** Reads and merges the folder's copy, then writes this one back. One sync at a time. */
+  /**
+   * Reads and merges the folder's copy, then writes the result back. One
+   * sync at a time. The folder is always read before it is written: writing
+   * this phone's trips over a file another phone has changed since would
+   * undo that phone's edits and bring back the trips it deleted.
+   */
   now(): Promise<SyncResult> {
-    this.running ??= this.run(true).finally(() => (this.running = null));
+    this.running ??= this.run().finally(() => (this.running = null));
     return this.running;
   }
 
-  /** Writes this phone's copy, when Waymark is left. */
+  /** On the way out of Waymark: the same read, merge and write, joined to one already under way. */
   push(): Promise<SyncResult> {
-    return this.running ?? this.run(false);
+    return this.now();
   }
 
-  private async run(read: boolean): Promise<SyncResult> {
-    const folder = settings.syncFolder;
-    if (!folder || !isNativeShell()) return 'off';
+  private async run(): Promise<SyncResult> {
+    const folder = this.phone.settings.syncFolder;
+    if (!folder) return 'off';
     this.busy = true;
     try {
-      let local = await trips.bundles();
       let conflicts = 0;
-      if (read) {
-        const theirs = await this.io.read({ uri: folder.uri, file: SYNC_FILE, since: this.seen });
-        if (theirs.data) {
-          const merge = mergeTrips(
-            local,
-            bundlesOf(decodeArchive(fromBase64(theirs.data))),
-            settings.syncBase()
-          );
-          if (merge.incoming.length > 0) await trips.importBundles(merge.incoming);
-          for (const id of merge.removed) await trips.deleteTrip(id);
-          conflicts = merge.conflicts.length;
-          local = merge.merged;
-        }
+      const theirs = await this.io.read({ uri: folder.uri, file: SYNC_FILE, since: this.seen });
+      if (theirs.data) {
+        const merge = mergeTrips(
+          await this.phone.trips.bundles(),
+          bundlesOf(decodeArchive(fromBase64(theirs.data))),
+          this.phone.settings.syncBase()
+        );
+        if (merge.incoming.length > 0)
+          await this.phone.trips.importBundles(merge.incoming, { profiles: 'replace' });
+        for (const id of merge.removed) await this.phone.trips.deleteTrip(id);
+        conflicts = merge.conflicts.length;
       }
+      // What this phone now holds, read back as stored, is what the folder
+      // gets and what the next sync compares against.
+      const local = await this.phone.trips.bundles();
       const { modified } = await this.io.write({
         uri: folder.uri,
         file: SYNC_FILE,
         data: toBase64(encodeArchive(archiveOf(local)))
       });
       this.seen = modified || undefined;
-      // The folder now holds exactly this phone's trips: that is what the next sync compares against.
-      settings.markSynced(Date.now(), Object.fromEntries(local.map((b) => [b.trip.id, fingerprint(b)])));
+      this.phone.settings.markSynced(
+        Date.now(),
+        Object.fromEntries(local.map((b) => [b.trip.id, fingerprint(b)]))
+      );
       return conflicts > 0 ? 'conflicts' : 'synced';
     } catch (err) {
       console.error('Sync failed', err);
@@ -142,19 +154,19 @@ export class FolderSyncState {
   async choose(): Promise<SyncResult> {
     const picked = await this.io.pick();
     if (!picked.uri) return 'off';
-    const old = settings.syncFolder;
+    const old = this.phone.settings.syncFolder;
     if (old && old.uri !== picked.uri) await this.io.release({ uri: old.uri }).catch(() => undefined);
     this.seen = undefined;
     // A new folder starts from nothing known: everything in it is new, nothing is a deletion.
-    settings.setSyncFolder(null);
-    settings.setSyncFolder({ uri: picked.uri, name: picked.name ?? '' });
+    this.phone.settings.setSyncFolder(null);
+    this.phone.settings.setSyncFolder({ uri: picked.uri, name: picked.name ?? '' });
     return this.now();
   }
 
   /** Stops syncing. The file stays in the folder. */
   async stop(): Promise<void> {
-    const old = settings.syncFolder;
-    settings.setSyncFolder(null);
+    const old = this.phone.settings.syncFolder;
+    this.phone.settings.setSyncFolder(null);
     this.seen = undefined;
     if (old) await this.io.release({ uri: old.uri }).catch(() => undefined);
   }
@@ -164,7 +176,6 @@ export const folderSync = new FolderSyncState();
 
 /** Backups and sync on launch and on coming back; the sync file written on the way out. */
 export function startKeeping(): void {
-  if (!isNativeShell()) return;
   void autoBackupIfDue();
   if (folderSync.on) void folderSync.now();
   document.addEventListener('visibilitychange', () => {

@@ -52,7 +52,7 @@ export type Modal =
   | { name: 'newTrip' }
   | { name: 'shelfMenu' }
   | { name: 'about' }
-  | { name: 'import'; bundles: TripBundle[]; existing: Set<string> }
+  | { name: 'import'; bundles: TripBundle[]; existing: Set<string>; backup: boolean; skipped: number }
   | { name: 'problem'; title: string; detail: string }
   | { name: 'traveler'; traveler: Traveler }
   | { name: 'sharedFlights'; reading: BookingReading }

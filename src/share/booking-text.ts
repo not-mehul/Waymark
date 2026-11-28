@@ -73,7 +73,33 @@ const CODE = /\b[A-Z]{3}\b/g;
 /** 16:20, 4.20 pm, 16h20 — and not the 14.05 of a date written 14.05.2026. */
 const TIME = /(?<![\d.:])([01]?\d|2[0-3])[:.h]([0-5]\d)(?![\d:]|\.\d)\s*([AaPp]\.?[Mm]\.?)?/g;
 const REFERENCE =
-  /(?:booking reference|booking ref|confirmation(?: code| number)?|record locator|reservation code|pnr)\s*(?:is|:|#|no\.?)?\s*([A-Z0-9]{5,8})\b/i;
+  /\b(?:booking reference|booking ref|confirmation|record locator|reservation|pnr)(?:\s+(?:number|code|no\.?))?\s*(?:is\b|:|#|no\.?)?\s*([A-Za-z0-9]{5,8})\b/gi;
+
+/** Words that follow "confirmation" or "reference" in capitals, and are not a code. */
+const NOT_REFERENCES = new Set([
+  'EMAIL',
+  'NUMBER',
+  'BELOW',
+  'ABOVE',
+  'DETAILS',
+  'ATTACHED',
+  'LETTER',
+  'PAGE'
+]);
+
+/**
+ * The booking reference after its label. A code has a digit in it, or is
+ * printed in capitals: "your confirmation email" and "reference number" name
+ * the code rather than being it, so the reader keeps looking.
+ */
+function referenceIn(text: string): string | null {
+  for (const m of text.matchAll(REFERENCE)) {
+    const code = m[1]!;
+    const looksLikeOne = /\d/.test(code) || code === code.toUpperCase();
+    if (looksLikeOne && !NOT_REFERENCES.has(code.toUpperCase())) return code.toUpperCase();
+  }
+  return null;
+}
 
 /** Words that look like airport codes in capitals and are not. */
 const NOT_STATIONS = new Set([
@@ -130,7 +156,7 @@ export function readBookingText(
   text: string,
   today: LocalDate = Temporal.Now.plainDateISO()
 ): BookingReading {
-  const reference = REFERENCE.exec(text)?.[1]?.toUpperCase() ?? null;
+  const reference = referenceIn(text);
   const hits = [...text.matchAll(DESIGNATOR)].filter((m) => knowsAirline(m[1]!));
 
   const flights: FoundFlight[] = [];

@@ -43,7 +43,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 
 ### Travel with it
 
-- **Reminders before things start.** Each category has its own lead time (flights three hours out, trains and transfers an hour, a table an hour), plus online check-in a day ahead and a time-to-leave alert worked out from where you are. One exact alarm keeps them on time.
+- **Reminders before things start.** Each category has its own lead time (flights three hours out, trains and transfers an hour, a table an hour), plus online check-in a day ahead and a time-to-leave alert worked out from where the trip is before the flight (the hotel, say). One exact alarm keeps them on time.
 - **The journey on the lock screen.** From shortly before departure until arrival, one ongoing notification counts down and then fills a bar to landing. On Android 16 and later it is a Live Update in the status bar.
 - **A home-screen widget** with the next booking across every trip, in three sizes.
 - **Travel as a group.** Travelers are profiles (seat and meal preference, loyalty numbers, phone) that belong to the person, not the trip, and are assigned per segment. When the party splits, Waymark names the window and flags anyone with nothing booked.
@@ -56,7 +56,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Take it with you.** Send a trip as Markdown, a calendar file, a trip file another Waymark opens whole, or a QR code for the phone across the table.
 - **Print it.** An A4 PDF itinerary with every booking under its day, references, weather and who owes whom.
 - **Back up every trip** to one file, and archive trips that are over: no reminders, off the widget, back with one tap. On the phone, a dated backup is also written each week to `Documents/Waymark/Backups`, keeping the newest five.
-- **Sync through a folder** you pick, kept the same across phones by Syncthing, Drive or Nextcloud. Trips merge one by one, and a trip deleted on one phone stays deleted.
+- **Sync through a folder** you pick, kept the same across phones by Syncthing, Drive or Nextcloud. Trips merge one by one, a trip deleted on one phone stays deleted, and a trip changed on both phones before they meet keeps both versions, side by side.
 - **After the trip.** Each city you stayed in can be rated in Ledger with one tap.
 - **Links between the apps.** `waymark://open?trip=<id>` opens a trip, and a trip's QR code is a `waymark://import` link. Waymark sends `ledger://add`.
 - **A little delight.** Confetti when a trip is created, an idle compass to play with, and four easter eggs, counted in About. All of it respects reduced motion.
@@ -113,7 +113,7 @@ Nothing about a trip leaves the phone unless you share it, or turn on sync throu
 
 ## Install
 
-Download the signed APK from the [latest release](https://github.com/not-mehul/Waymark/releases/latest) and open it on your phone. Waymark targets Android 17 and runs on Android 8 and later. Updating from the old Kotlin app keeps your trips: the rewrite has the same id and signing key, and moves your data across the first time it opens.
+Download the signed APK from the [latest release](https://github.com/not-mehul/Waymark/releases/latest) and open it on your phone. Waymark targets Android 17 and runs on Android 10 and later. Updating from the old Kotlin app keeps your trips: the rewrite has the same id and signing key, and moves your data across the first time it opens.
 
 ## The Dusk & Dawn apps
 
@@ -133,7 +133,7 @@ Svelte 5 and TypeScript in a Capacitor 8 shell, with IndexedDB (through Dexie) f
 
 ```sh
 npm ci
-npm run dev        # the app in a browser, at http://localhost:5173
+npm run dev        # the page at a desk, at http://localhost:5173, with a stand-in for the phone
 npm run check      # tokens and contrast, formatting, lint, types, tests, build
 npm run sync       # build the page into android/, then open it in Android Studio
 npm run android:apk  # a debug APK, in android/app/build/outputs/apk/debug/

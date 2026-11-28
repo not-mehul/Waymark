@@ -112,14 +112,13 @@ function utc(millis: number): string {
     .replace(/\.\d{3}/, '');
 }
 
-/** TEXT values escape backslash, semicolon, comma and newline. */
+/** TEXT values escape backslash, semicolon, comma and newline (CRLF, LF or a lone CR). */
 export function icsText(value: string): string {
   return value
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\r\n/g, '\\n')
-    .replace(/\n/g, '\\n');
+    .replace(/\r\n?|\n/g, '\\n');
 }
 
 const encoder = new TextEncoder();

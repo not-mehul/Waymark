@@ -1,7 +1,7 @@
 <script lang="ts">
   // The itinerary laid out for paper: dark type on white, one accent, nothing
   // that needs colour to read, and no booking split across a page. Shown
-  // only when printing; the browser's print dialog also saves it as a PDF.
+  // only when printing; Android's print dialog also saves it as a PDF.
   import type { DocumentBlock } from '../../domain/itinerary-document';
 
   let { blocks, footer }: { blocks: DocumentBlock[]; footer: string } = $props();

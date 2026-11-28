@@ -162,7 +162,7 @@ jobs:
           **Install:** download the APK below and open it on the phone. Android
           will ask you to allow installing from this source the first time.
 
-          Requires Android 8.0 (API 26) or later.
+          Requires Android 10 (API 29) or later.
           NOTES
             gh release create "$TAG" "$APK" --draft --verify-tag --title "Waymark $TAG" --notes-file "$RUNNER_TEMP/notes.md"
           fi

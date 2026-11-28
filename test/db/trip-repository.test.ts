@@ -196,3 +196,62 @@ describe('documents and the checklist', () => {
     expect(await db.checklist.count()).toBe(0);
   });
 });
+
+describe('Profiles in a trip somebody sent', () => {
+  const me = sample.travelers[0]!;
+  const mine = {
+    ...me,
+    contactPhone: '+44 7700 900123',
+    loyaltyRefs: ['BA 12345678'],
+    identityDocs: [{ kind: 'PASSPORT' as const, label: 'UK passport', expires: '2034-01-31' }],
+    mealPreference: null
+  };
+  const theirCopy = {
+    ...me,
+    fullName: 'Old Name',
+    contactPhone: null,
+    loyaltyRefs: [],
+    identityDocs: [{ kind: 'PASSPORT' as const, label: 'UK passport', expires: '2026-12-01' }],
+    mealPreference: 'Vegetarian'
+  };
+  const sent = { ...bundle, travelers: [theirCopy, ...sample.travelers.slice(1)] };
+
+  it('keep what is on this phone, taking only what is missing', async () => {
+    await trips.saveTraveler(mine);
+    await trips.importBundles([sent], { profiles: 'fillBlanks' });
+    const back = (await db.travelers.get(me.id))!;
+    expect(back.fullName).toBe(me.fullName);
+    expect(back.identityDocs).toEqual(mine.identityDocs);
+    expect(back.loyaltyRefs).toEqual(['BA 12345678']);
+    expect(back.contactPhone).toBe('+44 7700 900123');
+    expect(back.mealPreference).toBe('Vegetarian');
+  });
+
+  it('are put back as they were by a backup', async () => {
+    await trips.saveTraveler(mine);
+    await trips.importBundles([sent], { profiles: 'replace' });
+    expect((await db.travelers.get(me.id))!.identityDocs).toEqual(theirCopy.identityDocs);
+  });
+
+  it('arrive whole when the person is new to this phone', async () => {
+    await trips.deleteTrip(sample.trip.id);
+    await trips.importBundles([sent], { profiles: 'fillBlanks' });
+    expect((await db.travelers.get(me.id))!.fullName).toBe('Old Name');
+  });
+});
+
+describe('Start-up repair of times an earlier version let in', () => {
+  it('removes a booking no calendar can show, and ends a backwards one as it starts', async () => {
+    const [first, second] = sample.segments;
+    await db.segments.put({ ...first!, startEpochMillis: 9e15, endEpochMillis: 9e15 + 1 });
+    await db.segments.put({ ...second!, endEpochMillis: second!.startEpochMillis - 60_000 });
+    await db.trips.put({ ...sample.trip, startEpochMillis: 9e15 });
+    await trips.repair();
+    expect(await db.segments.get(first!.id)).toBeUndefined();
+    const fixed = (await db.segments.get(second!.id))!;
+    expect(fixed.endEpochMillis).toBe(fixed.startEpochMillis);
+    const trip = (await db.trips.get(sample.trip.id))!;
+    expect(trip.startEpochMillis).toBeLessThan(9e15);
+    expect(await trips.dossier(sample.trip.id)).not.toBeNull();
+  });
+});

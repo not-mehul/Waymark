@@ -1,10 +1,10 @@
-// Client for the native Android shell. The Waymark plugin, and the features
-// it carries (reminders, the widget, the share sheet, the camera), arrive in
-// phase 5 of the rewrite; until then this is the part every screen needs: the
-// Back gesture, the system-bar colours, and knowing whether there is a shell.
+// Client for the native Android shell: the Waymark plugin and what it carries
+// (reminders, the widget, the share sheet, printing, barcodes), the Back
+// gesture and the system-bar colours.
 //
-// Everything here is a no-op in a plain browser, so the same build runs in
-// both places. Call installNativeBridge() once, before the app mounts.
+// Waymark runs only inside the shell. main.ts installs the bridge once,
+// before the app mounts, and shows nothing else when there is no shell; the
+// dev server and the e2e build install a stand-in (dev-shell.ts) instead.
 
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { dismissOverlay } from 'dusk-dawn';
@@ -85,7 +85,7 @@ function setBackHandler(enabled: boolean): void {
 }
 
 /**
- * Claim the Back gesture (and, in a browser, Escape is the dialog's own) for
+ * Claim the Back gesture (Escape, at a desk, is the dialog's own) for
  * `handler`. Handlers stack: Back goes to the most recent one, and the system
  * gets Back again once all are released. Returns the release function.
  */

@@ -116,11 +116,6 @@
     reading = true;
     const code = await readCode(file);
     reading = false;
-    if (code.kind === 'unsupported') {
-      notice =
-        'This browser cannot read barcodes. The Android app can; here, paste the email or type the flight in.';
-      return;
-    }
     const read = code.kind === 'read' ? fromBoardingPass(entry, code.text, today) : null;
     if (!read) {
       notice = 'No boarding pass code could be read in that picture.';

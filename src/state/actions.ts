@@ -15,7 +15,7 @@ import { ui } from './ui.svelte';
 export async function backUpEveryTrip(): Promise<void> {
   try {
     const bundles = await trips.bundles();
-    saveFile(backupFileName(), encodeArchive(archiveOf(bundles)), MIME);
+    saveFile(backupFileName(), encodeArchive(archiveOf(bundles, Date.now(), { backup: true })), MIME);
     ui.notify(bundles.length === 1 ? 'One trip backed up.' : `${bundles.length} trips backed up.`, 'success');
   } catch (error) {
     console.error('Backup failed', error);
@@ -35,19 +35,18 @@ export async function showIncoming(incoming: Incoming): Promise<void> {
     return;
   }
   const existing = await trips.existingTripIds(incoming.bundles.map((b) => b.trip.id));
-  ui.open({ name: 'import', bundles: incoming.bundles, existing });
+  ui.open({
+    name: 'import',
+    bundles: incoming.bundles,
+    existing,
+    backup: incoming.backup,
+    skipped: incoming.skipped
+  });
 }
 
 /** A picture of a trip code: a screenshot of one, or a photo of a printout. */
 async function readCodePicture(file: File): Promise<Incoming> {
   const code = await readCode(file);
-  if (code.kind === 'unsupported') {
-    return {
-      kind: 'problem',
-      title: 'This browser cannot read the code',
-      detail: 'Scan it with the phone’s camera instead, or ask for the trip as a file.'
-    };
-  }
   if (code.kind === 'none') {
     return {
       kind: 'problem',
@@ -62,8 +61,8 @@ async function readCodePicture(file: File): Promise<Incoming> {
  * Writes the trips in. One trip opens, as in the Kotlin app; a whole backup
  * leaves the traveler on the shelf, where every trip in it now is.
  */
-export async function importTrips(bundles: TripBundle[]): Promise<void> {
-  await trips.importBundles(bundles);
+export async function importTrips(bundles: TripBundle[], backup = false): Promise<void> {
+  await trips.importBundles(bundles, { profiles: backup ? 'replace' : 'fillBlanks' });
   ui.close();
   if (bundles.length === 1) ui.go({ name: 'trip', tripId: bundles[0]!.trip.id });
   else ui.notify(`${bundles.length} trips opened.`, 'success');

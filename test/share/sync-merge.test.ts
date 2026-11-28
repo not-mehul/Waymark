@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fingerprint, mergeTrips, type SyncBase } from '../../src/share/sync-merge';
+import { conflictName, fingerprint, mergeTrips, type SyncBase } from '../../src/share/sync-merge';
 import {
   archiveOf,
   bundlesOf,
@@ -42,10 +42,17 @@ describe('mergeTrips', () => {
     expect(mine.merged[0]!.trip.name).toBe('Here');
   });
 
-  it('keeps this phone’s copy when both changed, and says so', () => {
-    const merge = mergeTrips([renamed(a, 'Here')], [renamed(a, 'There')], baseOf(a));
+  it('keeps this phone’s copy when both changed, the folder’s beside it, and says so', () => {
+    let n = 0;
+    const merge = mergeTrips([renamed(a, 'Here')], [renamed(a, 'There')], baseOf(a), (p) => `${p}-${++n}`);
     expect(merge.conflicts).toEqual([a.trip.id]);
-    expect(merge.merged[0]!.trip.name).toBe('Here');
+    expect(merge.merged.map((t) => t.trip.name)).toEqual(['Here', conflictName('There')]);
+    const [copy] = merge.incoming;
+    expect(copy!.trip.id).not.toBe(a.trip.id);
+    expect(copy!.segments.map((s) => s.tripId)).toEqual(a.segments.map(() => copy!.trip.id));
+    expect(new Set(copy!.segments.map((s) => s.id)).size).toBe(a.segments.length);
+    expect(copy!.segments.some((s) => a.segments.some((o) => o.id === s.id))).toBe(false);
+    expect(merge.base[copy!.trip.id]).toBe(fingerprint(copy!));
   });
 
   it('keeps a deletion on either side when the other did not change', () => {

@@ -126,11 +126,69 @@ export function summarizeCosts(
   };
 }
 
+/** Past this many people with something owed or owing, the exact search gives way to the greedy one. */
+const EXACT_UP_TO = 12;
+
 /**
- * The payments that bring every balance to zero: the largest debt paid to
- * the largest credit, repeatedly. Nobody both pays and is paid.
+ * The fewest payments that bring every balance to zero. The party is split
+ * into as many groups as possible whose balances sum to nothing — each group
+ * of k settles in k − 1 payments, and no plan does better — then, within each
+ * group, the largest debt is paid to the largest credit, repeatedly. Nobody
+ * both pays and is paid. A party too large to search exactly (more than
+ * twelve with something to settle) is settled by the greedy rule alone,
+ * which never takes more than one payment fewer than there are people.
  */
 export function settleBalances(balances: readonly Balance[]): Transfer[] {
+  const open = balances.filter((b) => net(b) !== 0);
+  if (open.length > EXACT_UP_TO) return greedy(open);
+  return zeroSumGroups(open.map(net)).flatMap((group) => greedy(group.map((i) => open[i]!)));
+}
+
+/**
+ * The indices of [nets], split into the most groups that each sum to zero,
+ * in the order their first member comes. Exact, over every subset: a few
+ * hundred thousand steps at twelve people.
+ */
+function zeroSumGroups(nets: readonly number[]): number[][] {
+  const n = nets.length;
+  const full = (1 << n) - 1;
+  const sum = new Array<number>(1 << n).fill(0);
+  for (let mask = 1; mask <= full; mask++) {
+    const low = mask & -mask;
+    sum[mask] = sum[mask ^ low]! + nets[31 - Math.clz32(low)]!;
+  }
+  // most[mask]: the most zero-sum groups the people in [mask] split into.
+  const most = new Array<number>(1 << n).fill(0);
+  for (let mask = 1; mask <= full; mask++) {
+    let best = 0;
+    for (let rest = mask; rest > 0; rest &= rest - 1) best = Math.max(best, most[mask ^ (rest & -rest)]!);
+    most[mask] = best + (sum[mask] === 0 ? 1 : 0);
+  }
+  // Peel off one zero-sum group at a time, smallest first, keeping the count.
+  const groups: number[][] = [];
+  let left = full;
+  while (left > 0) {
+    let pick = left;
+    for (let sub = (left - 1) & left; sub > 0; sub = (sub - 1) & left) {
+      if (sum[sub] === 0 && most[left ^ sub] === most[left]! - 1 && popcount(sub) < popcount(pick))
+        pick = sub;
+    }
+    const members: number[] = [];
+    for (let i = 0; i < n; i++) if (pick & (1 << i)) members.push(i);
+    groups.push(members);
+    left ^= pick;
+  }
+  return groups.sort((a, b) => a[0]! - b[0]!);
+}
+
+function popcount(mask: number): number {
+  let count = 0;
+  for (let m = mask; m > 0; m &= m - 1) count++;
+  return count;
+}
+
+/** The largest debt paid to the largest credit, repeatedly. */
+function greedy(balances: readonly Balance[]): Transfer[] {
   const owing: [string, number][] = balances.filter((b) => net(b) < 0).map((b) => [b.travelerId, -net(b)]);
   const owed: [string, number][] = balances.filter((b) => net(b) > 0).map((b) => [b.travelerId, net(b)]);
   const transfers: Transfer[] = [];

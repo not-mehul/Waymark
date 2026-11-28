@@ -92,15 +92,32 @@ const capitalised = (part: string) => {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 };
 
+/** Titles an airline prints after the given name, with a space or run on: "JANE MRS", "JANEMRS". */
+const TITLES = ['MRS', 'MSTR', 'MISS', 'MR', 'MS', 'DR'];
+/**
+ * Run on, these could be the end of a name: WILLIAMS is not William Ms, nor
+ * ALEXANDR Alexan Dr. They come off only after a space.
+ */
+const SPACED_ONLY = new Set(['MS', 'DR']);
+
+function withoutTitle(given: string): string {
+  for (const title of TITLES) {
+    if (given.endsWith(` ${title}`)) return given.slice(0, -title.length - 1).trim();
+  }
+  for (const title of TITLES) {
+    if (!SPACED_ONLY.has(title) && given.endsWith(title) && given.length > title.length + 1)
+      return given.slice(0, -title.length);
+  }
+  return given;
+}
+
 /** "SMITH/JANE MRS" → "Jane Smith". */
 function passengerName(field: string): string {
   const raw = field.trim();
   const slash = raw.indexOf('/');
   const surname = (slash < 0 ? raw : raw.slice(0, slash)).trim();
   let given = slash < 0 ? '' : raw.slice(slash + 1).trim();
-  for (const title of [' MR', ' MRS', ' MS', ' MISS', 'MR', 'MRS', 'MS']) {
-    if (given.endsWith(title)) given = given.slice(0, -title.length);
-  }
+  given = withoutTitle(given);
   return [given.trim(), surname]
     .filter((p) => p !== '')
     .map(capitalised)

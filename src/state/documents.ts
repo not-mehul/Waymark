@@ -1,10 +1,11 @@
 // Turning a picked file into a ticket or document kept with a trip, and
-// opening one again: a picture in Waymark's own viewer, anything else (a PDF
-// e-ticket) in the app the phone reads it with.
+// opening one again: a picture in Waymark's own viewer, a PDF e-ticket in the
+// app the phone reads it with.
 
 import { MAX_DOCUMENT_BYTES } from '../db/documents';
 import type { TripDocument } from '../domain/model';
-import { callNative, isNativeShell } from '../platform/native';
+import { isKeptDocumentType } from '../share/trip-archive';
+import { callNative } from '../platform/native';
 import { documents } from './app';
 import { ui } from './ui.svelte';
 
@@ -53,13 +54,17 @@ export async function keepFile(
   segmentId: string | null,
   code: string | null = null
 ): Promise<TripDocument | null> {
+  if (!isKeptDocumentType(file.type)) {
+    ui.notify('Waymark keeps pictures and PDFs. Save that file as a PDF first.', 'error');
+    return null;
+  }
   const picture = file.type.startsWith('image/');
   const blob = picture ? await shrunkPicture(file) : file;
   if (blob.size > MAX_DOCUMENT_BYTES) {
     ui.notify('That file is too large to keep. Twelve megabytes is the most.', 'error');
     return null;
   }
-  const mime = blob.type || file.type || 'application/octet-stream';
+  const mime = (blob.type || file.type).toLowerCase();
   const name = file.name || (picture ? 'Picture' : 'Document');
   const dataBase64 = base64OfBytes(new Uint8Array(await blob.arrayBuffer()));
   return documents.add({ tripId, segmentId, name, mime, dataBase64, code });
@@ -68,25 +73,19 @@ export async function keepFile(
 export const dataUrl = (d: Pick<TripDocument, 'mime' | 'dataBase64'>) =>
   `data:${d.mime};base64,${d.dataBase64}`;
 
-/** Opens a document that isn't a picture in the app that reads it: a PDF viewer, mostly. */
+/** Opens a PDF in the app the phone reads it with. Nothing else is ever handed to another app. */
 export async function openElsewhere(d: TripDocument): Promise<void> {
-  if (isNativeShell()) {
-    const opened = await callNative<boolean>('openDocument', {
-      name: d.name,
-      mime: d.mime,
-      data: d.dataBase64
-    }).catch(() => false);
-    if (!opened) ui.notify('No app on this phone opens that kind of file.', 'error');
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([bytesOfBase64(d.dataBase64) as BlobPart], { type: d.mime }));
-  window.open(url, '_blank', 'noopener');
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const opened =
+    d.mime === 'application/pdf' &&
+    (await callNative<boolean>('openDocument', { name: d.name, mime: d.mime, data: d.dataBase64 }).catch(
+      () => false
+    ));
+  if (!opened) ui.notify('No app on this phone opens that kind of file.', 'error');
 }
 
 /** Full brightness and the screen kept on while a pass is shown; off again after. */
 export function setBright(on: boolean): void {
-  if (isNativeShell()) void callNative('setBright', { on }).catch(() => undefined);
+  void callNative('setBright', { on }).catch(() => undefined);
 }
 
 /** Removes a document, with Undo in the toast. */

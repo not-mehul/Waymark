@@ -79,6 +79,13 @@ export type TimelineEntry = DayBreak | TimelineEvent | TimelineLink | TimelineNo
 /** Gaps longer than this are the traveler's own time, not a transfer. */
 const FREE_TIME_THRESHOLD_MINUTES = 240;
 
+/**
+ * Two flights further apart than this are a stay, not a connection: what
+ * airlines count as a stopover on an international ticket. The outbound and
+ * the return a fortnight later are not judged for a minimum connection time.
+ */
+export const MAX_CONNECTION_MINUTES = 24 * 60;
+
 export function buildTimeline(
   dossier: TripDossier,
   options: { travelerFilter?: string | null; nowMillis?: number; checkedBags?: boolean } = {}
@@ -226,7 +233,8 @@ function link(previous: Segment, next: Segment, checkedBags: boolean): TimelineL
   const gapMinutes = Math.trunc((next.startEpochMillis - previous.endEpochMillis) / 60_000);
   const from = destinationOf(previous);
   const same = isSamePlace(from, next.origin);
-  const bothFlights = previous.kind === 'FLIGHT' && next.kind === 'FLIGHT';
+  const bothFlights =
+    previous.kind === 'FLIGHT' && next.kind === 'FLIGHT' && gapMinutes <= MAX_CONNECTION_MINUTES;
 
   // Stationary bookings (a hotel) overlap everything else by design.
   if (previous.kind === 'LODGING' || next.kind === 'LODGING') return null;
