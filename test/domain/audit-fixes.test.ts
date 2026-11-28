@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { airportPlace, findAirport } from '../../src/catalog/airports';
 import { net, settleBalances, type Balance } from '../../src/domain/costs';
 import { icsText } from '../../src/domain/ics';
+import { relative } from '../../src/domain/time-text';
 import { liveJourneyOf } from '../../src/domain/live-journey';
 import { flight, ground, parseMoney } from '../../src/domain/model';
 import { ReminderPreferences } from '../../src/domain/reminders';
@@ -173,5 +174,34 @@ describe('Names on a boarding pass', () => {
 describe('Calendar text', () => {
   it('escapes a lone carriage return as a line break', () => {
     expect(icsText('a\rb\r\nc\nd')).toBe('a\\nb\\nc\\nd');
+  });
+});
+
+describe('Bookings days apart (UI review, phase 1)', () => {
+  it('are free time, not a transfer with a verdict', () => {
+    const s = sample();
+    const timeline = buildTimeline(
+      { trip: s.trip, party: { tripId: s.trip.id, travelers: s.travelers }, segments: s.segments },
+      { nowMillis: 0 }
+    );
+    const judged = timeline.filter(
+      (e): e is TimelineLink => e.type === 'link' && e.gapMinutes > 24 * 60 && e.verdict !== null
+    );
+    expect(judged).toEqual([]);
+    expect(
+      timeline.some((e) => e.type === 'link' && e.gapMinutes > 24 * 60 && e.nature === 'FREE_TIME')
+    ).toBe(true);
+  });
+});
+
+describe('Countdowns', () => {
+  it('read in days from two days out, and in hours closer in', () => {
+    const now = Date.UTC(2026, 4, 16, 9);
+    const hours = (h: number) => now + h * 3_600_000;
+    expect(relative(hours(6 * 24 + 14), now)).toBe('in 6 days');
+    expect(relative(hours(6 * 24 + 16), now)).toBe('in 7 days');
+    expect(relative(hours(6 * 24 + 7), now)).toBe('in 6 days');
+    expect(relative(hours(47), now)).toBe('in 1d 23h');
+    expect(relative(hours(-72), now)).toBe('3 days ago');
   });
 });

@@ -239,13 +239,13 @@ button.panel:active {
   color: var(--text-muted);
 }
 .status-active {
-  color: var(--accent-bright);
+  color: var(--accent-amber);
 }
 .status-upcoming {
   color: var(--accent-amber);
 }
 .status-past {
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .person-row {
   display: flex;
@@ -516,9 +516,11 @@ button.panel:active {
 .menu-item.danger > svg:first-child {
   color: var(--danger);
 }
-.menu-item.off > svg:first-child,
-.menu-item.off .lead {
+.menu-item.off > svg:first-child {
   color: var(--text-faint);
+}
+.menu-item.off .lead {
+  color: var(--text-dim);
 }
 .menu-item .lead {
   color: var(--accent-amber);
@@ -634,7 +636,11 @@ button.panel:active {
 /* ─── Timeline ────────────────────────────────────────────── */
 
 .timeline {
-  --gutter: 56px;
+  /* In rem, so the time column grows with the phone's text size: at 200% a
+     56px column held "16:2" and the plane icon sat on the 0. */
+  --gutter: 3.5rem;
+  --mark: 2.125rem;
+  container: timeline / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -683,7 +689,7 @@ button.panel:active {
 }
 .tl-day .t-field-label {
   margin: 0;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .tl-day-meta {
   display: flex;
@@ -726,17 +732,18 @@ button.panel:active {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--accent-bright);
+  /* Bright amber is a fill: as text it fails on Dawn's paper (1.8:1). */
+  color: var(--accent-amber);
 }
 .tl-now .tl-gutter {
   margin: 0;
-  color: var(--accent-bright);
+  color: var(--accent-amber);
 }
 .tl-now .tl-rule {
   background: rgba(var(--accent-amber-rgb), 0.55);
 }
 .tl-now .t-data-small {
-  color: var(--accent-bright);
+  color: var(--accent-amber);
 }
 .tl-gutter {
   width: var(--gutter);
@@ -749,7 +756,7 @@ button.panel:active {
 }
 .tl-gutter .t-field-label {
   margin: 0;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .tl-link {
   display: flex;
@@ -785,7 +792,7 @@ button.panel:active {
   color: inherit;
 }
 .tl-link.tight {
-  color: var(--accent-bright);
+  color: var(--accent-amber);
 }
 .tl-link.danger {
   color: var(--danger);
@@ -801,7 +808,7 @@ button.panel:active {
   padding-top: 2px;
 }
 .tl-mark {
-  width: 34px;
+  width: var(--mark);
   flex-shrink: 0;
   display: flex;
   justify-content: center;
@@ -831,7 +838,7 @@ button.panel:active {
 }
 .tl-event.past .tl-gutter .t-data,
 .tl-event.past .t-card-title {
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .tl-event.past .t-card-title {
   color: var(--text-muted);
@@ -865,6 +872,39 @@ button.panel:active {
 .tl-details {
   margin-top: var(--space-2);
   color: var(--text-dim);
+  /* Two lines before anything is cut: the gate and the room are why the card is opened. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Large text (the column is under 20em of its own type, about 115% text on a
+   phone): the booking's icon goes under its time, and the card keeps the
+   width the icon took. */
+@container timeline (max-width: 20em) {
+  .tl-event {
+    display: grid;
+    grid-template-columns: var(--gutter) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .tl-event .tl-gutter {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .tl-event .tl-mark {
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+    justify-content: flex-start;
+    padding-top: var(--space-2);
+  }
+  .tl-event .tl-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 /* ─── Booking ─────────────────────────────────────────────── */
@@ -917,7 +957,9 @@ button.panel:active {
   gap: var(--space-3);
 }
 .panel.faint {
+  /* A quieter surface, not quieter text: what is written on it still has to be read. */
   background: var(--panel-bg-faint);
+  color: inherit;
 }
 .way {
   flex-direction: row !important;
@@ -1089,6 +1131,7 @@ button.panel:active {
 .party-mark.dim {
   opacity: 0.4;
 }
+/* Decoration only (style.md §3.2): anything a traveler needs to read is .dim at the faintest. */
 .faint {
   color: var(--text-faint);
 }
@@ -1119,7 +1162,7 @@ button.panel:active {
 }
 .section-header.with-trailing > span {
   order: 2;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .section-header.with-trailing > span.critical {
   color: var(--danger);
@@ -1155,7 +1198,8 @@ button.panel:active {
 .sage {
   color: var(--accent-sage);
 }
-.idea-icon.faint {
+.idea-icon/* Decoration only (style.md §3.2): anything a traveler needs to read is .dim at the faintest. */
+.faint {
   color: var(--text-faint);
 }
 .idea-card {

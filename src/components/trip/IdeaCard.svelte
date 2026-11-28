@@ -38,7 +38,7 @@
       {#if facts}<span class="t-data-small muted">{facts}</span>{/if}
     </span>
     {#if setAside}
-      <span class="t-field-label faint">Not this trip</span>
+      <span class="t-field-label dim">Not this trip</span>
     {:else if scheduled}
       <span class="t-field-label sage">On the timeline</span>
     {:else if idea.plannedDate}

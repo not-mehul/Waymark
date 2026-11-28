@@ -102,7 +102,7 @@
                       : ''}</span
                 >
               </div>
-              {#if day.basis === 'LAST_YEAR'}<span class="t-hint faint">last year</span>{/if}
+              {#if day.basis === 'LAST_YEAR'}<span class="t-hint dim">last year</span>{/if}
             {/each}
           </div>
         {/each}
@@ -155,7 +155,7 @@
         {/if}
       {/each}
 
-      <p class="t-hint faint">
+      <p class="t-hint dim">
         Country facts, bundled and offline. Several countries run separate police, fire and ambulance numbers;
         where one number reaches all three from a foreign handset, that is the one shown.
       </p>

@@ -72,9 +72,10 @@
     switch (s.kind) {
       case 'FLIGHT':
         parts.push(
+          // How long first: it reads at a glance; the terminal and gate follow.
+          durationBetween(s.startEpochMillis, s.endEpochMillis),
           s.departureTerminal && terminalLabel(s.departureTerminal),
           s.departureGate && `Gate ${s.departureGate}`,
-          durationBetween(s.startEpochMillis, s.endEpochMillis),
           s.aircraft
         );
         break;
@@ -240,7 +241,7 @@
               {/if}
             </span>
             {#if details(segment)}
-              <span class="t-data-small ellipsis tl-details">{details(segment)}</span>
+              <span class="t-data-small tl-details">{details(segment)}</span>
             {/if}
           </button>
         </div>

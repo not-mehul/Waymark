@@ -176,7 +176,7 @@
                 <span class="t-body-small">{shortLabel(leg.segment.origin)} → {shortLabel(leg.to)}</span>
                 <span class="t-data-small dim">{formatDistance(distanceKm(leg.segment.origin, leg.to))}</span>
               </div>
-              <span class="t-hint faint"
+              <span class="t-hint dim"
                 >{durationBetween(leg.segment.startEpochMillis, leg.segment.endEpochMillis)} · {Math.trunc(
                   bearingDegrees(leg.a, leg.b)
                 )}°</span
@@ -196,8 +196,6 @@
           meals are excluded rather than guessed at.
         </p>
       </div>
-
-      <p class="t-hint faint">Length carries magnitude; labels carry identity.</p>
     {/if}
   </div>
 </section>

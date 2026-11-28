@@ -21,7 +21,7 @@
 
 <section class="screen" aria-labelledby="trip-title">
   <header class="screen-head">
-    <button type="button" class="btn-icon" aria-label="Back to itineraries" onclick={() => ui.back()}>
+    <button type="button" class="btn-icon" aria-label="Back to trips" onclick={() => ui.back()}>
       <Icon name="arrowLeft" />
     </button>
     <div class="trip-head">

@@ -62,7 +62,7 @@ test('before you go: the list, and a passport that runs out', async ({ page }) =
 
 test('finding a booking across trips', async ({ page }) => {
   await openExample(page);
-  await page.getByRole('button', { name: 'Back to itineraries' }).click();
+  await page.getByRole('button', { name: 'Back to trips' }).click();
   await page.getByRole('button', { name: 'Find a booking' }).click();
   await page.getByLabel('A place, a hotel, an airline or a reference').fill('bloomsbury');
   const result = page.getByRole('button', { name: /The Bloomsbury Rooms/ });

@@ -54,7 +54,7 @@
   }
 </script>
 
-<ModalHead eyebrow={days === 1 ? 'One day' : `${days} days`} title="New itinerary" />
+<ModalHead eyebrow={days === 1 ? 'One day' : `${days} days`} title="New trip" />
 <form
   class="modal-form"
   onsubmit={(ev) => {
