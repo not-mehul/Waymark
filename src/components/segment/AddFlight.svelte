@@ -382,7 +382,7 @@
     {/if}
 
     <button type="submit" class="btn btn-primary btn-block" disabled={!ready}>
-      <Icon name="check" /> Add to itinerary
+      <Icon name="check" /> Add to the trip
     </button>
   </form>
 </section>

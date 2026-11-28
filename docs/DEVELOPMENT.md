@@ -20,18 +20,19 @@ as a raw hex outside the token blocks would be.
 | Style reference | Implementation |
 | --- | --- |
 | `:root` / `[data-theme="light"]` token blocks | `dusk-dawn/tokens.css`, generated in the package from its `tokens.json` |
-| Shared components | `dusk-dawn/components.css` and `TabRail`, `ThemeToggle`, `Toast` from `dusk-dawn` |
+| Shared components | `dusk-dawn/components.css` and `Select`, `TabRail`, `ThemeToggle`, `Toast` from `dusk-dawn` |
 | `var(--token)` in every rule | The same, in `src/styles/app.css` and the components |
 | RGB triples for alpha | `rgba(var(--cream-rgb), 0.03)`, and the same for the shadow and danger colours |
 | Three-stop fixed gradient + three soft glows | The page background and its glow layers in `dusk-dawn/components.css` |
 | Serif display / system sans / system mono | Fraunces (bundled, nothing downloaded) / `system-ui` / `ui-monospace` |
 | All-caps tracked mono labels | `SectionHeader`, and the field labels in `Field` |
-| 2px corners everywhere | `--radius: 2px`; no pills |
+| Material 3 Expressive corner scale (style.md §6.4) | `--corner-*` and `--radius` (12px) from the tokens; buttons, chips and the theme toggle are pills from `components.css` and morph under the finger |
 | Modal: amber hairline, corner brackets, fade + settle | `Modal` |
 | Theme switch with sliding amber knob, `role="switch"` | `ThemeToggle`, with System / Dusk / Dawn in both menus (`ThemeSetting`) |
 | Undo instead of asking, one toast at a time | `Toast`, through `ui.notify` |
 | Segmented control for a real choice, quiet rail for navigation | `OptionChips` vs `TabRail` |
-| Motion is responsiveness, not decoration | The `--dur-*` and `--ease-*` tokens, and nothing outside them |
+| Motion answers the reader, on springs (style.md §11) | Package components ride the `--spring-*` tokens; Waymark's own transitions still use the `--dur-*` and `--ease-*` tokens, and nothing outside them |
+| Bright amber is a fill, never text (style.md §3.3) | `test/styles/token-roles.test.ts` fails on `color: var(--accent-bright)`; anything a traveler reads is `--text-dim` at the faintest |
 
 ### The mark
 
@@ -49,9 +50,12 @@ halves of the logo never met.
 
 Every transition takes its duration and easing from the tokens: content
 settles in, list rows stagger down the column once, and a value animates to
-its target rather than jumping. Nothing bounces, nothing spins, nothing
-animates that the reader is waiting for. With reduced motion asked for in the
-system's accessibility settings, every one of them is cut to the final state.
+its target rather than jumping. The shared components (buttons, chips, the
+theme toggle, the segmented control) move on dusk-dawn's Expressive springs,
+which may overshoot a touch on position and size but never on colour or
+opacity. Nothing loops for decoration, and nothing animates that the reader is
+waiting for. With reduced motion asked for in the system's accessibility
+settings, every one of them is cut to the final state.
 
 ### Dates and times
 

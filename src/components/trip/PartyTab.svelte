@@ -94,7 +94,7 @@
         <div class="facts">
           <div>
             <span class="t-field-label">Not travelling on</span>
-            <span class="t-hint faint">{entry.missingFromSegments.map(missedLabel).join(', ')}</span>
+            <span class="t-hint dim">{entry.missingFromSegments.map(missedLabel).join(', ')}</span>
           </div>
         </div>
       {/if}

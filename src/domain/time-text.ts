@@ -5,6 +5,8 @@ import {
   daysBetween,
   isKnownZone,
   offsetSeconds,
+  systemZone,
+  zonedAt,
   type LocalDate,
   type LocalTime,
   type ZonedDateTime
@@ -131,8 +133,18 @@ export function durationBetween(startMillis: number, endMillis: number): string 
 export function relative(targetMillis: number, nowMillis: number = Date.now()): string {
   const deltaMinutes = Math.trunc((targetMillis - nowMillis) / 60_000);
   if (Math.abs(deltaMinutes) < 1) return 'now';
-  return deltaMinutes > 0 ? `in ${duration(deltaMinutes)}` : `${duration(-deltaMinutes)} ago`;
+  const span = Math.abs(deltaMinutes);
+  // Two days out the hours stop mattering, and the count is of calendar days
+  // on this phone, as the trip card beside it counts them ("In 6 days").
+  if (span < 2 * DAY_MINUTES) return deltaMinutes > 0 ? `in ${duration(span)}` : `${duration(span)} ago`;
+  const zone = systemZone();
+  const days = Math.abs(
+    daysBetween(zonedAt(nowMillis, zone).toPlainDate(), zonedAt(targetMillis, zone).toPlainDate())
+  );
+  return deltaMinutes > 0 ? `in ${days} days` : `${days} days ago`;
 }
+
+const DAY_MINUTES = 24 * 60;
 
 /** Day offset shown next to an arrival that lands on another date: "+1". */
 export function dayOffsetSuffix(departure: ZonedDateTime, arrival: ZonedDateTime): string | null {

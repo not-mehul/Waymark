@@ -161,7 +161,7 @@
   {/if}
 
   <button type="button" class="btn btn-primary btn-block" onclick={() => ui.open({ name: 'newTrip' })}>
-    <Icon name="plus" /> New itinerary
+    <Icon name="plus" /> New trip
   </button>
   <button type="button" class="version-line t-data-small" onclick={() => ui.open({ name: 'about' })}>
     Waymark {APP_VERSION} · offline

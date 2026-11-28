@@ -23,8 +23,8 @@
       {/each}
     </div>
     <div class="bar-head">
-      <span class="t-field-label faint">{days[0]!.label}</span>
-      <span class="t-field-label faint">{days.at(-1)!.label}</span>
+      <span class="t-field-label dim">{days[0]!.label}</span>
+      <span class="t-field-label dim">{days.at(-1)!.label}</span>
     </div>
     <div class="legend">
       <span class="legend-item"><span class="swatch full"></span>Moving</span>

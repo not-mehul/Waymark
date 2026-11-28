@@ -39,7 +39,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **An offline map, two projections.** A flat chart for a region and a globe for a long haul, both with real coastlines from Natural Earth and great-circle legs on top. Pinch to zoom, drag to pan or turn, tap a mark to open it. Labels are placed by a collision solver, and a list view reads the trip out leg by leg.
 - **Land informed.** Currency, plug type, emergency number and driving side for every country a station can be in, and the destination worked out from where the trip actually spends its time, not from the last connection.
 - **Numbers.** Distance by mode, the shape of each day, nights per city and a carbon estimate that shows its factors.
-- **Your format.** Clock times follow the phone's 12- or 24-hour setting and distances its region. On a tablet or unfolded phone, a booking opens beside the timeline.
+- **Your format.** Clock times follow the phone's 12- or 24-hour setting and distances its region.
 
 ### Travel with it
 

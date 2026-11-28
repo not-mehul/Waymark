@@ -105,7 +105,7 @@
     transform: scale(var(--press-scale));
   }
   .idle-dock :global(.idle-toy:focus-visible) {
-    outline: 2px solid var(--accent-bright);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
   .idle-dock :global(.idle-toy > svg) {
