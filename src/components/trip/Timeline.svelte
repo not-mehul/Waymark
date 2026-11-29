@@ -626,6 +626,13 @@
     padding: var(--space-3);
     display: flex;
     flex-direction: column;
+    /* Whatever the layout, a card never pushes the page sideways: Chromium can
+       keep the wide-text container query stale for a moment after the text
+       size changes, and the card is then narrower than its contents. */
+    overflow: clip;
+  }
+  .tl-card .t-card-title {
+    overflow-wrap: anywhere;
   }
   .tl-card-top {
     display: flex;
