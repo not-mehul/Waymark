@@ -496,7 +496,8 @@ zone set to UTC.
 ### Screenshot tests
 
 `npm run test:visual` (the `visual` project, `e2e/visual.spec.ts`) draws the
-main screens and compares each with its reference in `e2e/__screenshots__`:
+main screens and compares each with its reference in `e2e/__screenshots__`
+(55 images, about 12 MB):
 every screen and the common dialogs in Dusk and Dawn at phone width, the
 timeline, a booking and the costs at 200% text, and the two panes, the map
 and the shelf at 1280px. Motion is reduced, the clock pinned and the worked
