@@ -7,6 +7,7 @@ import {
   offsetSeconds,
   systemZone,
   zonedAt,
+  zoneOrUtc,
   type LocalDate,
   type LocalTime,
   type ZonedDateTime
@@ -58,17 +59,27 @@ export function monthDay(date: LocalDate): string {
   return `${date.day} ${shortName(MONTHS[date.month - 1]!)}`;
 }
 
-/** The zone's short name at that moment: "BST", "CEST", else "GMT+9". */
+/**
+ * The zone's short name at that moment: "BST", "CEST", "PDT", else its
+ * offset written the one way the app writes offsets everywhere, "UTC+9".
+ */
 export function zoneLabel(time: ZonedDateTime): string {
   const name = (locale: string) =>
     new Intl.DateTimeFormat(locale, { timeZone: time.timeZoneId, timeZoneName: 'short' })
       .formatToParts(time.epochMilliseconds)
       .find((p) => p.type === 'timeZoneName')?.value ?? time.timeZoneId;
+  const numbered = (n: string) => /^(GMT|UTC)[+-−]/.test(n);
   const us = name('en-US');
-  if (!/^GMT[+-−]/.test(us)) return us;
+  if (!numbered(us)) return us;
   // en-US names only American zones; en-GB adds the European ones (BST, CEST).
   const gb = name('en-GB');
-  return /^GMT[+-−]/.test(gb) ? us : gb;
+  return numbered(gb) ? utcOffset(time.timeZoneId, time.epochMilliseconds) : gb;
+}
+
+/** "Tokyo time, UTC+9", "Paris time, CET": a zone named for a picker or a place reading. */
+export function zoneTitle(zoneId: string, atMillis: number = Date.now()): string {
+  const city = zoneId.slice(zoneId.lastIndexOf('/') + 1).replace(/_/g, ' ');
+  return `${city} time, ${zoneLabel(zonedAt(atMillis, zoneOrUtc(zoneId)))}`;
 }
 
 export function dateRange(start: LocalDate, end: LocalDate): string {

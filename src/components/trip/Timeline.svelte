@@ -11,12 +11,13 @@
     initials,
     nights,
     segmentEnd,
+    segmentStart,
     shortLabel,
     terminalLabel,
     type Segment
   } from '../../domain/model';
   import type { EventRole, TimelineEvent, TimelineLink } from '../../domain/timeline';
-  import { clock, duration, durationBetween } from '../../domain/time-text';
+  import { clock, dateRange, dayCompact, duration, durationBetween } from '../../domain/time-text';
   import { transitSummary } from '../../domain/transit';
   import type { IconName } from '../../util/icons';
   import Icon from '../ui/Icon.svelte';
@@ -25,7 +26,7 @@
   import { ui } from '../../state/ui.svelte';
 
   let { onopen }: { onopen: (segmentId: string) => void } = $props();
-  const { model } = useTrip();
+  const { model, open } = useTrip();
 
   const party = $derived(model.party);
   const initialsById = $derived(new Map(party.map((t) => [t.id, initials(t)])));
@@ -76,7 +77,8 @@
    */
   type Journey = { kind: string; from: string; fromPlace: string; to: string; toPlace: string };
   function journeyOf(s: Segment, role: EventRole): Journey | null {
-    if (role === 'CHECK_OUT' || (s.kind !== 'FLIGHT' && s.kind !== 'GROUND')) return null;
+    if (role === 'CHECK_OUT' || role === 'ARRIVE' || (s.kind !== 'FLIGHT' && s.kind !== 'GROUND'))
+      return null;
     const [from, to] = [shortLabel(s.origin), shortLabel(s.destination)];
     if (s.kind === 'GROUND' && (from.length > 4 || to.length > 4)) return null;
     const kind =
@@ -136,6 +138,22 @@
     const level = link.verdict?.level;
     return level === 'BROKEN' || level === 'AT_RISK' ? 'danger' : level === 'TIGHT' ? 'tight' : '';
   }
+
+  /** "Lands at NRT · Tokyo", "Arrives in Kyoto": a leg again on the day it ends. */
+  function arrival(s: Segment): { title: string; detail: string } {
+    if (s.kind !== 'FLIGHT' && s.kind !== 'GROUND') return { title: '', detail: '' };
+    const to = s.destination;
+    const where = to.code ? `${to.code} · ${to.city || to.name}` : to.city || to.name;
+    const what =
+      s.kind === 'FLIGHT' ? designator(s) : [groundModeLabel(s.mode), s.provider].filter(Boolean).join(' ');
+    const left = `left ${s.origin.city || s.origin.name} ${dayCompact(segmentStart(s).toPlainDate())}, ${clock(segmentStart(s))}`;
+    return {
+      title: s.kind === 'FLIGHT' ? `Lands at ${where}` : `Arrives in ${where}`,
+      detail: `${what} · ${left}`
+    };
+  }
+
+  const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
   /** Marks only when the booking is for some of the party, not all of it. */
   function marks(entry: TimelineEvent): string[] {
@@ -240,6 +258,74 @@
               <span class="t-hint tl-fits">Would fit: {fits.map((i) => i.title).join(' · ')}</span>
             {/if}
           </div>
+        </div>
+      {:else if entry.type === 'nights'}
+        {@const run = entry.run}
+        {@const until = run.firstNight.add({ days: run.nights })}
+        <div class="tl-link tight tl-aside">
+          <span class="tl-gutter"><span class="tl-thread"></span></span>
+          <div class="tl-link-body">
+            <div class="tl-link-head">
+              <Icon name="bed" />
+              <span class="t-data-small">Nowhere to stay · {plural(run.nights, 'night')}</span>
+            </div>
+            <span class="t-hint"
+              >{run.place.city || run.place.name}, {dateRange(run.firstNight, until)}: no stay is booked for {run.nights ===
+              1
+                ? 'this night'
+                : 'these nights'}.</span
+            >
+            <button
+              type="button"
+              class="link-button accent tl-aside-action"
+              onclick={() =>
+                open({
+                  name: 'addPlan',
+                  stay: { where: run.place.city || run.place.name, from: run.firstNight, to: until }
+                })}><Icon name="plus" /> Add a stay</button
+            >
+          </div>
+        </div>
+      {:else if entry.type === 'clash'}
+        {@const clash = entry.clash}
+        <div class="tl-link danger tl-aside">
+          <span class="tl-gutter"><span class="tl-thread"></span></span>
+          <div class="tl-link-body">
+            <div class="tl-link-head">
+              <Icon name="alert" />
+              <span class="t-data-small"
+                >Two stays · {clash.nights === 1
+                  ? `the night of ${dayCompact(clash.firstNight)}`
+                  : `${clash.nights} nights from ${dayCompact(clash.firstNight)}`}</span
+              >
+            </div>
+            <span class="t-hint"
+              >{clash.first.propertyName} and {clash.second.propertyName} are both booked for {clash.nights ===
+              1
+                ? 'it'
+                : 'them'}. Check one is not left over from a change of plan.</span
+            >
+          </div>
+        </div>
+      {:else if entry.role === 'ARRIVE'}
+        {@const segment = entry.segment}
+        {@const landing = arrival(segment)}
+        <div class="tl-event" class:past={entry.state === 'PAST'} class:active={entry.state === 'ACTIVE'}>
+          <div class="tl-gutter">
+            <span class="t-data">{clock(entry.localTime)}</span>
+          </div>
+          <span class="tl-mark"><Icon name={iconFor(segment)} /></span>
+          <button
+            type="button"
+            class="panel tl-card tl-arrival"
+            aria-current={ui.screen.name === 'trip' && ui.screen.segmentId === segment.id
+              ? 'true'
+              : undefined}
+            onclick={() => onopen(segment.id)}
+          >
+            <span class="t-card-title">{landing.title}</span>
+            <span class="t-hint">{landing.detail}</span>
+          </button>
         </div>
       {:else}
         {@const segment = entry.segment}
@@ -469,6 +555,21 @@
   }
   .tl-link.tight {
     color: var(--accent-amber);
+  }
+  /* What the bookings leave unsaid reads in the dim body colour; the head
+     carries the tone. */
+  .tl-aside .t-hint {
+    color: var(--text-dim);
+  }
+  .tl-aside-action {
+    align-self: flex-start;
+    margin-left: calc(-1 * var(--space-3));
+  }
+  /* A leg seen again on the day it ends: quieter than the booking itself. */
+  .tl-arrival {
+    gap: 2px;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
   }
   .tl-link.danger {
     color: var(--danger);

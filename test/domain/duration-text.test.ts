@@ -1,7 +1,8 @@
 // How a span reads, at every scale a trip actually produces — from a tight
 // connection to a season away.
 import { describe, expect, it } from 'vitest';
-import { duration, durationBetween } from '../../src/domain/time-text';
+import { duration, durationBetween, zoneLabel, zoneTitle } from '../../src/domain/time-text';
+import { zonedAt } from '../../src/domain/time';
 
 const hour = 60;
 const day = 24 * hour;
@@ -81,5 +82,13 @@ describe('TimeText.duration', () => {
   it('durationBetween agrees with duration', () => {
     const start = 1_700_000_000_000;
     expect(durationBetween(start, start + (3 * day + 4 * hour) * 60_000)).toBe(duration(3 * day + 4 * hour));
+  });
+});
+
+describe('Zone names', () => {
+  it('a zone with no common abbreviation is written as an offset, the one way the app writes them', () => {
+    expect(zoneLabel(zonedAt(Date.UTC(2026, 11, 14), 'Asia/Tokyo'))).toBe('UTC+9');
+    expect(zoneLabel(zonedAt(Date.UTC(2026, 6, 14), 'Europe/London'))).toBe('BST');
+    expect(zoneTitle('Asia/Tokyo', Date.UTC(2026, 11, 14))).toBe('Tokyo time, UTC+9');
   });
 });

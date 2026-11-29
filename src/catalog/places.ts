@@ -9,6 +9,7 @@ import { type LatLon, place, type Place } from '../domain/model';
 import { airportPlace, findAirport } from './airports';
 import { countryForCode, countryForName } from './countries';
 import { placesNamed, positionOfWorldPlace, worldPlaceToPlace, type WorldPlace } from './gazetteer';
+import type { PlaceKind } from 'dusk-dawn/places';
 
 /** STATION: an airport code. CITY: a town or city. PLACE: anything else the gazetteer knows. */
 export type PlaceMatch = 'STATION' | 'CITY' | 'PLACE' | 'TYPED';
@@ -18,6 +19,38 @@ export interface ResolvedPlace {
   match: PlaceMatch;
   /** The gazetteer's own name for a PLACE ("Eiffel Tower" for "the eiffel tower"). */
   known?: string;
+  /** What sort of place the gazetteer says it is, and the region it sits in. */
+  kind?: PlaceKind;
+  region?: string;
+}
+
+const KIND_WORD: Record<PlaceKind, string> = {
+  city: 'city',
+  district: 'district',
+  region: 'region',
+  island: 'island',
+  mountain: 'mountain',
+  nature: 'nature reserve',
+  water: 'water',
+  park: 'park',
+  station: 'station',
+  landmark: 'landmark'
+};
+
+/**
+ * Each reading's label, told apart where two would read the same: by what
+ * sort of place each is ("Kyoto, Japan · city" and "· region"), or when they
+ * are the same sort, by region ("Springfield, United States · Illinois").
+ */
+export function distinctLabels(readings: readonly ResolvedPlace[]): string[] {
+  const labels = readings.map(resolvedLabel);
+  return readings.map((r, i) => {
+    const twins = readings.filter((o, j) => j !== i && o.match !== 'TYPED' && labels[j] === labels[i]);
+    if (r.match === 'TYPED' || twins.length === 0) return labels[i]!;
+    if (r.kind && twins.some((t) => t.kind !== r.kind)) return `${labels[i]} · ${KIND_WORD[r.kind]}`;
+    if (r.region && twins.some((t) => t.region !== r.region)) return `${labels[i]} · ${r.region}`;
+    return labels[i]!;
+  });
 }
 
 /** "London, United Kingdom", "Eiffel Tower, Paris, France", "LHR · Heathrow", or the words as typed. */
@@ -75,7 +108,9 @@ export function placeCandidates(
       .map((p) => ({
         place: worldPlaceToPlace(p, query),
         match: p.kind === 'city' ? ('CITY' as const) : ('PLACE' as const),
-        known: p.name
+        known: p.name,
+        kind: p.kind,
+        region: p.region
       })),
     typed
   ];

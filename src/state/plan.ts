@@ -2,9 +2,13 @@
 // Ported from PlanDraft and TripViewModel.planSegment.
 
 import { resolvePlace } from '../catalog/places';
+import { distanceKmBetween } from '../domain/geo';
 import { endAfter, isOrdered } from '../domain/leg-times';
+import { unbookedNights } from '../domain/nights';
 import {
+  chronological,
   experience,
+  segmentEnd,
   ground,
   lodging,
   placeZone,
@@ -91,6 +95,70 @@ export function planContext(dossier: TripDossier | null | undefined, date: Local
 /** The first day of the trip, the day a new plan starts on. */
 export function defaultPlanDay(dossier: TripDossier | null | undefined, today: LocalDate): LocalDate {
   return dossier ? tripStartDate(dossier.trip) : today;
+}
+
+/** The nights a new stay is for, check-in to check-out. */
+export interface StayNights {
+  /** What the stay's Where starts as: the city the trip is in those nights. */
+  where: string;
+  from: LocalDate;
+  to: LocalDate;
+}
+
+/** Two places in one city: the same city name in the same country, or within 50 km. */
+function sameCity(a: Place, b: Place): boolean {
+  const pa = positionOf(a);
+  const pb = positionOf(b);
+  if (pa && pb) return distanceKmBetween(pa, pb) < 50;
+  const city = (p: Place) => (p.city || p.name).trim().toLowerCase();
+  return city(a) !== '' && city(a) === city(b) && a.country === b.country;
+}
+
+/**
+ * The nights a stay at [where] is most likely for: the first run of nights
+ * the trip spends in that city with nowhere booked, else the first run of
+ * unbooked nights anywhere, else one night from the day the trip first lands,
+ * else null (the trip's first day stays the guess).
+ */
+export function suggestedStay(
+  dossier: TripDossier | null | undefined,
+  where: Place | null
+): StayNights | null {
+  const segments = dossier?.segments ?? [];
+  const runs = unbookedNights(segments);
+  const run = (where ? runs.find((r) => sameCity(r.place, where)) : undefined) ?? runs[0];
+  if (!run) {
+    // Every night has a bed: a night from the day the trip first arrives
+    // somewhere, rather than the first day, which may be spent in the air.
+    const first = chronological(segments).find((s) => s.kind === 'FLIGHT' || s.kind === 'GROUND');
+    if (!first || !where) return null;
+    const landed = segmentEnd(first).toPlainDate();
+    return { where: where.city || where.name, from: landed, to: landed.add({ days: 1 }) };
+  }
+  return {
+    where: run.place.city || run.place.name,
+    from: run.firstNight,
+    to: run.firstNight.add({ days: run.nights })
+  };
+}
+
+/** A new stay's draft, already answering what and when: "Add a stay" on a run of unbooked nights. */
+export function stayDraft(nights: StayNights, travelerIds: string[]): PlanDraft {
+  return {
+    ...withKind(newPlanDraft(nights.from, travelerIds), 'LODGING'),
+    where: nights.where,
+    endDate: nights.to
+  };
+}
+
+/** The place a draft's Where reads as: the one picked, or the best reading of the words. */
+export function draftPlace(draft: PlanDraft, dossier: TripDossier | null | undefined): Place | null {
+  if (draft.wherePlace) return draft.wherePlace;
+  const words = draft.where.trim() || draft.title.trim();
+  if (words === '') return null;
+  const context = planContext(dossier, draft.startDate);
+  const reading = resolvePlace(words, context.near, context.zoneId);
+  return reading.match === 'TYPED' ? null : reading.place;
 }
 
 /**

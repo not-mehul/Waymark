@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { countryForName } from '../../src/catalog/countries';
 import { placeCount } from '../../src/catalog/gazetteer';
-import { placeCandidates, resolvedLabel, resolvePlace } from '../../src/catalog/places';
+import { distinctLabels, placeCandidates, resolvedLabel, resolvePlace } from '../../src/catalog/places';
 import { hasCoordinates } from '../../src/domain/model';
 import { installWorldPlaces } from '../helpers';
 
@@ -98,5 +98,14 @@ describe('Places', () => {
     expect(options.length).toBeGreaterThanOrEqual(3);
     expect(options[options.length - 1]!.match).toBe('TYPED');
     expect(countryForName(options[0]!.place.country)?.code).toBe('FR');
+  });
+
+  it('two readings that would read the same say which is which', () => {
+    const labels = distinctLabels(placeCandidates('Kyoto', null, 'UTC'));
+    const kyoto = labels.filter((l) => l.startsWith('Kyoto, Japan'));
+    expect(kyoto.length).toBeGreaterThan(1);
+    expect(new Set(kyoto).size).toBe(kyoto.length);
+    expect(kyoto).toContain('Kyoto, Japan · city');
+    expect(labels.at(-1)).toBe('Kyoto');
   });
 });

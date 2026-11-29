@@ -174,3 +174,29 @@ test('on a wide screen a booking opens beside the timeline, and Back closes only
   await expect(page.locator('#trip-title')).toBeVisible();
   await expect(card).not.toHaveAttribute('aria-current', 'true');
 });
+
+test('nights with nowhere to stay are named, and Add a stay fills them', async ({ page }) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  const timeline = page.getByRole('tabpanel', { name: 'Timeline' });
+  await timeline
+    .getByRole('button', { name: /The Bloomsbury Rooms/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Remove booking' }).click();
+
+  await expect(timeline.getByText('Nowhere to stay · 4 nights')).toBeVisible();
+  await expect(timeline.getByText(/^London, .*no stay is booked for these nights/)).toBeVisible();
+  await timeline.getByRole('button', { name: 'Add a stay' }).click();
+
+  // The city and the nights are already answered.
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('#plan-where')).toHaveValue('London');
+  await sheet.locator('#plan-title').fill('The Bloomsbury Rooms');
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await expect(sheet.getByText('Which nights?')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Next' }).click();
+  await sheet.getByRole('button', { name: /^Add$/ }).click();
+
+  // Every one of those nights is now covered: the row is gone.
+  await expect(timeline.getByText(/Nowhere to stay/)).toHaveCount(0);
+});

@@ -7,7 +7,17 @@
   // screen, which reads a boarding pass or an email, so choosing one goes there.
   import { displayName, initials, type GroundMode, type SegmentKind } from '../../domain/model';
   import { systemZone, todayIn, type LocalDate } from '../../domain/time';
-  import { defaultPlanDay, newPlanDraft, planContext, planSegment, withKind } from '../../state/plan';
+  import {
+    defaultPlanDay,
+    draftPlace,
+    newPlanDraft,
+    planContext,
+    planSegment,
+    stayDraft,
+    suggestedStay,
+    withKind,
+    type StayNights
+  } from '../../state/plan';
   import type { IconName } from '../../util/icons';
   import ChoiceCard from '../ui/ChoiceCard.svelte';
   import DateField from '../ui/DateField.svelte';
@@ -20,6 +30,9 @@
   import { ui } from '../../state/ui.svelte';
   import { useTrip } from './context';
   import PlaceReading from './PlaceReading.svelte';
+
+  // A stay offered from a run of unbooked nights arrives with its city and nights.
+  let { stay }: { stay?: StayNights } = $props();
 
   const { model, close } = useTrip();
   const party = model.party;
@@ -41,13 +54,30 @@
   ];
   const MODES: GroundMode[] = ['TRAIN', 'TRANSIT', 'TAXI', 'FERRY'];
 
-  let step = $state(0);
+  // svelte-ignore state_referenced_locally
+  const given = stay;
+  let step = $state(given ? 1 : 0);
   let draft = $state.raw(
-    newPlanDraft(
-      defaultPlanDay(model.dossier, todayIn(systemZone())),
-      party.map((t) => t.id)
-    )
+    given
+      ? stayDraft(
+          given,
+          party.map((t) => t.id)
+        )
+      : newPlanDraft(
+          defaultPlanDay(model.dossier, todayIn(systemZone())),
+          party.map((t) => t.id)
+        )
   );
+  // Until the nights are chosen by hand, a stay's are read from where it is:
+  // the nights the trip spends in that city with nowhere booked.
+  let nightsChosen = $state(given !== undefined);
+  function toWhen() {
+    if (draft.kind === 'LODGING' && !nightsChosen) {
+      const nights = suggestedStay(model.dossier, draftPlace(draft, model.dossier));
+      if (nights) set({ startDate: nights.from, endDate: nights.to });
+    }
+    step = 2;
+  }
   const set = (changes: Partial<typeof draft>) => (draft = { ...draft, ...changes });
 
   const context = $derived(planContext(model.dossier, draft.startDate));
@@ -69,6 +99,7 @@
   }
 
   function moveCheckIn(day: LocalDate) {
+    nightsChosen = true;
     set({ startDate: day, endDate: draft.endDate.until(day).sign > 0 ? day : draft.endDate });
   }
 </script>
@@ -172,7 +203,7 @@
         onchoose={(p) => set({ wherePlace: p })}
       />
     {/if}
-    <StepFooter onback={() => (step = 0)} label="Next" enabled={named} onforward={() => (step = 2)} />
+    <StepFooter onback={() => (step = 0)} label="Next" enabled={named} onforward={toWhen} />
   {:else if step === 2}
     <p class="step-question">{draft.kind === 'LODGING' ? 'Which nights?' : 'When is it?'}</p>
     {#if draft.kind === 'LODGING'}
@@ -183,7 +214,10 @@
           id="plan-end"
           value={draft.endDate}
           min={draft.startDate}
-          onchange={(d) => set({ endDate: d })}
+          onchange={(d) => {
+            nightsChosen = true;
+            set({ endDate: d });
+          }}
         />
       </div>
     {:else}

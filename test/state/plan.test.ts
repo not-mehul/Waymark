@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { AIRPORTS_ASSET, installAirports, parseAirportDirectory } from '../../src/catalog/airports';
 import { buildSampleItinerary } from '../../src/catalog/sample-itinerary';
 import { segmentEnd, segmentStart, type TripDossier } from '../../src/domain/model';
-import { localDate, localTime } from '../../src/domain/time';
-import { newPlanDraft, planSegment, withKind } from '../../src/state/plan';
+import { daysBetween, localDate, localTime } from '../../src/domain/time';
+import { newPlanDraft, planSegment, stayDraft, suggestedStay, withKind } from '../../src/state/plan';
 import { bundledLines, installWorldPlaces } from '../helpers';
 
 const bundle = buildSampleItinerary(localDate(2026, 5, 14));
@@ -49,5 +49,40 @@ describe('planSegment', () => {
     const leg = planSegment(draft, dossier.trip.id, dossier)!;
     expect(leg.kind === 'GROUND' && leg.destination.city).toBe('Paris');
     expect([leg.startZoneId, leg.endZoneId]).toEqual(['Europe/London', 'Europe/Paris']);
+  });
+});
+
+describe('A new stay starts on the nights the trip has nowhere to sleep', () => {
+  // The worked example without its London hotel: four nights in London unbooked.
+  const bloomsbury = bundle.segments.find(
+    (s) => s.kind === 'LODGING' && s.propertyName.includes('Bloomsbury')
+  )!;
+  const without = { ...dossier, segments: bundle.segments.filter((s) => s.id !== bloomsbury.id) };
+
+  it('a stay in London is offered the London nights, check-in to check-out', () => {
+    const london = bloomsbury.origin;
+    const nights = suggestedStay(without, london)!;
+    expect(nights.where).toBe('London');
+    expect(String(nights.from)).toBe(String(segmentStart(bloomsbury).toPlainDate()));
+    expect(String(nights.to)).toBe(String(segmentEnd(bloomsbury).toPlainDate()));
+  });
+
+  it('a trip with a bed every night offers a night from the day it first lands', () => {
+    expect(suggestedStay(dossier, null)).toBeNull();
+    const outbound = bundle.segments.find((s) => s.kind === 'FLIGHT')!;
+    const nights = suggestedStay(dossier, bloomsbury.origin)!;
+    expect(String(nights.from)).toBe(String(segmentEnd(outbound).toPlainDate()));
+    expect(daysBetween(nights.from, nights.to)).toBe(1);
+  });
+
+  it('"Add a stay" opens a draft already holding the city and the nights', () => {
+    const draft = stayDraft(
+      { where: 'Tokyo', from: localDate(2026, 12, 14), to: localDate(2026, 12, 19) },
+      []
+    );
+    expect(draft).toMatchObject({ kind: 'LODGING', where: 'Tokyo' });
+    expect(String(draft.startDate)).toBe('2026-12-14');
+    expect(String(draft.endDate)).toBe('2026-12-19');
+    expect(draft.startTime.hour).toBe(15);
   });
 });
