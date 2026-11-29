@@ -69,7 +69,7 @@
       label="Name"
       id="idea-title"
       autofocus
-      placeholder={PLACEHOLDER[draft.kind]}
+      placeholder="e.g. {PLACEHOLDER[draft.kind]}"
       bind:value={() => draft.title, (v) => set({ title: v })}
     />
     <Field
@@ -85,7 +85,7 @@
     <Field
       label="Address"
       id="idea-address"
-      placeholder="13 Lincoln's Inn Fields"
+      placeholder="e.g. 13 Lincoln's Inn Fields"
       bind:value={() => draft.address, (v) => set({ address: v })}
     />
     <div class="field">
@@ -106,7 +106,7 @@
       <Field
         label="Best time"
         id="idea-best"
-        placeholder="Weekday mornings"
+        placeholder="e.g. Weekday mornings"
         bind:value={() => draft.bestTime, (v) => set({ bestTime: v })}
       />
       <Field
@@ -114,7 +114,7 @@
         id="idea-minutes"
         mono
         inputmode="numeric"
-        placeholder="90"
+        placeholder="e.g. 90"
         bind:value={() => draft.minutes, (v) => set({ minutes: v })}
       />
     </div>

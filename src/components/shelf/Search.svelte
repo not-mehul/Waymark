@@ -34,7 +34,7 @@
     inputmode="search"
     enterkeyhint="search"
     autocomplete="off"
-    placeholder="Lisbon hotel, BA 286, K7PQ2X"
+    placeholder="A place, flight or reference"
     autofocus
     bind:value={query}
   />

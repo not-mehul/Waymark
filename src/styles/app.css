@@ -303,15 +303,27 @@ button.panel:active {
   margin-bottom: var(--space-2);
 }
 .up-next {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   text-align: left;
-  padding: var(--space-3) var(--space-4);
-  border-left: 2px solid var(--accent-amber);
+  padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px);
   border-radius: var(--radius);
   background: rgba(var(--accent-amber-rgb), 0.06);
   transition: background var(--dur-hover) var(--ease-standard);
+}
+/* The accent as an inset bar, so it follows the card's rounded corner
+   instead of squaring off one side of it. */
+.up-next::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  width: 3px;
+  border-radius: var(--corner-full);
+  background: var(--accent-amber);
 }
 .up-next:hover,
 .up-next:active {
@@ -427,28 +439,11 @@ button.panel:active {
 .picker-card {
   max-width: 420px;
 }
-.modal-head.picker-head {
+.modal-head.picker-head,
+.modal-head.dd-picker-head {
   flex-direction: row;
   align-items: center;
   padding-right: 0;
-}
-.picker-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.picker-section > .t-field-label {
-  margin-bottom: 0;
-}
-/* Clocks share the six-wide grid; a month keeps its seven weekdays. */
-.picker-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 2px;
-}
-.picker-grid .day-cell {
-  aspect-ratio: auto;
-  min-height: 40px;
 }
 .calendar {
   display: flex;
@@ -1035,6 +1030,86 @@ button.panel:active {
   display: flex;
   flex-direction: column;
 }
+/* A flight or a train: the two ends large, the route between them. */
+.journey-kind {
+  margin: 0;
+  color: var(--text-dim);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-card {
+  container: card / inline-size;
+}
+.journey {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(2.5rem, 1fr) minmax(0, auto);
+  grid-template-areas: 'from route to';
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.journey > .journey-end {
+  grid-area: from;
+}
+.journey > .journey-end.to {
+  grid-area: to;
+}
+.journey > .journey-route {
+  grid-area: route;
+}
+/* A narrow card (large text): the two ends side by side, the route under them. */
+@container card (max-width: 15em) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    grid-template-areas:
+      'from to'
+      'route route';
+  }
+}
+.journey-end {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.journey-end.to {
+  align-items: flex-end;
+  text-align: right;
+}
+.journey-code {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  line-height: 1.05;
+  color: var(--text-heading);
+  font-variation-settings: 'opsz' 72;
+}
+.journey-route {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-dim);
+}
+.journey-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  color: var(--accent-amber);
+}
+.journey-line::before,
+.journey-line::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--border-soft);
+}
+.journey-line svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
 .tl-marks {
   display: flex;
   gap: 2px;
@@ -1095,6 +1170,16 @@ button.panel:active {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* A booking's facts two to a row; a wide one (an address, the seats, a
+   note) takes the whole row. One column once the text is large. */
+.facts.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.facts.fact-grid > .wide {
+  grid-column: 1 / -1;
 }
 .ends .t-field-label,
 .stats .t-field-label,
@@ -1455,6 +1540,45 @@ button.panel:active {
   gap: var(--space-3);
   width: 100%;
   text-align: left;
+}
+/* A row that opens something says so with a faint chevron at its end. */
+.row-opens {
+  justify-content: flex-start;
+}
+.row-opens > :nth-last-child(2) {
+  margin-right: auto;
+}
+.row-opens > svg:last-child {
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+  color: var(--text-faint);
+  transition: color var(--dur-hover) var(--ease-standard);
+}
+.row-opens:hover > svg:last-child {
+  color: var(--text-dim);
+}
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 6rem;
+  padding: var(--space-5) 0;
+}
+.switch-group {
+  margin: var(--space-3) 0;
+  border-top: 1px solid var(--border-faint);
+  border-bottom: 1px solid var(--border-faint);
+}
+/* From and To side by side, with the swap between them. */
+.station-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.station-swap {
+  margin-top: 1.5rem;
 }
 .heading {
   color: var(--text-heading);

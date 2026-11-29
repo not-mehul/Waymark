@@ -10,8 +10,16 @@
   import ModalHead from '../ui/ModalHead.svelte';
   import OptionChips from '../ui/OptionChips.svelte';
 
-  /** Closes the dialog it is in: the shelf's, unless a trip passes its own. */
-  let { traveler, onclose = () => ui.close() }: { traveler: Traveler; onclose?: () => void } = $props();
+  /**
+   * Closes the dialog it is in: the shelf's, unless a trip passes its own.
+   * Opened from a trip's party, it also offers to take the person off that
+   * trip, at the foot of the form rather than beside Edit on their card.
+   */
+  let {
+    traveler,
+    onclose = () => ui.close(),
+    onremove
+  }: { traveler: Traveler; onclose?: () => void; onremove?: () => void } = $props();
 
   // A draft: nothing changes until Save.
   // svelte-ignore state_referenced_locally
@@ -66,11 +74,11 @@
   />
   <Field label="Known as" id="traveler-nickname" placeholder="Optional" bind:value={nickname} />
   <OptionChips label="Seat" options={seats} bind:value={seat} />
-  <Field label="Meal" id="traveler-meal" placeholder="Vegetarian, no nuts" bind:value={meal} />
+  <Field label="Meal" id="traveler-meal" placeholder="e.g. Vegetarian, no nuts" bind:value={meal} />
   <Field
     label="Loyalty numbers, one per line"
     id="traveler-loyalty"
-    placeholder="BA Executive Club 12345678"
+    placeholder="e.g. BA Executive Club 12345678"
     rows={3}
     mono
     bind:value={loyalty}
@@ -78,7 +86,7 @@
   <Field
     label="Phone"
     id="traveler-phone"
-    placeholder="+44 20 7946 0000"
+    placeholder="e.g. +44 20 7946 0000"
     inputmode="tel"
     mono
     bind:value={phone}
@@ -96,7 +104,7 @@
             class="input"
             inputmode="text"
             enterkeyhint="next"
-            placeholder={doc.kind === 'PASSPORT' ? 'UK passport' : 'US ESTA, India e-visa'}
+            placeholder={doc.kind === 'PASSPORT' ? 'e.g. UK passport' : 'e.g. US ESTA, India e-visa'}
             bind:value={doc.label}
           />
         </div>
@@ -131,4 +139,9 @@
       ><Icon name="check" /> Save</button
     >
   </div>
+  {#if onremove}
+    <button type="button" class="btn btn-danger btn-block" onclick={onremove}>
+      <Icon name="trash" /> Remove from this trip
+    </button>
+  {/if}
 </form>

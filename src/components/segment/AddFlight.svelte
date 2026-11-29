@@ -162,7 +162,6 @@
   id: string,
   placeholder: string,
   value: string,
-  suggestions: Airport[],
   onset: (code: string) => void
 )}
   {@const resolved = findAirport(value)}
@@ -174,6 +173,10 @@
     hint={resolved ? stationHint(resolved) : undefined}
     bind:value={() => value, (v) => onset(v.toUpperCase())}
   />
+{/snippet}
+
+<!-- Under the pair, full width: suggestions are wider than half a phone. -->
+{#snippet stationHelp(label: string, value: string, suggestions: Airport[], onset: (code: string) => void)}
   {#if suggestions.length > 0}
     <div class="chip-row" role="group" aria-label="{label}: stations">
       {#each suggestions as airport (airport.code)}
@@ -182,7 +185,7 @@
         </button>
       {/each}
     </div>
-  {:else if value.trim().length >= 3 && !resolved}
+  {:else if value.trim().length >= 3 && !findAirport(value)}
     <p class="t-hint">No station called “{value}” in the bundled list.</p>
   {/if}
 {/snippet}
@@ -236,18 +239,27 @@
       <Field
         label="Flight"
         id="flight-designator"
-        placeholder="BA286"
+        placeholder="Number, e.g. BA286"
         mono
         bind:value={() => entry.designator, (v) => set({ designator: v.toUpperCase() })}
       />
       <DateField label="Date" id="flight-date" value={entry.date} onchange={(d) => set({ date: d })} />
     </div>
-    {@render station('From', 'flight-from', 'SFO', entry.origin, originSuggestions, (v) =>
-      set({ origin: v })
-    )}
-    {@render station('To', 'flight-to', 'LHR', entry.destination, destinationSuggestions, (v) =>
-      set({ destination: v })
-    )}
+    <div class="station-pair">
+      {@render station('From', 'flight-from', 'e.g. SFO', entry.origin, (v) => set({ origin: v }))}
+      <button
+        type="button"
+        class="btn-icon station-swap"
+        aria-label="Swap From and To"
+        disabled={!entry.origin && !entry.destination}
+        onclick={() => set({ origin: entry.destination, destination: entry.origin })}
+      >
+        <Icon name="swap" />
+      </button>
+      {@render station('To', 'flight-to', 'e.g. LHR', entry.destination, (v) => set({ destination: v }))}
+    </div>
+    {@render stationHelp('From', entry.origin, originSuggestions, (v) => set({ origin: v }))}
+    {@render stationHelp('To', entry.destination, destinationSuggestions, (v) => set({ destination: v }))}
     <div class="field-row">
       <TimeField
         label="Departs"
@@ -300,14 +312,14 @@
         <Field
           label="Terminal out"
           id="flight-terminal-out"
-          placeholder="I"
+          placeholder="e.g. I"
           mono
           bind:value={() => entry.departureTerminal, (v) => set({ departureTerminal: v })}
         />
         <Field
           label="Terminal in"
           id="flight-terminal-in"
-          placeholder="5"
+          placeholder="e.g. 5"
           mono
           bind:value={() => entry.arrivalTerminal, (v) => set({ arrivalTerminal: v })}
         />
@@ -316,13 +328,13 @@
         <Field
           label="Aircraft"
           id="flight-aircraft"
-          placeholder="Boeing 777"
+          placeholder="e.g. Boeing 777"
           bind:value={() => entry.aircraft, (v) => set({ aircraft: v })}
         />
         <Field
           label="Cabin"
           id="flight-cabin"
-          placeholder="Economy"
+          placeholder="e.g. Economy"
           bind:value={() => entry.cabin, (v) => set({ cabin: v })}
         />
       </div>
@@ -335,7 +347,7 @@
       <Field
         label="Record locator"
         id="flight-locator"
-        placeholder="K7QH2P"
+        placeholder="e.g. K7QH2P"
         mono
         bind:value={() => entry.confirmationCode, (v) => set({ confirmationCode: v })}
       />
@@ -344,7 +356,7 @@
           <Field
             label="{displayName(traveler)} · e-ticket"
             id="flight-ticket-{traveler.id}"
-            placeholder="E-ticket"
+            placeholder="13 digits"
             mono
             bind:value={
               () => entry.eTickets[traveler.id] ?? '',
@@ -354,7 +366,7 @@
           <Field
             label="Seat"
             id="flight-seat-{traveler.id}"
-            placeholder="21A"
+            placeholder="e.g. 21A"
             mono
             bind:value={
               () => entry.seats[traveler.id] ?? '',

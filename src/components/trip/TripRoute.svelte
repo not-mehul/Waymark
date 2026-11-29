@@ -50,15 +50,12 @@
   let shown = $state.raw<TripSheet>({ name: 'menu' });
   let sheetKey = $state(0);
   const close = () => (sheet = null);
-  provideTrip({
-    model,
-    open: (next) => {
-      sheet = next;
-      shown = next;
-      sheetKey++;
-    },
-    close
-  });
+  const open = (next: TripSheet) => {
+    sheet = next;
+    shown = next;
+    sheetKey++;
+  };
+  provideTrip({ model, open, close });
 
   // A trip deleted elsewhere (or never there) has nothing to show.
   $effect(() => {
@@ -118,7 +115,12 @@
       {:else if current.name === 'addTraveler'}
         <AddTraveler />
       {:else if current.name === 'editTraveler'}
-        <TravelerProfile traveler={current.traveler} onclose={close} />
+        {@const traveler = current.traveler}
+        <TravelerProfile
+          {traveler}
+          onclose={close}
+          onremove={() => open({ name: 'removeTraveler', traveler })}
+        />
       {:else if current.name === 'removeTraveler'}
         <RemoveTraveler traveler={current.traveler} />
       {:else if current.name === 'addPlan'}

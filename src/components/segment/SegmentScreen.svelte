@@ -5,7 +5,6 @@
   import { RISK_LABEL, slackMinutes } from '../../domain/connection-risk';
   import { distanceKm, formatDistance } from '../../domain/geo';
   import {
-    designator,
     destinationOf,
     displayName,
     groundModeLabel,
@@ -15,6 +14,7 @@
     segmentEnd,
     segmentStart,
     segmentTitle,
+    terminalLabel,
     type Segment,
     type Traveler
   } from '../../domain/model';
@@ -65,40 +65,60 @@
     }
   }
 
-  function specifics(s: Segment, travelers: readonly Traveler[]): [string, string][] {
-    const rows: [string, string | null][] = [];
+  /** A fact about the booking; a wide one (an address, a sentence) takes the whole row. */
+  type Fact = { label: string; value: string; wide?: boolean };
+
+  /** "T5 · Gate A6", or whichever half is known. */
+  const terminalAndGate = (terminal: string | null, gate: string | null) =>
+    [terminal && terminalLabel(terminal), gate && `Gate ${gate}`].filter(Boolean).join(' · ') || null;
+
+  // Two to a row, short ones paired, so a flight's nine facts take four
+  // lines. What the title already says (the flight number, a train's mode)
+  // is not said again.
+  function specifics(s: Segment, travelers: readonly Traveler[]): Fact[] {
+    const facts: (Omit<Fact, 'value'> & { value: string | null })[] = [];
     switch (s.kind) {
-      case 'FLIGHT':
-        rows.push(
-          ['Flight', designator(s)],
-          ['Operated by', s.operatedBy],
-          ['Aircraft', s.aircraft],
-          ['Cabin', s.cabin],
-          ['Departure terminal', s.departureTerminal],
-          ['Departure gate', s.departureGate],
-          ['Arrival terminal', s.arrivalTerminal],
-          ['Arrival gate', s.arrivalGate]
+      case 'FLIGHT': {
+        facts.push(
+          { label: 'Departs from', value: terminalAndGate(s.departureTerminal, s.departureGate) },
+          { label: 'Arrives at', value: terminalAndGate(s.arrivalTerminal, s.arrivalGate) },
+          { label: 'Cabin', value: s.cabin },
+          { label: 'Aircraft', value: s.aircraft },
+          { label: 'Operated by', value: s.operatedBy, wide: true }
         );
-        for (const [id, seat] of Object.entries(s.seats)) {
+        const seats = Object.entries(s.seats).map(([id, seat]) => {
           const who = travelers.find((t) => t.id === id);
-          rows.push([who ? `${displayName(who)}'s seat` : 'Seat', seat]);
-        }
+          return who ? `${displayName(who)} ${seat}` : seat;
+        });
+        facts.push({
+          label: seats.length === 1 ? 'Seat' : 'Seats',
+          value: seats.join(' · ') || null,
+          wide: true
+        });
         break;
+      }
       case 'LODGING':
-        rows.push(['Room', s.roomDescription], ['Address', s.origin.address], ['Arriving', s.checkInNote]);
+        facts.push(
+          { label: 'Room', value: s.roomDescription, wide: true },
+          { label: 'Address', value: s.origin.address, wide: true },
+          { label: 'Arriving', value: s.checkInNote, wide: true }
+        );
         break;
       case 'GROUND':
-        rows.push(
-          ['Mode', groundModeLabel(s.mode)],
-          ['Operator', s.provider],
-          ['Pick-up', s.pickupInstruction]
+        facts.push(
+          { label: 'Operator', value: s.provider },
+          { label: 'Pick-up', value: s.pickupInstruction, wide: true }
         );
         break;
       case 'EXPERIENCE':
-        rows.push(['Category', s.category], ['Address', s.origin.address], ['Tips', s.curatedBy]);
+        facts.push(
+          { label: 'Category', value: s.category },
+          { label: 'Address', value: s.origin.address, wide: true },
+          { label: 'Tips', value: s.curatedBy, wide: true }
+        );
         break;
     }
-    return rows.filter((r): r is [string, string] => r[1] !== null && r[1] !== '');
+    return facts.filter((f): f is Fact => f.value !== null && f.value !== '');
   }
 
   // How the traveler gets here from whatever came before: each traveler's
@@ -126,12 +146,8 @@
       </button>
       <h1 class="t-card-title ellipsis" id="segment-title">{segment ? segmentTitle(segment) : 'Booking'}</h1>
       {#if segment}
-        {@const current = segment}
         <button type="button" class="btn-icon" aria-label="Edit booking" onclick={() => (editing = true)}>
           <Icon name="edit" />
-        </button>
-        <button type="button" class="btn-icon" aria-label="Remove booking" onclick={() => remove(current)}>
-          <Icon name="trash" />
         </button>
       {/if}
     </header>
@@ -185,16 +201,16 @@
         </div>
       </div>
 
-      {@const rows = specifics(segment, party)}
-      {#if rows.length > 0 || segment.note}
-        <div class="panel facts">
-          {#each rows as [label, value] (label)}
-            <div>
-              <span class="t-field-label">{label}</span>
-              <span class="t-body-small">{value}</span>
+      {@const facts = specifics(segment, party)}
+      {#if facts.length > 0 || segment.note}
+        <div class="panel facts fact-grid">
+          {#each facts as fact (fact.label)}
+            <div class:wide={fact.wide}>
+              <span class="t-field-label">{fact.label}</span>
+              <span class="t-body-small">{fact.value}</span>
             </div>
           {/each}
-          {#if segment.note}<p class="t-hint">{segment.note}</p>{/if}
+          {#if segment.note}<p class="t-hint wide">{segment.note}</p>{/if}
         </div>
       {/if}
 
@@ -316,6 +332,12 @@
           {country.name}: {countryCurrency(country)} · {countryPower(country)} · emergency {country.emergencyNumber}
         </p>
       {/if}
+
+      <!-- At the foot, away from Edit: it goes at once, with Undo in the toast. -->
+      {@const current = segment}
+      <button type="button" class="btn btn-danger btn-block" onclick={() => remove(current)}>
+        <Icon name="trash" /> Remove booking
+      </button>
     {/if}
   </section>
 {/if}

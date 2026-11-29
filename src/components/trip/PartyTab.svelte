@@ -77,12 +77,6 @@
           aria-label="Edit {displayName(t)}"
           onclick={() => open({ name: 'editTraveler', traveler: t })}><Icon name="edit" /></button
         >
-        <button
-          type="button"
-          class="btn-icon"
-          aria-label="Remove {displayName(t)}"
-          onclick={() => open({ name: 'removeTraveler', traveler: t })}><Icon name="trash" /></button
-        >
       </div>
       <p class="t-data-small">
         {plural(entry.flightCount, 'flight')} · {plural(entry.segmentCount, 'booking')}{entry.hasLodging

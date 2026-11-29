@@ -93,7 +93,7 @@ test('a stay, added one question at a time, lands under its days', async ({ page
   await page.locator('#plan-from-time').click();
   const clock = page.getByRole('dialog').last();
   await clock.getByRole('group', { name: 'Hour' }).getByRole('button', { name: '16' }).click();
-  await clock.getByRole('button', { name: '30 minutes' }).click();
+  await clock.getByRole('button', { name: ':30' }).click();
   await expect(clock.getByRole('heading', { name: '16:30' })).toBeVisible();
   await clock.getByRole('button', { name: 'Choose' }).click();
   await expect(page.locator('#plan-from-time')).toContainText('16:30');

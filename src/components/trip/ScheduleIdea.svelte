@@ -41,7 +41,7 @@
     id="schedule-minutes"
     mono
     inputmode="numeric"
-    placeholder="90"
+    placeholder="e.g. 90"
     bind:value={minutesText}
   />
   <button type="button" class="btn btn-primary btn-block" disabled={!time} onclick={schedule}

@@ -138,7 +138,7 @@
   {/if}
 
   <SectionHeader label="Currency" />
-  <button type="button" class="panel expense-row" onclick={() => open({ name: 'settleCurrency' })}>
+  <button type="button" class="panel expense-row row-opens" onclick={() => open({ name: 'settleCurrency' })}>
     <span class="menu-text">
       <span class="t-field-label">Settled in</span>
       <span class="t-data heading">{costs.settle}</span>
@@ -148,16 +148,22 @@
           : ', at the rate for its currency'}.</span
       >
     </span>
+    <Icon name="chevronRight" />
   </button>
   {#each costs.foreign as currency (currency)}
     {@const rate = rateFor(costs.data, currency)}
-    <button type="button" class="panel expense-row" onclick={() => open({ name: 'rate', currency })}>
+    <button
+      type="button"
+      class="panel expense-row row-opens"
+      onclick={() => open({ name: 'rate', currency })}
+    >
       <span class="t-data" class:accent={!rate} class:heading={!!rate}>
         1 {currency} = {rate ? `${rateText(rate.perUnit)} ${costs.settle}` : '?'}
       </span>
       <span class="t-data-small muted">
         {!rate ? 'tap to set' : rate.manual ? 'yours' : `live · ${dayCompact(rate.asOf)}`}
       </span>
+      <Icon name="chevronRight" />
     </button>
   {/each}
   {#if costs.note}<p class="t-hint">{costs.note}</p>{/if}

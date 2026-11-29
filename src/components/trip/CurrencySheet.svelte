@@ -35,7 +35,7 @@
   <Field
     label="Or another"
     id="settle-other"
-    placeholder="USD, GBP, CHF…"
+    placeholder="e.g. USD, GBP, CHF…"
     mono
     bind:value={() => typed, (v) => (typed = v.toUpperCase().slice(0, 3))}
   />

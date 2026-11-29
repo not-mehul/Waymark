@@ -20,7 +20,7 @@ as a raw hex outside the token blocks would be.
 | Style reference | Implementation |
 | --- | --- |
 | `:root` / `[data-theme="light"]` token blocks | `dusk-dawn/tokens.css`, generated in the package from its `tokens.json` |
-| Shared components | `dusk-dawn/components.css` and `Select`, `TabRail`, `ThemeToggle`, `Toast` from `dusk-dawn` |
+| Shared components | `dusk-dawn/components.css` and `LoadingIndicator`, `Select`, `Switch`, `TabRail`, `TimeField`, `Toast` from `dusk-dawn`. `ui/TimeField` only adapts the package clock to Temporal times and the 12/24-hour setting; `ui/Waiting` holds the loading indicator back for 300 ms |
 | `var(--token)` in every rule | The same, in `src/styles/app.css` and the components |
 | RGB triples for alpha | `rgba(var(--cream-rgb), 0.03)`, and the same for the shadow and danger colours |
 | Three-stop fixed gradient + three soft glows | The page background and its glow layers in `dusk-dawn/components.css` |
@@ -28,13 +28,19 @@ as a raw hex outside the token blocks would be.
 | All-caps tracked mono labels | `SectionHeader`, and the field labels in `Field` |
 | Material 3 Expressive corner scale (style.md §6.4) | `--corner-*` and `--radius` (12px) from the tokens; buttons, chips and the theme toggle are pills from `components.css` and morph under the finger |
 | Modal: amber hairline, corner brackets, fade + settle | `Modal` |
-| Theme switch with sliding amber knob, `role="switch"` | `ThemeToggle`, with System / Dusk / Dawn in both menus (`ThemeSetting`) |
+| Theme choice | System / Dusk / Dawn in the shelf and trip menus (`ThemeSetting`); the shelf header keeps only Find and the menu |
+| A setting that takes effect at once is a switch (style.md §8.18) | `Switch`, for Online extras |
 | Undo instead of asking, one toast at a time | `Toast`, through `ui.notify` |
 | Segmented control for a real choice, quiet rail for navigation | `OptionChips` vs `TabRail` |
 | Motion answers the reader, on springs (style.md §11) | Package components ride the `--spring-*` tokens; Waymark's own transitions still use the `--dur-*` and `--ease-*` tokens, and nothing outside them |
 | One add per screen, a FAB (style.md §8.1) | `Fab`: on the shelf and on each trip tab, named for what it adds; the timeline's opens the add menu (a flight, a stay, getting around, something booked) |
 | A trip opens on where it stands | `TripOverview`: the countdown or the day of the trip, the next booking once under way, and chips for Before you go (with what is still to do), Map, Numbers and Notes. The trip menu keeps only Share, Settings and Off the shelf |
 | Screens move, and Back follows the finger (style.md §11) | `ui.go` wraps each move in a View Transition: deeper slides in from the right, Back from the left, across cross-fades, and a booking grows out of its card. The shell forwards Android's predictive Back gesture (`backProgress`, `backCancel`), and `predictive-back.ts` shrinks whatever Back would close as the finger moves |
+| A flight reads as a journey | Timeline cards for flights and long ground legs show both ends with their codes, the duration on a dashed route line and the arrival clock; at large text sizes the route drops under the ends (`@container card`) |
+| The details that matter at the gate sit above the fold | A booking's terminals, gates, cabin, aircraft and seats are a two-column fact grid (`.facts.fact-grid`) |
+| Removing is the last thing on a screen | Remove booking and Remove from this trip are full-width `.btn-danger` buttons at the foot, never an icon in a header or a row |
+| A placeholder says what to type | Serif italic in `--text-faint`, phrased as “e.g. BA286” or a description, never a bare sample that reads as a value |
+| A row that opens something says so | `.row-opens`: a faint chevron at the row's end |
 | Bright amber is a fill, never text (style.md §3.3) | `test/styles/token-roles.test.ts` fails on `color: var(--accent-bright)`; anything a traveler reads is `--text-dim` at the faintest |
 
 ### The mark

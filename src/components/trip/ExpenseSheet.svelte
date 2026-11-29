@@ -78,7 +78,7 @@
   <Field
     label="What it was"
     id="expense-what"
-    placeholder="Dinner, the taxi from the station…"
+    placeholder="e.g. Dinner, the taxi from the station"
     bind:value={description}
   />
   <Field
@@ -116,7 +116,7 @@
     <Field
       label="Currency code"
       id="expense-currency"
-      placeholder="CHF, JPY, THB…"
+      placeholder="e.g. CHF, JPY, THB…"
       mono
       hint={typed.length === 3 && !isCurrency(typed) ? 'Not a currency code.' : undefined}
       bind:value={

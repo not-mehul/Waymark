@@ -55,11 +55,11 @@
     void save();
   }}
 >
-  <Field label="Name" id="edit-trip-name" placeholder="London & Paris" bind:value={name} />
+  <Field label="Name" id="edit-trip-name" placeholder="e.g. London & Paris" bind:value={name} />
   <Field
     label="Destinations"
     id="edit-trip-destinations"
-    placeholder="London, then Paris"
+    placeholder="e.g. London, then Paris"
     bind:value={destination}
   />
   <div class="field-row">

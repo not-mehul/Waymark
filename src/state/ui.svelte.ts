@@ -126,6 +126,9 @@ class Ui {
     flushSync(() => (this.opening = booking ?? null));
     root.dataset.nav = directionOf(from, screen);
     const moving = document.startViewTransition(() => flushSync(apply));
+    // A transition cut short (the window resized, another move began) still
+    // leaves the new screen in place; only its animation is dropped.
+    moving.ready.catch(() => undefined);
     void moving.finished.finally(() => {
       delete root.dataset.nav;
       this.opening = null;

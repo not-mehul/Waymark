@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liveQuery } from 'dexie';
-  import { APP_VERSION, settings, trips } from '../../state/app';
+  import { APP_VERSION, trips } from '../../state/app';
   import { loadExample } from '../../state/actions';
   import { arrangeShelf } from '../../state/shelf';
   import { segmentStart, segmentTitle } from '../../domain/model';
@@ -10,7 +10,8 @@
   import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
-  import { ThemeToggle, konami, play, secretTaps } from 'dusk-dawn';
+  import Waiting from '../ui/Waiting.svelte';
+  import { konami, play, secretTaps } from 'dusk-dawn';
   import { flyBy, hatch } from '../../util/delight';
   import TripCard from './TripCard.svelte';
 
@@ -61,11 +62,6 @@
       <p class="t-tagline">Your whole trip, offline.</p>
     </div>
     <div class="masthead-controls">
-      <ThemeToggle
-        dawn={settings.mode === 'light'}
-        label="Dawn theme"
-        ontoggle={() => settings.toggleTheme()}
-      />
       <button
         type="button"
         class="btn-icon"
@@ -159,7 +155,7 @@
       {/if}
     {/if}
   {:else}
-    <p class="t-hint empty-line">Reading the shelf…</p>
+    <Waiting label="Reading the shelf" />
   {/if}
 
   <button type="button" class="version-line t-data-small" onclick={() => ui.open({ name: 'about' })}>
