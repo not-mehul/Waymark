@@ -2,7 +2,7 @@
 // and the one dialog slot over it.
 
 import { getContext, setContext } from 'svelte';
-import type { Expense, Idea, Traveler } from '../../domain/model';
+import type { Expense, Idea, Segment, Traveler } from '../../domain/model';
 import type { StayNights } from '../../state/plan';
 import type { TripModel } from '../../state/trip.svelte';
 
@@ -16,9 +16,10 @@ export type TripSheet =
   | { name: 'addTraveler' }
   | { name: 'addIdea' }
   | { name: 'tripCode' }
-  | { name: 'expense'; expense: Expense | null }
+  | { name: 'expense'; expense: Expense | null; fromBooking?: Segment }
   | { name: 'rate'; currency: string }
   | { name: 'settleCurrency' }
+  | { name: 'budget' }
   | { name: 'scheduleIdea'; idea: Idea }
   | { name: 'editTraveler'; traveler: Traveler }
   | { name: 'removeTraveler'; traveler: Traveler }

@@ -2,7 +2,7 @@
 // rates they are converted at. A rate the traveler typed is theirs; a live
 // rate fetched later never replaces it.
 
-import type { Expense, TripCosts } from '../domain/model';
+import { NO_BUDGET, type Expense, type TripBudget, type TripCosts } from '../domain/model';
 import type { LocalDate } from '../domain/time';
 import { expenseOf, expenseRow, present, rateOf, rateRow, type WaymarkDb } from './database';
 
@@ -22,7 +22,13 @@ export class CostRepository {
       const rates = (await db.rates.where('tripId').equals(tripId).sortBy('currency'))
         .map(rateOf)
         .filter(present);
-      return { settleCurrency: (await db.costSettings.get(tripId))?.settleCurrency ?? null, expenses, rates };
+      const settings = await db.costSettings.get(tripId);
+      return {
+        settleCurrency: settings?.settleCurrency ?? null,
+        expenses,
+        rates,
+        budget: settings?.budget ?? NO_BUDGET
+      };
     });
   }
 
@@ -43,8 +49,19 @@ export class CostRepository {
     const { db } = this;
     await db.transaction('rw', db.costSettings, db.rates, async () => {
       if ((await db.costSettings.get(tripId))?.settleCurrency === currency) return;
+      // A budget was an amount of the old currency too, so it goes with the rates.
       await db.costSettings.put({ tripId, settleCurrency: currency });
       await db.rates.where('tripId').equals(tripId).delete();
+    });
+  }
+
+  /** The trip's budget, in [settleCurrency], which is fixed by setting it. */
+  async setBudget(tripId: string, settleCurrency: string, budget: TripBudget): Promise<void> {
+    const { db } = this;
+    await db.transaction('rw', db.costSettings, async () => {
+      const current = await db.costSettings.get(tripId);
+      if (current && current.settleCurrency !== settleCurrency) return;
+      await db.costSettings.put({ tripId, settleCurrency, budget });
     });
   }
 

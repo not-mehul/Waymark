@@ -35,6 +35,8 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Bookings open read only.** Edit turns the screen into a form with Save and Cancel, and nothing is written until Save.
 - **Tickets on the booking.** Add a boarding pass picture, a PDF e-ticket or a voucher to any booking, and documents for the whole trip (insurance, a visa). A boarding pass read to fill in a flight is kept with it. At the gate it opens on white at full brightness, with the screen kept on.
 - **Find anything.** Search every trip at once by place, hotel, airline, flight or confirmation code.
+- **Get there, call ahead.** A booking's place opens in the phone's maps app (an offline one such as Organic Maps works with no signal), its number in the dialer and its site in the browser. Waymark hands over the link and fetches nothing; with no app for it, the address or number is copied instead.
+- **What it cost, and until when it can be cancelled.** A booking keeps its price, and one tap adds it to the trip's costs. A free-cancellation deadline gets a reminder before it passes, a day ahead by default.
 - **Codes you can read at a desk.** Confirmation codes, record locators and ticket numbers sit on the booking. Tap to copy, or open one large with every character spelt out (Kilo, Seven, Papa), the screen kept on.
 - **An offline map, two projections.** A flat chart for a region and a globe for a long haul, both with real coastlines from Natural Earth and great-circle legs on top. Pinch to zoom, drag to pan or turn, tap a mark to open it. Labels are placed by a collision solver, and a list view reads the trip out leg by leg.
 - **Land informed.** Currency, plug type, emergency number and driving side for every country a station can be in, and the destination worked out from where the trip actually spends its time, not from the last connection.
@@ -49,7 +51,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **A home-screen widget** with the next booking across every trip, in three sizes.
 - **Travel as a group.** Travelers are profiles (seat and meal preference, loyalty numbers, phone) that belong to the person, not the trip, and are assigned per segment. When the party splits, Waymark names the window and flags anyone with nothing booked.
 - **Before you go.** A packing and to-do list for each trip, started from what the destination needs (the plug adapter, the currency), and passports and visas on each traveler's profile, with a warning when one runs out before or during the trip, or leaves under six months.
-- **Split the costs.** Log each expense with who paid and who it was for, in any currency, and see the fewest payments that square it.
+- **Split the costs.** Log each expense with who paid and who it was for, in any currency, evenly, by shares (two for the double room, one for the single) or by exact amounts, with the receipt kept beside it. See the fewest payments that square it, mark each one paid as it happens, and set a budget for the trip and each kind of spending, read against what is spent and what is booked but not yet logged.
 - **Weather on arrival.** With online extras on, a two-week forecast for where the trip will be, and last year's weather for the same dates beyond that. It is kept for use without a signal.
 
 ### Share and keep

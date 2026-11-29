@@ -1,7 +1,8 @@
 // The rules the repository keeps, against a real IndexedDB (fake-indexeddb).
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ideaRow, openDatabase, type WaymarkDb } from '../../src/db/database';
+import { CostRepository } from '../../src/db/costs';
+import { ideaRow, openDatabase, type ExpenseRow, type WaymarkDb } from '../../src/db/database';
 import { TripRepository } from '../../src/db/trips';
 import { copyCommon, type Segment } from '../../src/domain/model';
 import type { TripBundle } from '../../src/share/trip-archive';
@@ -124,6 +125,7 @@ describe('documents and the checklist', () => {
     mime: 'application/pdf',
     dataBase64: 'JVBERi0=',
     code: null,
+    expenseId: null,
     addedAtMillis: 1
   });
 
@@ -253,5 +255,33 @@ describe('Start-up repair of times an earlier version let in', () => {
     const trip = (await db.trips.get(sample.trip.id))!;
     expect(trip.startEpochMillis).toBeLessThan(9e15);
     expect(await trips.dossier(sample.trip.id)).not.toBeNull();
+  });
+});
+
+describe('Rows written before a field existed', () => {
+  it('a booking stored before contact, price and cancellation reads with them empty', async () => {
+    const [first] = sample.segments;
+    const old = { ...first! } as Record<string, unknown>;
+    for (const key of ['phone', 'website', 'price', 'freeCancellationUntil']) delete old[key];
+    await db.segments.put(old as unknown as Segment);
+    const back = (await trips.segments(sample.trip.id)).find((s) => s.id === first!.id)!;
+    expect(back).toMatchObject({ phone: null, website: null, price: null, freeCancellationUntil: null });
+  });
+
+  it('an expense stored before uneven splits is even, and from no booking', async () => {
+    await db.expenses.put({
+      id: 'old',
+      tripId: sample.trip.id,
+      description: 'Dinner',
+      amount: { minor: 4000, currency: 'GBP' },
+      paidBy: sample.travelers[0]!.id,
+      splitAmong: [],
+      spentOn: '2026-05-15',
+      category: 'FOOD',
+      addedAtMillis: 1
+    } as unknown as ExpenseRow);
+    const costs = await new CostRepository(db).forTrip(sample.trip.id);
+    expect(costs.expenses[0]).toMatchObject({ split: null, segmentId: null });
+    expect(costs.budget).toEqual({ total: null, byCategory: {} });
   });
 });

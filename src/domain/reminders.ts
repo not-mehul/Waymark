@@ -15,7 +15,8 @@ import {
   type Segment,
   type SegmentKind
 } from './model';
-import { clock, dayCompact, duration } from './time-text';
+import { zonedAt } from './time';
+import { clock, dayCompact, duration, zoneLabel } from './time-text';
 import { estimateBest, totalMinutes, transitSummary } from './transit';
 import { whereaboutsBefore } from './whereabouts';
 
@@ -28,19 +29,25 @@ export const isOn = (lead: Lead) => lead > 0;
 /** The choices offered for a booking's start. */
 export const LEAD_CHOICES: readonly Lead[] = [0, 15, 30, 60, 2 * 60, 3 * 60, 6 * 60, 12 * 60, 24 * 60];
 
-/** What a reminder is about: the booking starting, check-in opening, or time to go. */
-export type ReminderMoment = 'START' | 'CHECK_IN' | 'LEAVE';
-export const REMINDER_MOMENTS: readonly ReminderMoment[] = ['START', 'CHECK_IN', 'LEAVE'];
+/**
+ * What a reminder is about: the booking starting, check-in opening, time to
+ * go, or the last of the time it can be cancelled free of charge.
+ */
+export type ReminderMoment = 'START' | 'CHECK_IN' | 'LEAVE' | 'CANCEL';
+export const REMINDER_MOMENTS: readonly ReminderMoment[] = ['START', 'CHECK_IN', 'LEAVE', 'CANCEL'];
 const SIGNATURE_PREFIX: Record<ReminderMoment, string> = {
   START: 'reminder',
   CHECK_IN: 'checkin',
-  LEAVE: 'leave'
+  LEAVE: 'leave',
+  CANCEL: 'cancel'
 };
 
-export type ReminderCategory = 'FLIGHTS' | 'LEAVE' | 'CHECK_IN' | 'GROUND' | 'BOOKINGS' | 'STAYS';
+export type ReminderCategory =
+  'FLIGHTS' | 'LEAVE' | 'CHECK_IN' | 'GROUND' | 'BOOKINGS' | 'STAYS' | 'CANCELLATION';
 
 export interface ReminderCategoryInfo {
-  kind: SegmentKind;
+  /** The kind of booking it is about; null for any booking it applies to. */
+  kind: SegmentKind | null;
   moment: ReminderMoment;
   label: string;
   detail: string;
@@ -55,7 +62,8 @@ export const REMINDER_CATEGORIES: readonly ReminderCategory[] = [
   'CHECK_IN',
   'GROUND',
   'BOOKINGS',
-  'STAYS'
+  'STAYS',
+  'CANCELLATION'
 ];
 
 export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> = {
@@ -106,11 +114,22 @@ export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> =
     detail: 'Before a check-in',
     default: LEAD_OFF,
     choices: LEAD_CHOICES
+  },
+  CANCELLATION: {
+    kind: null,
+    moment: 'CANCEL',
+    label: 'Free cancellation ending',
+    detail: 'Before the last moment a booking can be cancelled for free',
+    default: 24 * 60,
+    choices: [0, 3 * 60, 12 * 60, 24 * 60, 48 * 60, 72 * 60]
   }
 };
 
 export function categoriesFor(kind: SegmentKind): ReminderCategory[] {
-  return REMINDER_CATEGORIES.filter((c) => REMINDER_CATEGORY[c].kind === kind);
+  return REMINDER_CATEGORIES.filter((c) => {
+    const k = REMINDER_CATEGORY[c].kind;
+    return k === kind || k === null;
+  });
 }
 
 /** Every category's lead time. Absent means the category's own default. */
@@ -255,6 +274,13 @@ export function reminderHeadline(
       return startHeadline(segment, minutesUntil(segment.startEpochMillis, nowMillis));
     case 'CHECK_IN':
       return `Check in online for ${labelOf(segment)}`;
+    case 'CANCEL': {
+      const until = segment.freeCancellationUntil ?? segment.startEpochMillis;
+      const left = minutesUntil(until, nowMillis);
+      return left < 1
+        ? `Free cancellation for ${labelOf(segment)} ends now`
+        : `Free cancellation for ${labelOf(segment)} ends in ${duration(left)}`;
+    }
     case 'LEAVE': {
       const by = leaveBy(segment, itinerary);
       const where = shortLabel(segment.origin);
@@ -298,6 +324,13 @@ function plans(itinerary: readonly Segment[], preferences: ReminderPreferences):
             usefulUntilMillis: segment.startEpochMillis - CHECK_IN_CLOSES_MINUTES * 60_000
           });
           break;
+        case 'CANCEL': {
+          const until = segment.freeCancellationUntil;
+          // Only a deadline still ahead of the booking is worth a word.
+          if (until === null || until > segment.startEpochMillis) break;
+          out.push({ segment, category, fireAtMillis: until - leadMillis, usefulUntilMillis: until });
+          break;
+        }
         case 'LEAVE': {
           const by = leaveBy(segment, itinerary);
           if (by !== null) {
@@ -380,6 +413,10 @@ function detail(s: Segment, moment: ReminderMoment, itinerary: readonly Segment[
     }
     case 'LEAVE':
       return leaveDetail(s, itinerary);
+    case 'CANCEL': {
+      const until = zonedAt(s.freeCancellationUntil ?? s.startEpochMillis, s.startZoneId);
+      return `Until ${dayCompact(until.toPlainDate())} at ${clock(until)}, ${zoneLabel(until)}. After that it may cost.`;
+    }
   }
 }
 

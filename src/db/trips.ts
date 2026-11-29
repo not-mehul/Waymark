@@ -7,6 +7,8 @@
 
 import {
   copyCommon,
+  hasBudget,
+  NO_BUDGET,
   normaliseParty,
   tripWithSaneTimes,
   withSaneTimes,
@@ -26,6 +28,7 @@ import {
   present,
   rateOf,
   rateRow,
+  documentOf,
   segmentOf,
   type WaymarkDb
 } from './database';
@@ -426,7 +429,9 @@ export class TripRepository {
           segments: await this.segments(trip.id),
           ideas: (await db.ideas.where('tripId').equals(trip.id).sortBy('addedAtMillis')).map(ideaOf),
           costs: await this.costs(trip.id),
-          documents: await db.documents.where('tripId').equals(trip.id).sortBy('addedAtMillis'),
+          documents: (await db.documents.where('tripId').equals(trip.id).sortBy('addedAtMillis')).map(
+            documentOf
+          ),
           checklist: await db.checklist.where('tripId').equals(trip.id).sortBy('position')
         });
       }
@@ -546,7 +551,13 @@ export class TripRepository {
       .map(rateOf)
       .filter(present)
       .sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0));
-    return { settleCurrency: (await db.costSettings.get(tripId))?.settleCurrency ?? null, expenses, rates };
+    const settings = await db.costSettings.get(tripId);
+    return {
+      settleCurrency: settings?.settleCurrency ?? null,
+      expenses,
+      rates,
+      budget: settings?.budget ?? NO_BUDGET
+    };
   }
 
   private async replaceCosts(tripId: string, incoming: TripCosts): Promise<void> {
@@ -554,7 +565,11 @@ export class TripRepository {
     await db.expenses.where('tripId').equals(tripId).delete();
     await db.expenses.bulkPut(incoming.expenses.map((e) => expenseRow({ ...e, tripId })));
     if (incoming.settleCurrency)
-      await db.costSettings.put({ tripId, settleCurrency: incoming.settleCurrency });
+      await db.costSettings.put({
+        tripId,
+        settleCurrency: incoming.settleCurrency,
+        ...(hasBudget(incoming.budget) ? { budget: incoming.budget } : {})
+      });
     await db.rates.where('tripId').equals(tripId).delete();
     await db.rates.bulkPut(incoming.rates.map((r) => rateRow(tripId, r)));
   }

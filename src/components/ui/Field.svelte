@@ -7,7 +7,7 @@
     /** A textarea of this many rows instead of a one-line input. */
     rows?: number;
     mono?: boolean;
-    inputmode?: 'text' | 'tel' | 'numeric' | 'decimal';
+    inputmode?: 'text' | 'tel' | 'numeric' | 'decimal' | 'url';
     autofocus?: boolean;
     hint?: string;
   }

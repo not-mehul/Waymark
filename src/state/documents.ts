@@ -47,12 +47,16 @@ async function shrunkPicture(file: Blob): Promise<Blob> {
   }
 }
 
-/** Keeps [file] with a trip (and a booking, when given). Null, with a toast, when it can't be kept. */
+/**
+ * Keeps [file] with a trip (and a booking, or an expense as its receipt,
+ * when given). Null, with a toast, when it can't be kept.
+ */
 export async function keepFile(
   file: File,
   tripId: string,
   segmentId: string | null,
-  code: string | null = null
+  code: string | null = null,
+  expenseId: string | null = null
 ): Promise<TripDocument | null> {
   if (!isKeptDocumentType(file.type)) {
     ui.notify('Waymark keeps pictures and PDFs. Save that file as a PDF first.', 'error');
@@ -67,7 +71,7 @@ export async function keepFile(
   const mime = (blob.type || file.type).toLowerCase();
   const name = file.name || (picture ? 'Picture' : 'Document');
   const dataBase64 = base64OfBytes(new Uint8Array(await blob.arrayBuffer()));
-  return documents.add({ tripId, segmentId, name, mime, dataBase64, code });
+  return documents.add({ tripId, segmentId, expenseId, name, mime, dataBase64, code });
 }
 
 export const dataUrl = (d: Pick<TripDocument, 'mime' | 'dataBase64'>) =>

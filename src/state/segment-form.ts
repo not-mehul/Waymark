@@ -8,12 +8,16 @@
 // so editing a hotel's room never loses the hotel's map pin.
 
 import { airportPlace, findAirport } from '../catalog/airports';
+import { countryOf } from '../catalog/countries';
 import { resolvePlace } from '../catalog/places';
+import { websiteUrl } from '../domain/contact';
 import { parseFlightDesignator } from '../domain/flight-designator';
 import { endAfter, isOrdered, MAX_FLIGHT_MINUTES } from '../domain/leg-times';
 import {
   copyCommon,
   destinationOf,
+  moneyAmountText,
+  parseMoney,
   placeZone,
   positionOf,
   segmentEnd,
@@ -23,7 +27,7 @@ import {
   type Segment,
   type Traveler
 } from '../domain/model';
-import { zonedOf, type LocalDate, type LocalTime } from '../domain/time';
+import { localTime, zonedAt, zonedOf, type LocalDate, type LocalTime } from '../domain/time';
 
 export interface SegmentForm {
   startDate: LocalDate;
@@ -56,6 +60,14 @@ export interface SegmentForm {
   pickup: string;
   category: string;
   tips: string;
+  phone: string;
+  website: string;
+  /** What it cost, as typed; empty for no price. */
+  price: string;
+  priceCurrency: string;
+  /** Free cancellation until this day and time, on the booking's own clock; null for none. */
+  cancelDate: LocalDate | null;
+  cancelTime: LocalTime;
 }
 
 export type FormProblem =
@@ -64,7 +76,9 @@ export type FormProblem =
   | { kind: 'UNKNOWN_AIRPORT'; code: string }
   | { kind: 'NOT_A_FLIGHT_NUMBER' }
   | { kind: 'ENDS_BEFORE_START' }
-  | { kind: 'TOO_LONG_FOR_A_FLIGHT' };
+  | { kind: 'TOO_LONG_FOR_A_FLIGHT' }
+  | { kind: 'NOT_A_WEBSITE' }
+  | { kind: 'NOT_A_PRICE'; currency: string };
 
 export type FormOutcome = { saved: Segment } | { refused: FormProblem };
 
@@ -84,6 +98,12 @@ export function describeProblem(problem: FormProblem): string {
       return 'It ends before it starts.';
     case 'TOO_LONG_FOR_A_FLIGHT':
       return "Longer than any flight — check the times against each airport's clock.";
+    case 'NOT_A_WEBSITE':
+      return 'That is not a web address — it reads like hotel.example/booking.';
+    case 'NOT_A_PRICE':
+      return /^[A-Z]{3}$/.test(problem.currency)
+        ? `That is not an amount of ${problem.currency}.`
+        : 'The price needs a three-letter currency code, like EUR.';
   }
 }
 
@@ -121,8 +141,20 @@ export function formOf(segment: Segment, party: readonly Traveler[]): SegmentFor
     mode: 'TRAIN',
     pickup: '',
     category: '',
-    tips: ''
+    tips: '',
+    phone: segment.phone ?? '',
+    website: segment.website ?? '',
+    price: segment.price ? moneyAmountText(segment.price) : '',
+    // A price is most often in the money of where the booking is.
+    priceCurrency: segment.price?.currency ?? countryOf(segment.origin)?.currencyCode ?? '',
+    cancelDate: null,
+    cancelTime: localTime(18)
   };
+  if (segment.freeCancellationUntil !== null) {
+    const until = zonedAt(segment.freeCancellationUntil, segment.startZoneId);
+    base.cancelDate = until.toPlainDate();
+    base.cancelTime = until.toPlainTime();
+  }
   switch (segment.kind) {
     case 'FLIGHT':
       return {
@@ -212,6 +244,13 @@ export function applyForm(form: SegmentForm, original: Segment, party: readonly 
   const end = endAfter(start, form.endDate.toPlainDateTime(form.endTime), placeZone(arrival));
   if (!isOrdered(start, end)) return { refused: { kind: 'ENDS_BEFORE_START' } };
 
+  const website = form.website.trim() === '' ? null : websiteUrl(form.website);
+  if (form.website.trim() !== '' && website === null) return { refused: { kind: 'NOT_A_WEBSITE' } };
+  const currency = form.priceCurrency.trim().toUpperCase();
+  const price =
+    form.price.trim() === '' ? null : /^[A-Z]{3}$/.test(currency) ? parseMoney(form.price, currency) : null;
+  if (form.price.trim() !== '' && price === null) return { refused: { kind: 'NOT_A_PRICE', currency } };
+
   const common = copyCommon(original, {
     startEpochMillis: start.epochMilliseconds,
     endEpochMillis: end.epochMilliseconds,
@@ -220,7 +259,15 @@ export function applyForm(form: SegmentForm, original: Segment, party: readonly 
     travelerIds: [...form.travelerIds],
     confirmationCode: clean(form.confirmationCode),
     bookedWith: clean(form.bookedWith),
-    note: clean(form.note)
+    note: clean(form.note),
+    phone: clean(form.phone),
+    website,
+    price,
+    // On the booking's own clock: "until 18:00 two days before" means the hotel's 18:00.
+    freeCancellationUntil:
+      form.cancelDate === null
+        ? null
+        : zonedOf(form.cancelDate, form.cancelTime, placeZone(origin)).epochMilliseconds
   });
 
   switch (common.kind) {

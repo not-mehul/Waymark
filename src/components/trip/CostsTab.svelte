@@ -1,8 +1,13 @@
 <script lang="ts">
   // Who paid for what, and the fewest payments that square it. Everything is
   // settled in one currency, converted once at the rates listed at the foot.
-  import { EXPENSE_CATEGORY_LABEL, formatMoney, type Expense } from '../../domain/model';
+  import { liveQuery } from 'dexie';
+  import type { Transfer } from '../../domain/costs';
+  import { EXPENSE_CATEGORY_LABEL, formatMoney, hasBudget, type Expense } from '../../domain/model';
+  import { systemZone, todayIn } from '../../domain/time';
   import { dayCompact } from '../../domain/time-text';
+  import { documents } from '../../state/app';
+  import { ui } from '../../state/ui.svelte';
   import { settings } from '../../state/app';
   import { rateFor, rateText } from '../../state/costs-logic';
   import Icon from '../ui/Icon.svelte';
@@ -20,9 +25,24 @@
   );
   const largest = $derived(categories[0]?.minor ?? 1);
   const unconvertedCurrencies = $derived([...new Set(summary.unconverted.map((e) => e.amount.currency))]);
+  // Which expenses have a receipt kept with them, for the paperclip on their row.
+  const receipts = liveQuery(() =>
+    documents
+      .forTrip(model.tripId)
+      .then((all) => new Set(all.map((d) => d.expenseId).filter((id) => id !== null)))
+  );
+
+  async function markPaid(transfer: Transfer) {
+    const payment = await costs.markPaid(transfer, todayIn(systemZone()));
+    ui.notify(`Kept: ${payment.description}.`, 'success', {
+      label: 'Undo',
+      run: () => void costs.delete(payment.id)
+    });
+  }
+
   const byDay = $derived.by(() => {
     const days: { key: string; label: string; expenses: Expense[] }[] = [];
-    for (const e of costs.expenses) {
+    for (const e of costs.spending) {
       const key = e.spentOn.toString();
       const last = days.at(-1);
       if (last?.key === key) last.expenses.push(e);
@@ -46,6 +66,40 @@
 </script>
 
 <div class="tab-body">
+  {#if costs.budgetLines.length > 0}
+    <SectionHeader label="Budget" />
+    <button type="button" class="panel budget" onclick={() => open({ name: 'budget' })}>
+      {#each costs.budgetLines as line (line.category ?? 'all')}
+        {@const over = line.spent + line.booked - line.limit}
+        <span class="budget-line">
+          <span class="budget-head">
+            <span class="t-body-small"
+              >{line.category ? EXPENSE_CATEGORY_LABEL[line.category] : 'The whole trip'}</span
+            >
+            <span class="t-data-small" class:danger={over > 0}
+              >{over > 0 ? `${money(over)} over` : `${money(-over)} left`}</span
+            >
+          </span>
+          <span class="budget-track" aria-hidden="true">
+            <span class="budget-spent" style:width="{Math.min(100, (line.spent / line.limit) * 100)}%"></span>
+            <span
+              class="budget-booked"
+              style:width="{Math.max(
+                0,
+                Math.min(100 - (line.spent / line.limit) * 100, (line.booked / line.limit) * 100)
+              )}%"
+            ></span>
+          </span>
+          <span class="t-hint"
+            >{money(line.spent)} spent{line.booked > 0
+              ? ` · ${money(line.booked)} booked, not yet logged`
+              : ''} · of {money(line.limit)}</span
+          >
+        </span>
+      {/each}
+    </button>
+  {/if}
+
   {#if summary.total > 0}
     <div class="panel">
       <div class="stats">
@@ -86,12 +140,26 @@
           <span class="settle-who">{costs.nameOf(transfer.from)} pays {costs.nameOf(transfer.to)}</span>
           <span class="t-data accent">{money(transfer.amount)}</span>
         </div>
+        <button
+          type="button"
+          class="link-button accent settle-paid"
+          aria-label="Mark as paid: {costs.nameOf(transfer.from)} paid {costs.nameOf(transfer.to)} {money(
+            transfer.amount
+          )}"
+          onclick={() => markPaid(transfer)}><Icon name="check" /> Mark as paid</button
+        >
       {/each}
       <div class="settle-balances">
-        {#each summary.balances.filter((b) => b.paid !== 0 || b.share !== 0) as balance (balance.travelerId)}
+        {#each summary.balances.filter((b) => b.paid !== 0 || b.share !== 0 || b.repaid !== 0) as balance (balance.travelerId)}
           <div class="settle-row">
             <span class="t-body-small">{costs.nameOf(balance.travelerId)}</span>
-            <span class="t-data-small muted">paid {money(balance.paid)} · share {money(balance.share)}</span>
+            <span class="t-data-small muted"
+              >paid {money(balance.paid)} · share {money(balance.share)}{balance.repaid > 0
+                ? ` · paid back ${money(balance.repaid)}`
+                : balance.repaid < 0
+                  ? ` · was paid back ${money(-balance.repaid)}`
+                  : ''}</span
+            >
           </div>
         {/each}
       </div>
@@ -128,10 +196,38 @@
             {costs.nameOf(expense.paidBy)} paid · {EXPENSE_CATEGORY_LABEL[expense.category]}{forWhom(expense)}
           </span>
         </span>
+        {#if $receipts?.has(expense.id)}<span class="receipt-mark" aria-label="Has a receipt"
+            ><Icon name="paperclip" /></span
+          >{/if}
         <span class="t-data">{formatMoney(expense.amount)}</span>
       </button>
     {/each}
   {/each}
+
+  {#if costs.repayments.length > 0}
+    <SectionHeader label="Paid back" />
+    {#each costs.repayments as payment (payment.id)}
+      <div class="panel expense-row">
+        <span class="menu-text">
+          <span class="t-body-small">{payment.description}</span>
+          <span class="t-data-small muted">{dayCompact(payment.spentOn)}</span>
+        </span>
+        <span class="t-data">{formatMoney(payment.amount)}</span>
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="Remove: {payment.description}"
+          onclick={() => costs.delete(payment.id)}><Icon name="undo" /></button
+        >
+      </div>
+    {/each}
+  {/if}
+
+  {#if costs.loaded && costs.party.length > 0 && !hasBudget(costs.data.budget)}
+    <button type="button" class="btn btn-secondary btn-block" onclick={() => open({ name: 'budget' })}
+      ><Icon name="wallet" /> Set a budget</button
+    >
+  {/if}
 
   {#if costs.party.length === 0 && costs.loaded}
     <p class="t-hint">Add somebody to the party first: an expense is paid by someone.</p>
@@ -206,6 +302,52 @@
   }
   .bar.lead {
     background: var(--accent-amber);
+  }
+  .settle-paid {
+    align-self: flex-end;
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0 0;
+  }
+  .receipt-mark {
+    display: inline-flex;
+    color: var(--text-dim);
+  }
+  .receipt-mark :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+  .budget {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    text-align: left;
+  }
+  .budget-line {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .budget-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .budget-head .danger {
+    color: var(--danger);
+  }
+  /* Spent in amber, booked but not logged beside it in a quieter amber. */
+  .budget-track {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--panel-bg-faint);
+    overflow: hidden;
+  }
+  .budget-spent {
+    background: var(--accent-amber);
+  }
+  .budget-booked {
+    background: rgba(var(--accent-amber-rgb), 0.4);
   }
   .settle {
     display: flex;

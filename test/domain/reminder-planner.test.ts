@@ -218,3 +218,30 @@ describe('ReminderPlanner', () => {
     }
   });
 });
+
+describe('Free cancellation', () => {
+  const stay = firstOf('LODGING') as Lodging;
+  const deadline = stay.startEpochMillis - 3 * 24 * HOUR;
+  const cancellable = { ...stay, freeCancellationUntil: deadline };
+  const only = DEFAULT;
+
+  it('a booking that can be cancelled free is reminded a day before that ends, by default', () => {
+    const due = dueReminders([cancellable], only, deadline - 24 * HOUR + MINUTE);
+    const cancel = due.find((r) => r.moment === 'CANCEL');
+    expect(cancel?.headline).toBe(`Free cancellation for ${stay.propertyName} ends in 23h 59m`);
+    expect(cancel?.detail).toMatch(/^Until .* at \d\d:\d\d, .*\. After that it may cost\.$/);
+    expect(momentOf(cancel!.signature)).toBe('CANCEL');
+  });
+
+  it('nothing is said once the deadline has passed, or for a booking with none', () => {
+    expect(dueReminders([cancellable], only, deadline + MINUTE).some((r) => r.moment === 'CANCEL')).toBe(
+      false
+    );
+    expect(dueReminders([stay], only, deadline - HOUR).some((r) => r.moment === 'CANCEL')).toBe(false);
+  });
+
+  it('it can be turned off', () => {
+    const off = DEFAULT.with('CANCELLATION', LEAD_OFF);
+    expect(dueReminders([cancellable], off, deadline - HOUR).some((r) => r.moment === 'CANCEL')).toBe(false);
+  });
+});

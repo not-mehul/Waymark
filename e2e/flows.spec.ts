@@ -200,3 +200,40 @@ test('nights with nowhere to stay are named, and Add a stay fills them', async (
   // Every one of those nights is now covered: the row is gone.
   await expect(timeline.getByText(/Nowhere to stay/)).toHaveCount(0);
 });
+
+test('a booking’s price goes to costs, split by shares, and a payment back squares it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  const timeline = page.getByRole('tabpanel', { name: 'Timeline' });
+  await timeline
+    .getByRole('button', { name: /The Bloomsbury Rooms/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Edit booking' }).click();
+  await page.locator('#edit-phone').fill('+44 20 7946 0000');
+  await page.locator('#edit-website').fill('bloomsbury.example/manage');
+  await page.locator('#edit-price').fill('540');
+  await page.locator('#edit-price-currency').fill('USD');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // The booking can be reached outside Waymark, and costs what it cost.
+  await expect(page.getByRole('button', { name: /Call/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Website/ })).toContainText('bloomsbury.example/manage');
+  await expect(page.getByRole('button', { name: /Open in maps/ })).toBeVisible();
+  await page.getByRole('button', { name: /Add to costs/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('#expense-amount')).toHaveValue('540.00');
+  await sheet.getByRole('radio', { name: 'By shares' }).click();
+  await sheet.getByLabel('Mara').fill('2');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /In costs/ })).toBeVisible();
+
+  await page.getByRole('button', { name: /^Back/ }).first().click();
+  await page.getByRole('tab', { name: 'Costs' }).click();
+  const costs = page.getByRole('tabpanel', { name: 'Costs' });
+  await expect(costs.getByText('Julian pays Mara')).toBeVisible();
+  await expect(costs.getByText('$180.00').first()).toBeVisible();
+  await costs.getByRole('button', { name: /Mark as paid/ }).click();
+  await expect(costs.getByText('Everyone has paid their share.')).toBeVisible();
+  await expect(costs.getByText('Julian paid Mara back')).toBeVisible();
+  await noViolations(page);
+});

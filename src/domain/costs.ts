@@ -1,15 +1,21 @@
 // Who paid, who owes, and the fewest payments that square it. Everything is
 // worked in the smallest unit of the settling currency; the cents a split
 // cannot share evenly go one each to the first people in the party.
+//
+// An expense is shared evenly, by shares (2 for the double room, 1 for the
+// single), or by exact amounts; a payment back from one traveler to another
+// is kept as an expense too, paid by one and shared by the other, which
+// squares them and is no part of what the trip cost.
 
 import { decimalOf, multiply, setScale } from './decimal';
 import {
   currencyDigits,
-  EXPENSE_CATEGORIES,
+  SPENDING_CATEGORIES,
   type ExchangeRate,
   type Expense,
   type ExpenseCategory,
-  type Money
+  type Money,
+  type TripBudget
 } from './model';
 
 export interface Balance {
@@ -18,11 +24,13 @@ export interface Balance {
   paid: number;
   /** Their part of everything they share. */
   share: number;
+  /** Paid back to others (positive) less paid back to them (negative). */
+  repaid: number;
 }
 
 /** Positive: they are owed. Negative: they owe. */
 export function net(b: Balance): number {
-  return b.paid - b.share;
+  return b.paid - b.share + b.repaid;
 }
 
 /** One payment that settles part of the trip. */
@@ -77,6 +85,7 @@ export function summarizeCosts(
   const byCurrency = new Map(rates.map((r) => [r.currency, r]));
   const paid = new Map<string, number>();
   const share = new Map<string, number>();
+  const repaid = new Map<string, number>();
   const byCategory = new Map<ExpenseCategory, number>();
   const unconverted: Expense[] = [];
   let total = 0;
@@ -99,22 +108,28 @@ export function summarizeCosts(
       unconverted.push(expense);
       continue;
     }
+    // A payment back squares two people; it is not something the trip cost,
+    // nor what either of them paid for or shared.
+    if (expense.category === 'REPAYMENT') {
+      add(repaid, expense.paidBy, amount);
+      for (const [id, part] of shareOut(amount, among, expense, rank)) add(repaid, id, -part);
+      continue;
+    }
     total += amount;
-    add(paid, expense.paidBy, amount);
     add(byCategory, expense.category, amount);
-    const each = Math.trunc(amount / among.length);
-    const left = amount - each * among.length;
-    among.forEach((id, index) => add(share, id, each + (index < left ? 1 : 0)));
+    add(paid, expense.paidBy, amount);
+    for (const [id, part] of shareOut(amount, among, expense, rank)) add(share, id, part);
   }
 
-  const everyone = [...new Set([...party, ...paid.keys(), ...share.keys()])];
+  const everyone = [...new Set([...party, ...paid.keys(), ...share.keys(), ...repaid.keys()])];
   const balances = everyone.map((id) => ({
     travelerId: id,
     paid: paid.get(id) ?? 0,
-    share: share.get(id) ?? 0
+    share: share.get(id) ?? 0,
+    repaid: repaid.get(id) ?? 0
   }));
   const ordered = new Map(
-    EXPENSE_CATEGORIES.filter((c) => byCategory.has(c)).map((c) => [c, byCategory.get(c)!] as const)
+    SPENDING_CATEGORIES.filter((c) => byCategory.has(c)).map((c) => [c, byCategory.get(c)!] as const)
   );
   return {
     currency: settle,
@@ -124,6 +139,74 @@ export function summarizeCosts(
     byCategory: ordered,
     unconverted
   };
+}
+
+/**
+ * Each person's part of [amount]: in proportion to their shares or exact
+ * amounts when the expense has them, else evenly among [among]. Parts are
+ * whole minor units adding up to [amount]; the units left over after
+ * rounding down go to the largest fractions first, then by party order.
+ */
+export function shareOut(
+  amount: number,
+  among: readonly string[],
+  expense: Pick<Expense, 'split'>,
+  rank: (id: string) => number = () => 0
+): [string, number][] {
+  const weights: [string, number][] = expense.split
+    ? Object.entries(expense.split.parts).filter(([, w]) => w > 0)
+    : among.map((id) => [id, 1]);
+  if (weights.length === 0) return among.map((id, i) => [id, i === 0 ? amount : 0]);
+  weights.sort((a, b) => rank(a[0]) - rank(b[0]));
+  const whole = weights.reduce((sum, [, w]) => sum + w, 0);
+  const parts = weights.map(([id, w]) => {
+    const exact = (amount * w) / whole;
+    return { id, part: Math.floor(exact), fraction: exact - Math.floor(exact) };
+  });
+  let left = amount - parts.reduce((sum, p) => sum + p.part, 0);
+  for (const p of [...parts].sort((a, b) => b.fraction - a.fraction)) {
+    if (left <= 0) break;
+    p.part++;
+    left--;
+  }
+  return parts.map((p) => [p.id, p.part]);
+}
+
+/** One limit set on a trip's spending and how far along it is, in the settling currency. */
+export interface BudgetLine {
+  /** Null for the whole trip. */
+  category: ExpenseCategory | null;
+  limit: number;
+  /** What the expenses so far add up to. */
+  spent: number;
+  /** Prices on bookings not yet among the expenses. */
+  booked: number;
+}
+
+/**
+ * The trip's budget against what has been spent and what is booked but not
+ * yet logged: the whole trip first, then each kind with a limit, in order.
+ */
+export function budgetLines(
+  summary: Pick<CostSummary, 'total' | 'byCategory'>,
+  budget: TripBudget,
+  booked: ReadonlyMap<ExpenseCategory, number>
+): BudgetLine[] {
+  const lines: BudgetLine[] = [];
+  const bookedTotal = [...booked.values()].reduce((a, b) => a + b, 0);
+  if (budget.total !== null)
+    lines.push({ category: null, limit: budget.total, spent: summary.total, booked: bookedTotal });
+  for (const category of SPENDING_CATEGORIES) {
+    const limit = budget.byCategory[category];
+    if (limit === undefined) continue;
+    lines.push({
+      category,
+      limit,
+      spent: summary.byCategory.get(category) ?? 0,
+      booked: booked.get(category) ?? 0
+    });
+  }
+  return lines;
 }
 
 /** Past this many people with something owed or owing, the exact search gives way to the greedy one. */

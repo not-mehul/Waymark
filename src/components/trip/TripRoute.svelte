@@ -23,6 +23,7 @@
   import AddPlan from './AddPlan.svelte';
   import AddIdea from './AddIdea.svelte';
   import CurrencySheet from './CurrencySheet.svelte';
+  import BudgetSheet from './BudgetSheet.svelte';
   import ExpenseSheet from './ExpenseSheet.svelte';
   import RateSheet from './RateSheet.svelte';
   import AddTraveler from './AddTraveler.svelte';
@@ -127,8 +128,10 @@
         <OnlineExtras />
       {:else if current.name === 'delete'}
         <DeleteTrip />
+      {:else if current.name === 'budget'}
+        <BudgetSheet />
       {:else if current.name === 'expense'}
-        <ExpenseSheet existing={current.expense} />
+        <ExpenseSheet existing={current.expense} fromBooking={current.fromBooking} />
       {:else if current.name === 'rate'}
         <RateSheet currency={current.currency} />
       {:else if current.name === 'settleCurrency'}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildSampleItinerary } from '../../src/catalog/sample-itinerary';
-import { expense, type TripDossier } from '../../src/domain/model';
+import { expense, type TripDossier, NO_BUDGET } from '../../src/domain/model';
 import { localDate } from '../../src/domain/time';
 import {
+  bookedNotLogged,
   currencyOn,
   expenseFrom,
   isCurrency,
@@ -56,6 +57,7 @@ describe('rates', () => {
   const today = localDate(2026, 11, 1);
   const costsWith = (rates: { currency: string; asOf: ReturnType<typeof localDate>; manual: boolean }[]) => ({
     settleCurrency: 'GBP',
+    budget: NO_BUDGET,
     expenses: [
       expense({
         id: 'e',
@@ -109,5 +111,25 @@ describe('rates', () => {
       'Could not update the rates (HTTP 500). The last ones are kept.'
     );
     expect(ratesNote({ outcome: 'notAllowed' })).toBeNull();
+  });
+});
+
+describe('Booked but not yet logged', () => {
+  it('a priced booking counts until an expense pays for it', () => {
+    const stay = buildSampleItinerary(localDate(2026, 5, 14)).segments.find((s) => s.kind === 'LODGING')!;
+    const priced = { ...stay, price: { minor: 54000, currency: 'GBP' } };
+    expect(bookedNotLogged([priced], [], [], 'GBP')).toEqual(new Map([['STAY', 54000]]));
+    const paid = expense({
+      id: 'x',
+      tripId: 't',
+      description: 'stay',
+      amount: { minor: 54000, currency: 'GBP' },
+      paidBy: 'a',
+      spentOn: localDate(2026, 5, 14),
+      segmentId: stay.id
+    });
+    expect(bookedNotLogged([priced], [paid], [], 'GBP').size).toBe(0);
+    // No rate to the settling currency: left out, not guessed.
+    expect(bookedNotLogged([priced], [], [], 'USD').size).toBe(0);
   });
 });

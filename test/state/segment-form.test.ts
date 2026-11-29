@@ -11,7 +11,7 @@ import {
   type Lodging,
   type Segment
 } from '../../src/domain/model';
-import { localDate } from '../../src/domain/time';
+import { localDate, localTime, zonedAt } from '../../src/domain/time';
 import { applyForm, formOf, type FormOutcome, type SegmentForm } from '../../src/state/segment-form';
 import { bundledLines } from '../helpers';
 
@@ -110,5 +110,48 @@ describe('SegmentForm', () => {
     expect(result.mode).toBe('BUS');
     expect(result.pickupInstruction).toBeNull();
     expect(result.endEpochMillis).toBeGreaterThan(result.startEpochMillis);
+  });
+
+  it('a phone, a website, a price and a free-cancellation deadline are kept, on the booking’s own clock', () => {
+    const result = saved(
+      applyForm(
+        edit(stay, {
+          phone: ' +44 20 7946 0000 ',
+          website: 'bloomsbury.example/manage',
+          price: '540',
+          priceCurrency: 'gbp',
+          cancelDate: segmentStart(stay).toPlainDate().subtract({ days: 2 }),
+          cancelTime: localTime(18)
+        }),
+        stay,
+        party
+      )
+    );
+    expect(result.phone).toBe('+44 20 7946 0000');
+    expect(result.website).toBe('https://bloomsbury.example/manage');
+    expect(result.price).toEqual({ minor: 54000, currency: 'GBP' });
+    const until = zonedAt(result.freeCancellationUntil!, stay.startZoneId);
+    expect(until.hour).toBe(18);
+    expect(String(until.toPlainDate())).toBe(String(segmentStart(stay).toPlainDate().subtract({ days: 2 })));
+    // And it reads back into the form as typed.
+    expect(formOf(result, party)).toMatchObject({
+      price: '540.00',
+      priceCurrency: 'GBP',
+      cancelTime: localTime(18)
+    });
+  });
+
+  it('a website that is not one, or a price without a currency, is refused with a reason', () => {
+    expect(refused(applyForm(edit(stay, { website: 'not a site' }), stay, party))).toEqual({
+      kind: 'NOT_A_WEBSITE'
+    });
+    expect(refused(applyForm(edit(stay, { price: '12', priceCurrency: '' }), stay, party))).toEqual({
+      kind: 'NOT_A_PRICE',
+      currency: ''
+    });
+  });
+
+  it('a price starts in the money of where the booking is', () => {
+    expect(formOf(stay, party).priceCurrency).toBe('GBP');
   });
 });

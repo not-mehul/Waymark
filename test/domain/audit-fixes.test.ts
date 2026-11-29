@@ -132,7 +132,8 @@ describe('Settling up', () => {
   const balance = (id: string, n: number): Balance => ({
     travelerId: id,
     paid: Math.max(n, 0),
-    share: Math.max(-n, 0)
+    share: Math.max(-n, 0),
+    repaid: 0
   });
   const squares = (balances: Balance[]) => {
     const left = new Map(balances.map((b) => [b.travelerId, net(b)]));

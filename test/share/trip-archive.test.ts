@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destinationOf, expense, type TripCosts } from '../../src/domain/model';
+import { destinationOf, expense, type TripCosts, NO_BUDGET } from '../../src/domain/model';
 import {
   InvalidArchive,
   MAX_CODE_CHARS,
@@ -37,6 +37,7 @@ const failureOf = (run: () => unknown): unknown => {
 
 const costs: TripCosts = {
   settleCurrency: 'GBP',
+  budget: NO_BUDGET,
   expenses: [
     expense({
       id: 'e1',
@@ -72,6 +73,69 @@ describe('TripArchive', () => {
     expect(back.travelers).toEqual(trip.travelers);
     expect(back.segments).toEqual(trip.segments);
     expect(back.ideas).toEqual(trip.ideas);
+  });
+
+  it('contact, price, cancellation, uneven splits, payments back, receipts and budgets all travel', () => {
+    const [first, ...rest] = trip.segments;
+    const booked = {
+      ...first!,
+      phone: '+44 20 7946 0000',
+      website: 'https://hotel.example/manage',
+      price: { minor: 54000, currency: 'GBP' },
+      freeCancellationUntil: first!.startEpochMillis - 86_400_000
+    };
+    const [a, b] = trip.travelers.map((t) => t.id);
+    const withCosts = {
+      ...trip,
+      segments: [booked, ...rest],
+      costs: {
+        ...costs,
+        budget: { total: 300000, byCategory: { FOOD: 40000 } },
+        expenses: [
+          ...costs.expenses.map((e, i) =>
+            i === 0
+              ? { ...e, split: { by: 'SHARES' as const, parts: { [a!]: 2, [b!]: 1 } }, segmentId: booked.id }
+              : e
+          ),
+          expense({
+            id: 'pay',
+            tripId: trip.trip.id,
+            description: 'paid back',
+            amount: { minor: 1500, currency: 'GBP' },
+            paidBy: b!,
+            splitAmong: [a!],
+            spentOn: date(2026, 5, 20),
+            category: 'REPAYMENT',
+            addedAtMillis: 9
+          })
+        ]
+      },
+      documents: [
+        {
+          id: 'receipt',
+          tripId: trip.trip.id,
+          segmentId: null,
+          expenseId: costs.expenses[0]!.id,
+          name: 'receipt.png',
+          mime: 'image/png',
+          dataBase64: 'iVBORw0KGgo=',
+          code: null,
+          addedAtMillis: 3
+        }
+      ]
+    };
+    const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([withCosts], 1)))));
+    expect(back.segments[0]).toEqual(booked);
+    expect(back.costs!.budget).toEqual(withCosts.costs.budget);
+    expect(back.costs!.expenses).toEqual(withCosts.costs.expenses);
+    expect(back.documents![0]!.expenseId).toBe(costs.expenses[0]!.id);
+  });
+
+  it('a website from a file is kept only when it is a web address', () => {
+    const [first, ...rest] = trip.segments;
+    const sly = { ...trip, segments: [{ ...first!, website: 'javascript:alert(1)' }, ...rest] };
+    const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([sly], 1)))));
+    expect(back.segments[0]!.website).toBeNull();
   });
 
   it('the worked example fits in a QR code, bookings intact', () => {
@@ -155,6 +219,7 @@ describe('documents, the checklist and passports', () => {
           id: 'doc-1',
           tripId: trip.trip.id,
           segmentId: trip.segments[0]!.id,
+          expenseId: null,
           name: 'pass.png',
           mime: 'image/png',
           dataBase64: 'iVBORw0KGgo=',
