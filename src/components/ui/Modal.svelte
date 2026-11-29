@@ -92,3 +92,11 @@
     {@render children()}
   </div>
 </dialog>
+
+<style>
+  .modal-close {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+</style>

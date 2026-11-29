@@ -63,3 +63,9 @@
     </div>
   </div>
 </dialog>
+
+<style>
+  .picker-card {
+    max-width: 420px;
+  }
+</style>

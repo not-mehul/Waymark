@@ -56,6 +56,39 @@ It replaced a ring-and-chevron mark that was, on inspection, broken: the ring
 was centred at the top of the canvas and the chevron sat below it, so the two
 halves of the logo never met.
 
+### Where styles live
+
+`src/styles/app.css` holds what more than one screen draws with: the app
+shell, the screen frame and the moves between screens, panels and the
+facts inside them, section headers, fields and pickers, menus, modals, the
+rows that open something, party marks, the chart primitives, print and the
+delights. Everything that only one component draws is in that component's
+own `<style>` block, scoped to it; a rule moves into a component when the
+first class it names is used by that component alone. Icons are inlined
+markup (`{@html}`), so a component styles them as `:global(svg)`.
+`svelte-check --fail-on-warnings` (in `npm run check`) fails on a scoped
+selector that matches nothing, which is how a moved rule is known to still
+apply.
+
+Which screen starts from which shared pattern:
+
+| Pattern | Where it is | Used by |
+| --- | --- | --- |
+| Screen frame, `.screen-head` (Back, title, one action) | `app.css`, Screens | Every full screen |
+| FAB, named for what it adds (style.md §8.1) | `Fab` | Shelf, each trip tab |
+| Overview card at the top of a trip | `TripOverview` | Timeline |
+| Two panes from 840px | `TripRoute` (`.two-pane`) | Trip and booking |
+| Side panel beside a full-bleed view | `MapScreen` (`.map-panel`) | Map |
+| Grid of cards under a full-width lead card | `Shelf` (`.trip-grid`) | Shelf |
+| Panel of facts, label over value (`.facts`, `.stats`, `.ends`) | `app.css`, Facts and figures | Booking, Party, Notes, Numbers, Checklist, Sync |
+| Two-column fact grid (`.facts.fact-grid`) | `SegmentScreen` | Booking |
+| Row that opens something (`.expense-row`, `.row-opens` with a chevron) | `app.css` | Costs, People, Map list |
+| Section header with a trailing figure | `SectionHeader` | Every tab and screen with sections |
+| One question at a time (`StepRail`, `ChoiceCard`, `StepFooter`) | Their components | Add plan, New trip |
+| Segmented control for a real choice (`.segmented`) | dusk-dawn, `.segmented.full` in `app.css` | Whose timeline, Ideas views, Map projection, Theme |
+| Loading indicator held back 300 ms | `Waiting` | Shelf, People |
+| Danger action at the foot of a screen (`.btn-danger.btn-block`) | dusk-dawn | Booking, Traveler profile |
+
 ### Motion
 
 Every transition takes its duration and easing from the tokens: content
@@ -313,7 +346,7 @@ be mistaken for a shippable one.
 
 ## Tests
 
-317 unit tests in Vitest, run in Node with the time zone pinned to UTC and
+407 unit tests in Vitest, run in Node with the time zone pinned to UTC and
 IndexedDB faked in memory. The domain, catalog and share suites were ported
 one for one from the Kotlin app's, which is how the TypeScript port was held
 to the same behaviour. The Waymark plugin's own logic (the schedule it keeps,
@@ -426,13 +459,23 @@ from the Kotlin app on an emulator.
 
 ### At a desk, in Chromium
 
-`npm run test:e2e` builds the page with the stand-in shell (`--mode e2e`) and
+`npm run test:e2e` (the `e2e` project) builds the page with the stand-in shell (`--mode e2e`) and
 runs Playwright in Chromium at phone size, with the clock pinned and the time
 zone set to UTC.
 
 - `a11y.spec.ts` — the shelf, a trip and its menu, a booking, the
   before-you-go list and finding a booking across trips each pass axe, and
-  hold at 200% text without scrolling sideways
+  hold at 200% text without scrolling sideways, as do the timeline and
+  every tab
+- `contrast.spec.ts` — contrast as drawn: every visible piece of text on the
+  main screens, the trip menu, a booking and its form, the overview's
+  screens and the two panes, in Dusk and Dawn, read through
+  `getComputedStyle`, every translucent background under it composited down
+  to the page and measured against all three stops of the page's gradient.
+  4.5:1, or 3:1 for large text; disabled controls are exempt. The token
+  check passes pairs of tokens; this is what catches a token used where its
+  pair was never checked (amber letters on an amber tint, dim text on a
+  tinted card)
 - `navigation.spec.ts` — the add button stays on screen at the end of the
   longest timeline and adds what each tab holds, the add menu sends a flight
   to its own screen, the overview opens the trip's other screens, the trip
@@ -448,3 +491,37 @@ zone set to UTC.
   check-in and check-out days with its reference; and an expense split
   between two, with the payment that squares it before and after editing
   who it was for
+
+
+### Screenshot tests
+
+`npm run test:visual` (the `visual` project, `e2e/visual.spec.ts`) draws the
+main screens and compares each with its reference in `e2e/__screenshots__`
+(55 images, about 12 MB):
+every screen and the common dialogs in Dusk and Dawn at phone width, the
+timeline, a booking and the costs at 200% text, and the two panes, the map
+and the shelf at 1280px. Motion is reduced, the clock pinned and the worked
+example loaded, so each run is the same trip on the same morning; toasts,
+the idle toy and the caret are hidden while a picture is taken
+(`e2e/visual.css`). Up to 0.2% of the pixels may differ, for anti-aliasing.
+
+The references are drawn by CI, never at a desk: the `visual` job in
+build.yml runs in the Playwright container (pinned to the installed
+`@playwright/test`, which a unit test holds it to), so the browser and fonts
+are the same on every run. A reference that is missing is drawn there and,
+on a branch, committed back to it by `github-actions[bot]`; then every
+screen is compared. So:
+
+- **A new screen**: add it to the spec and push. The first run draws it.
+- **A change that is meant**: delete the affected images (or the folder) in
+  the same branch and push. The run redraws them; look at the new images in
+  the commit it makes before merging.
+- **A change that is not**: the run fails and uploads `visual-report`, with
+  the expected, actual and diff image of each screen that moved.
+
+That bot commit does not start another run, so push again (anything) to see
+the comparison pass against the new images. To compare a change against a
+private set drawn on this machine instead, point the references elsewhere:
+`WAYMARK_SCREENSHOTS=/tmp/shots npm run test:visual -- --update-snapshots=all`
+before the change, and the same without `--update-snapshots` after. Plain
+`npx playwright test` runs both projects; at a desk, run the `e2e` one.

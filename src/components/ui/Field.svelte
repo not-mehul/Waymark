@@ -59,3 +59,10 @@
   {/if}
   {#if hint}<span class="field-hint">{hint}</span>{/if}
 </div>
+
+<style>
+  .input-mono {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+</style>

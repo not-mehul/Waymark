@@ -171,3 +171,89 @@
   </button>
   <Fab label="New trip" onclick={() => ui.open({ name: 'newTrip' })} />
 </section>
+
+<style>
+  /* The shelf: trips in a grid, Up next across the top. */
+  .trip-grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .masthead-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .version-line {
+    align-self: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+  }
+  .version-line:hover {
+    background: var(--hover-bg);
+  }
+  .shelf-eyebrow {
+    display: block;
+    margin-bottom: var(--space-2);
+  }
+  .up-next {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    text-align: left;
+    padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px);
+    border-radius: var(--radius);
+    /* A panel, not an amber tint: the inset bar carries the accent, and amber
+     under dim or amber text costs Dawn its 4.5:1. */
+    background: var(--panel-bg);
+    transition: background var(--dur-hover) var(--ease-standard);
+  }
+  /* The accent as an inset bar, so it follows the card's rounded corner
+   instead of squaring off one side of it. */
+  .up-next::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    width: 3px;
+    border-radius: var(--corner-full);
+    background: var(--accent-amber);
+  }
+  .up-next:hover,
+  .up-next:active {
+    background: var(--hover-bg);
+  }
+  .up-next .t-field-label {
+    margin: 0;
+  }
+  .up-next-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    color: var(--text-heading);
+  }
+  .up-next-when {
+    flex-shrink: 0;
+  }
+  .version-line {
+    color: var(--text-dim);
+  }
+  /* The title that spins when you find where you are (an easter egg). */
+  .title-word {
+    width: fit-content;
+  }
+  .masthead > :first-child {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+</style>

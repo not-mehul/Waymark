@@ -62,3 +62,22 @@
   </ul>
   <p class="t-hint">Each opens Ledger with the city filled in. Nothing is kept there until you say so.</p>
 {/if}
+
+<style>
+  /* — After the trip ———————————————————————————————————————————————— */
+
+  .after-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .after-row {
+    display: grid;
+    gap: 8px;
+  }
+  .after-place {
+    display: grid;
+  }
+</style>

@@ -89,3 +89,43 @@
     </nav>
   </section>
 {/if}
+
+<style>
+  /* The top of a trip's timeline: where it stands, and its other screens. */
+  .trip-overview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .overview-top {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .overview-next {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--border-faint);
+    text-align: left;
+    color: var(--text-body);
+  }
+  .overview-links {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    /* Runs to the panel's edges, so a chip half out of view says there is more. */
+    margin: 0 calc(-1 * var(--space-5));
+    padding: 0 var(--space-5);
+    scrollbar-width: none;
+  }
+  .overview-links .chip {
+    flex-shrink: 0;
+  }
+  .overview-links .chip :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+</style>

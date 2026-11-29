@@ -129,3 +129,54 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .idea-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .idea-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    text-align: left;
+    width: 100%;
+    border-radius: var(--radius);
+  }
+  .idea-head:focus-visible {
+    outline: 2px solid var(--focus-ring);
+  }
+  .idea-icon {
+    color: var(--accent-amber);
+    padding-top: 2px;
+  }
+  .idea-card {
+    transition:
+      border-color var(--dur-settle) var(--ease-settle),
+      background var(--dur-settle) var(--ease-settle);
+  }
+  .idea-card.picked {
+    border-color: var(--accent-amber);
+    background: rgba(var(--accent-amber-rgb), 0.08);
+  }
+  .idea-card.done .idea-title {
+    text-decoration: line-through;
+  }
+  /* Done or set aside reads quieter, never fainter than --text-dim: it is
+   still what the traveler wrote, and the line-through says it is done. */
+  .idea-card.done .idea-title,
+  .idea-card.set-aside .idea-title {
+    color: var(--text-dim);
+  }
+  .idea-note {
+    color: var(--text-muted);
+  }
+  .idea-card.done .idea-note {
+    color: var(--text-dim);
+  }
+  .idea-actions {
+    align-items: center;
+  }
+</style>

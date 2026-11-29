@@ -38,3 +38,17 @@
   />
 </div>
 <button type="button" class="btn btn-muted btn-block" onclick={close}>Done</button>
+
+<style>
+  .switch-group {
+    margin: var(--space-3) 0;
+    border-top: 1px solid var(--border-faint);
+    border-bottom: 1px solid var(--border-faint);
+  }
+  .bullet-list {
+    padding-left: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+</style>

@@ -34,7 +34,8 @@ jobs:
       - run: npm run check
 
   e2e:
-    # Accessibility (axe) on the main screens, and the layout at 200% text (style.md §15).
+    # The flows, accessibility (axe), contrast as rendered, and the layout at
+    # 200% text (style.md §15).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -51,6 +52,54 @@ jobs:
         if: failure()
         with:
           name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+
+  visual:
+    # Screenshots of the main screens against the references in
+    # e2e/__screenshots__ (docs/DEVELOPMENT.md, "Screenshot tests"). They run
+    # in the Playwright container, pinned to the @playwright/test version, so
+    # every run has the same browser and fonts. A reference that is missing
+    # (a new screen, or one deleted to accept a change) is drawn here and,
+    # on a branch, committed back to it; then everything is compared.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+    steps:
+      - name: Git, for the commit back
+        run: apt-get update && apt-get install -y --no-install-recommends git
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --mode e2e
+      - name: Draw missing references
+        continue-on-error: true
+        run: npx playwright test --project=visual --update-snapshots=missing
+      - name: Commit the new references
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -n "$(git status --porcelain -- e2e/__screenshots__)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add e2e/__screenshots__
+            git commit -m "Draw the missing screenshot references"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Compare
+        run: npx playwright test --project=visual --update-snapshots=none
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: visual-report
           path: |
             playwright-report/
             test-results/

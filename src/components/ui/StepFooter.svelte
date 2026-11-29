@@ -23,3 +23,9 @@
     <Icon name={finishing ? 'check' : 'chevronRight'} />
   </button>
 </div>
+
+<style>
+  .step-footer {
+    padding-top: var(--space-2);
+  }
+</style>

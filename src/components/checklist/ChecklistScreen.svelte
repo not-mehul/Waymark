@@ -162,3 +162,60 @@
     hint="Insurance, a visa, a scan of a passport: anything that isn't one booking's."
   />
 </section>
+
+<style>
+  /* — Before you go ———————————————————————————————————————————————— */
+
+  .check-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .check-row {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+  }
+  .check-row.done .check-text {
+    color: var(--text-dim);
+    text-decoration: line-through;
+  }
+  .check-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .check-box {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--accent-amber);
+    cursor: pointer;
+  }
+  .check-box::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 6px;
+  }
+  .check-box {
+    position: relative;
+  }
+  .check-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .check-add .input {
+    flex: 1 1 12rem;
+  }
+</style>

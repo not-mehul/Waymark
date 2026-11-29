@@ -341,3 +341,59 @@
     {/if}
   </section>
 {/if}
+
+<style>
+  .facts > .ref-row {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* A booking's facts two to a row; a wide one (an address, the seats, a
+   note) takes the whole row. One column once the text is large. */
+  .facts.fact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+  .facts.fact-grid > .wide {
+    grid-column: 1 / -1;
+  }
+  .end-right {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .t-data-large {
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    color: var(--text-strong);
+  }
+  .ref-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: var(--space-1) var(--space-2);
+    margin: 0 calc(-1 * var(--space-2));
+    border-radius: var(--radius);
+    transition: background var(--dur-hover) var(--ease-standard);
+  }
+  .ref-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    transition: color var(--dur-hover) var(--ease-standard);
+  }
+  .ref-label.copied {
+    color: var(--accent-sage);
+  }
+  .ref-label :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+  .ref-copy:hover,
+  .ref-copy:active {
+    background: var(--hover-bg);
+  }
+</style>

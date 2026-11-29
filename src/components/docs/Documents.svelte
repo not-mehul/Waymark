@@ -91,3 +91,45 @@
     void add(files).finally(() => (ev.currentTarget.value = ''));
   }}
 />
+
+<style>
+  .doc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .doc-open {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .doc-open:hover {
+    background: var(--hover-bg);
+  }
+  .doc-thumb {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: var(--corner-sm);
+    object-fit: cover;
+    border: 1px solid var(--border);
+  }
+  .doc-file {
+    display: grid;
+    place-items: center;
+    color: var(--accent-amber);
+  }
+  .doc-text {
+    display: grid;
+    min-width: 0;
+  }
+</style>

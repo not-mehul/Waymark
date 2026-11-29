@@ -23,3 +23,29 @@
     ></button>
   {/each}
 </div>
+
+<style>
+  .step-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+  }
+  .step-rail button {
+    height: 20px;
+    border-radius: var(--radius);
+    background: linear-gradient(var(--border-faint), var(--border-faint)) center / 100% 2px no-repeat;
+  }
+  .step-rail button.done {
+    background-image: linear-gradient(
+      rgba(var(--accent-amber-rgb), 0.55),
+      rgba(var(--accent-amber-rgb), 0.55)
+    );
+  }
+  .step-rail button.current {
+    background-image: linear-gradient(var(--accent-amber), var(--accent-amber));
+  }
+  .step-rail button:disabled {
+    cursor: default;
+  }
+</style>

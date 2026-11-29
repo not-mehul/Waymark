@@ -12,11 +12,12 @@ async function noViolations(page: Page) {
 
 async function holdsAtDoubleText(page: Page) {
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-  await page.waitForTimeout(100);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(1);
+  // Polled: a screen sliding in (a view transition) is wider for a moment.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    )
+    .toBeLessThanOrEqual(1);
 }
 
 async function openExample(page: Page) {
@@ -72,4 +73,13 @@ test('finding a booking across trips', async ({ page }) => {
   await noViolations(page);
   await result.click();
   await expect(page.locator('#segment-title')).toHaveText('The Bloomsbury Rooms');
+});
+
+test('the timeline, every tab and the overview at 200% text', async ({ page }) => {
+  await openExample(page);
+  await holdsAtDoubleText(page);
+  for (const name of ['Ideas', 'Party', 'Costs']) {
+    await page.getByRole('tab', { name }).click();
+    await holdsAtDoubleText(page);
+  }
 });

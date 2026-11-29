@@ -19,3 +19,22 @@
 {:else}
   <h2 class="section-header t-section-label">{label}</h2>
 {/if}
+
+<style>
+  .section-header.with-trailing > span.emphasis {
+    color: var(--accent-amber);
+  }
+  .section-header.with-trailing h2 {
+    margin: 0;
+  }
+  .section-header.with-trailing::after {
+    order: 1;
+  }
+  .section-header.with-trailing > span {
+    order: 2;
+    color: var(--text-dim);
+  }
+  .section-header.with-trailing > span.critical {
+    color: var(--danger);
+  }
+</style>

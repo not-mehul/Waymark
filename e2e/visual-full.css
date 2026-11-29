@@ -1,0 +1,9 @@
+/* A full-page picture is the page laid end to end: what is fixed to the
+   window (the add button, the background) would be stamped once, part way
+   down, over the content. */
+.fab {
+  visibility: hidden !important;
+}
+body {
+  background-attachment: scroll !important;
+}

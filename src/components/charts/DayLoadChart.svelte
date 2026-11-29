@@ -32,3 +32,35 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .day-columns {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    height: 128px;
+    border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(var(--border-faint), var(--border-faint)) 0 50% / 100% 1px no-repeat;
+  }
+  .day-column {
+    flex: 1;
+    min-width: 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0;
+    position: relative;
+  }
+  .day-column .chart-part {
+    border-radius: var(--corner-xs);
+  }
+  .day-column.today::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--accent-bright);
+  }
+</style>

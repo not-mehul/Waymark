@@ -146,3 +146,83 @@
     {/if}
   </PickerModal>
 {/if}
+
+<style>
+  /* Waymark's pickers carry an icon and a trailing year. */
+  .picker-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .picker-placeholder {
+    flex: 1;
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--text-faint);
+  }
+  .picker-field > :global(svg) {
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .picker-field .t-data {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .picker-field .t-data-small {
+    color: var(--text-dim);
+  }
+  /* Two date fields side by side on a phone leave no room for the year: drop
+   it rather than wrap the day onto two lines (the calendar still shows it). */
+  .picker-field {
+    container-type: inline-size;
+  }
+  .calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .calendar-head .t-data {
+    color: var(--accent-amber);
+  }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+  .calendar-grid .t-field-label {
+    text-align: center;
+    margin: 0;
+  }
+  /* An optional date can be emptied again from its picker. */
+  .picker-clear {
+    align-self: flex-start;
+    min-height: 44px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--panel-bg-faint);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-body);
+  }
+  .day-cell:hover:not(:disabled) {
+    background: var(--hover-bg);
+  }
+  .day-cell.today {
+    border: 1px solid rgba(var(--accent-amber-rgb), 0.55);
+  }
+  .day-cell[aria-pressed='true'],
+  .day-cell[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--accent-bright);
+    color: var(--on-accent);
+    border: 0;
+  }
+  .day-cell:disabled {
+    color: var(--text-faint);
+    cursor: default;
+  }
+</style>

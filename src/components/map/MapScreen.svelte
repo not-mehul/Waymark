@@ -125,3 +125,65 @@
     {/if}
   </section>
 {/if}
+
+<style>
+  .map-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: var(--map-water);
+  }
+  .map-top {
+    position: absolute;
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+    left: var(--space-2);
+    right: var(--space-2);
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .map-button {
+    pointer-events: auto;
+    background: var(--modal-bg);
+    border: 1px solid var(--border-faint);
+  }
+  .map-projection {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: 180px;
+    display: flex;
+    background: var(--modal-bg);
+  }
+  .map-projection button {
+    flex: 1;
+  }
+  /* Wide: the list stays beside the chart instead of being a screen of its own. */
+  .map-screen.with-panel {
+    --map-panel: 24rem;
+  }
+  .map-screen.with-panel :global(.world-map),
+  .map-screen.with-panel .map-top {
+    right: var(--map-panel);
+  }
+  .map-screen.with-panel .map-projection {
+    left: calc((100% - var(--map-panel)) / 2);
+  }
+  .map-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--map-panel);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: calc(var(--inset-top) + var(--space-6)) calc(var(--inset-right) + var(--space-5))
+      calc(var(--inset-bottom) + var(--space-6)) var(--space-5);
+    background: var(--sheet-bg);
+    border-left: 1px solid var(--border-soft);
+  }
+</style>

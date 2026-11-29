@@ -38,3 +38,43 @@
     >
   {/if}
 </button>
+
+<style>
+  /* The shelf is returned to often; its meter is just there. */
+  .trip-card-meter .chart-fill {
+    animation: none;
+  }
+  .trip-card-top :global(svg) {
+    transition: color var(--dur-hover) var(--ease-standard);
+  }
+  .trip-card:hover .trip-card-top :global(svg) {
+    color: var(--text-dim);
+  }
+  .trip-card-top,
+  .trip-card-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .trip-card-top > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .trip-card-top :global(svg) {
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+  .trip-card-foot {
+    margin-top: var(--space-3);
+    align-items: flex-end;
+  }
+  .trip-card-meter {
+    margin-top: var(--space-3);
+    height: 3px;
+  }
+  .trip-card.dimmed .t-card-title {
+    color: var(--text-muted);
+  }
+</style>
