@@ -27,3 +27,14 @@
     {/each}
   </div>
 </div>
+
+<style>
+  .theme-setting {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .theme-setting .segmented {
+    align-self: flex-start;
+  }
+</style>

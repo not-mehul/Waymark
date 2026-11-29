@@ -20,3 +20,15 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .split-track {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+  }
+  .split-track .chart-part {
+    flex-basis: 0;
+    border-radius: var(--corner-xs);
+  }
+</style>

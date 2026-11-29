@@ -145,3 +145,22 @@
     </button>
   {/if}
 </form>
+
+<style>
+  .id-docs {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .id-doc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .id-doc-row .field {
+    flex: 1 1 9rem;
+  }
+</style>

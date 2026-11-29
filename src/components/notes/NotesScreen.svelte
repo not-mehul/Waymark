@@ -162,3 +162,21 @@
     {/if}
   </div>
 </section>
+
+<style>
+  .panel.weather {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .weather-row {
+    display: grid;
+    grid-template-columns: 0.9fr 1.4fr 0.9fr 0.6fr;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .weather-row > :nth-child(3),
+  .weather-row > :nth-child(4) {
+    text-align: right;
+  }
+</style>

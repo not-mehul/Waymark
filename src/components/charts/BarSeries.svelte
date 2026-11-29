@@ -26,3 +26,20 @@
     </div>
   {/each}
 </div>
+
+<style>
+  .bar-series {
+    gap: var(--space-3);
+  }
+  .bar-measure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .bar-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

@@ -51,3 +51,46 @@
     <Icon name="copy" /> Copy
   </button>
 </div>
+
+<style>
+  .desk-code {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: var(--space-4) 0 var(--space-5);
+  }
+  .desk-char {
+    font-family: var(--font-mono);
+    font-size: clamp(2rem, 11vw, 3.25rem);
+    line-height: 1.1;
+    min-width: 1.1ch;
+    text-align: center;
+    color: var(--text-heading);
+    border-bottom: 2px solid rgba(var(--accent-amber-rgb), 0.45);
+  }
+  .desk-char.digit {
+    color: var(--accent-amber);
+  }
+  .desk-spelling {
+    list-style: none;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: 1px;
+    background: var(--border-faint);
+    border: 1px solid var(--border-faint);
+  }
+  .desk-spelling li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--modal-bg);
+  }
+  .desk-spelling .t-data {
+    color: var(--text-heading);
+    min-width: 1.5ch;
+  }
+</style>

@@ -184,3 +184,47 @@
     {/if}
   {/if}
 </div>
+
+<style>
+  .bars {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .bar-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--panel-bg-faint);
+    overflow: hidden;
+  }
+  .bar {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--text-faint);
+  }
+  .bar.lead {
+    background: var(--accent-amber);
+  }
+  .settle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .settle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+  .settle-who {
+    color: var(--text-heading);
+  }
+  .settle-balances {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+  }
+</style>

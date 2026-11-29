@@ -1,0 +1,9 @@
+/* Applied only while a screenshot is taken: what comes and goes on its own
+   (a toast, the idle toy, the text caret) is left out of the picture. */
+.toast,
+.idle-dock {
+  visibility: hidden !important;
+}
+* {
+  caret-color: transparent !important;
+}

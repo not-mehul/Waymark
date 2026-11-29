@@ -311,3 +311,351 @@
     </div>
   {/each}
 </div>
+
+<style>
+  /* Whose timeline: names while they fit, initials once the text is large. */
+  .whose .initials {
+    display: none;
+  }
+  @container timeline (max-width: 20em) {
+    .whose .name {
+      display: none;
+    }
+    .whose .initials {
+      display: inline;
+    }
+  }
+  .timeline {
+    /* In rem, so the time column grows with the phone's text size: at 200% a
+     56px column held "16:2" and the plane icon sat on the 0. */
+    --gutter: 3.5rem;
+    --mark: 2.125rem;
+    container: timeline / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .tl-entry {
+    animation: settle-in var(--dur-settle) var(--ease-settle) both;
+    animation-delay: calc(var(--order) * 30ms);
+  }
+  .filter-hint {
+    align-self: flex-end;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius);
+  }
+  .filter-hint:hover {
+    background: var(--hover-bg);
+  }
+  .tl-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border-faint);
+  }
+  .tl-day {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) 0 var(--space-1);
+  }
+  .tl-day .t-section-heading {
+    /* "Wednesday 18 November" on one line at phone width. */
+    font-size: clamp(1.5rem, 6.4vw, 1.875rem);
+  }
+  .tl-day .t-field-label {
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .tl-day-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .tl-day-meta .t-field-label {
+    white-space: nowrap;
+  }
+  .tl-day .tl-day-number {
+    color: var(--text-dim);
+  }
+  .tl-clock {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-1);
+  }
+  .tl-clock :global(svg) {
+    color: var(--accent-amber);
+    width: 14px;
+    height: 14px;
+  }
+  .tl-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .tl-tools .filter-hint {
+    align-self: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .tl-tools .filter-hint:only-child {
+    margin-right: auto;
+  }
+  .tl-now {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    /* Bright amber is a fill: as text it fails on Dawn's paper (1.8:1). */
+    color: var(--accent-amber);
+  }
+  .tl-now .tl-gutter {
+    margin: 0;
+    color: var(--accent-amber);
+  }
+  .tl-now .tl-rule {
+    background: rgba(var(--accent-amber-rgb), 0.55);
+  }
+  .tl-now .t-data-small {
+    color: var(--accent-amber);
+  }
+  .tl-gutter {
+    width: var(--gutter);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .tl-gutter .t-data {
+    color: var(--text-muted);
+  }
+  .tl-gutter .t-field-label {
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .tl-link {
+    display: flex;
+    color: var(--text-dim);
+  }
+  .tl-thread {
+    margin-left: 6px;
+    width: 1px;
+    min-height: 44px;
+    height: 100%;
+    background: var(--border-faint);
+  }
+  .tl-link-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-1) 0;
+  }
+  .tl-link-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+  .tl-link-head :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+  .tl-link-head .t-data-small,
+  .tl-link-head .t-field-label {
+    margin: 0;
+    color: inherit;
+  }
+  .tl-link.tight {
+    color: var(--accent-amber);
+  }
+  .tl-link.danger {
+    color: var(--danger);
+  }
+  .tl-fits {
+    color: var(--accent-sage);
+  }
+  .tl-event {
+    display: flex;
+    align-items: flex-start;
+  }
+  .tl-event .tl-gutter {
+    padding-top: 2px;
+  }
+  .tl-mark {
+    width: var(--mark);
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    padding-top: 2px;
+  }
+  .tl-mark :global(svg) {
+    box-sizing: content-box;
+    width: 14px;
+    height: 14px;
+    padding: 6px;
+    border-radius: var(--radius);
+    background: var(--chip-bg);
+    color: var(--text-muted);
+  }
+  .tl-event.active .tl-mark :global(svg) {
+    background: rgba(var(--accent-amber-rgb), 0.22);
+    color: var(--accent-amber);
+  }
+  /* The booking under way: its card carries the amber the marker already wears. */
+  .tl-event.active .tl-card {
+    border-color: rgba(var(--accent-amber-rgb), 0.45);
+    box-shadow: inset 2px 0 0 var(--accent-amber);
+  }
+  .tl-event.past .tl-mark :global(svg) {
+    background: var(--panel-bg-faint);
+    color: var(--text-faint);
+  }
+  .tl-event.past .tl-gutter .t-data,
+  .tl-event.past .t-card-title {
+    color: var(--text-dim);
+  }
+  .tl-event.past .t-card-title {
+    color: var(--text-muted);
+  }
+  .tl-card {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+  }
+  .tl-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .tl-card-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* A flight or a train: the two ends large, the route between them. */
+  .journey-kind {
+    margin: 0;
+    color: var(--text-dim);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tl-card {
+    container: card / inline-size;
+  }
+  .journey {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(2.5rem, 1fr) minmax(0, auto);
+    grid-template-areas: 'from route to';
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .journey > .journey-end {
+    grid-area: from;
+  }
+  .journey > .journey-end.to {
+    grid-area: to;
+  }
+  .journey > .journey-route {
+    grid-area: route;
+  }
+  /* A narrow card (large text): the two ends side by side, the route under them. */
+  @container card (max-width: 15em) {
+    .journey {
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+      grid-template-areas:
+        'from to'
+        'route route';
+    }
+  }
+  .journey-end {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .journey-end.to {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .journey-code {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    line-height: 1.05;
+    color: var(--text-heading);
+    font-variation-settings: 'opsz' 72;
+  }
+  .journey-route {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text-dim);
+  }
+  .journey-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    color: var(--accent-amber);
+  }
+  .journey-line::before,
+  .journey-line::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--border-soft);
+  }
+  .journey-line :global(svg) {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+  }
+  .tl-details {
+    margin-top: var(--space-2);
+    color: var(--text-dim);
+    /* Two lines before anything is cut: the gate and the room are why the card is opened. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  /* Large text (the column is under 20em of its own type, about 115% text on a
+   phone): the booking's icon goes under its time, and the card keeps the
+   width the icon took. */
+  @container timeline (max-width: 20em) {
+    .tl-event {
+      display: grid;
+      grid-template-columns: var(--gutter) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .tl-event .tl-gutter {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .tl-event .tl-mark {
+      grid-column: 1;
+      grid-row: 2;
+      width: auto;
+      justify-content: flex-start;
+      padding-top: var(--space-2);
+    }
+    .tl-event .tl-card {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+  /* The open booking: an amber rule and a ring, no tint (amber under dim text
+   costs Dawn its 4.5:1). */
+  .tl-card[aria-current='true'] {
+    border-color: var(--accent-amber);
+    box-shadow: 0 0 0 1px var(--accent-amber);
+  }
+</style>

@@ -130,3 +130,31 @@
     {/each}
   {/if}
 </div>
+
+<style>
+  .traveler-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .traveler-filter {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: left;
+    border-radius: var(--radius);
+  }
+  .traveler-filter:focus-visible {
+    outline: 2px solid var(--focus-ring);
+  }
+  .split-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .split-head .t-data {
+    color: var(--text-heading);
+  }
+</style>

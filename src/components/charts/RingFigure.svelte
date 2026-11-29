@@ -32,3 +32,42 @@
   </div>
   <span class="t-field-label">{caption}</span>
 </div>
+
+<style>
+  .ring-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .ring-track {
+    stroke: var(--border-faint);
+  }
+  .ring-fill {
+    stroke: var(--accent-amber);
+    animation: ring-draw var(--dur-enter) var(--ease-settle) both;
+  }
+  .ring-text {
+    position: relative;
+    max-width: 64px;
+    text-align: center;
+    color: var(--text-heading);
+    font-family: var(--font-mono);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .ring-text.big {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+  }
+  .ring-text.mid {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+  }
+  .ring-text.small {
+    font-size: 0.95rem;
+  }
+  .ring-text.tiny {
+    font-size: 0.8rem;
+  }
+</style>

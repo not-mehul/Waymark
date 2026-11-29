@@ -442,3 +442,16 @@
     {onwheel}
   ></canvas>
 </div>
+
+<style>
+  .world-map {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .world-map canvas {
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+</style>

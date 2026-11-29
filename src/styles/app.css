@@ -134,30 +134,12 @@ html[data-nav='back']::view-transition-new(screen) {
   }
 }
 /* ─── Wide screens (840px and up) ─────────────────────────────
-   A trip is two panes, each scrolling on its own: the timeline at about
-   420px and the open booking beside it. The list pane is the FAB's
-   containing block (contain: layout), so the add button sits at the foot of
-   the timeline, not over the booking. Opening, changing or closing a
-   booking moves only the right pane (data-nav="pane"). */
-.two-pane {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr);
-}
+   The two panes' own rules are in TripRoute.svelte. */
+
 .pane {
   position: relative;
   min-height: 0;
   contain: layout;
-}
-.pane-scroll {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: calc(var(--inset-top) + var(--space-6)) var(--space-5) calc(var(--inset-bottom) + var(--space-6));
-}
-.pane-list .pane-scroll {
-  padding-left: calc(var(--inset-left) + var(--space-5));
 }
 .pane-detail {
   border-left: 1px solid var(--border-faint);
@@ -169,25 +151,6 @@ html[data-nav='back']::view-transition-new(screen) {
 .pane-detail .screen {
   max-width: 44rem;
   view-transition-name: detail;
-}
-.pane-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  height: 100%;
-  text-align: center;
-  color: var(--text-dim);
-}
-.pane-empty svg {
-  width: 32px;
-  height: 32px;
-  color: var(--text-faint);
-}
-.tl-card[aria-current='true'] {
-  border-color: var(--accent-amber);
-  background: rgba(var(--accent-amber-rgb), 0.06);
 }
 html[data-nav='pane']::view-transition-group(screen) {
   animation: none;
@@ -208,11 +171,6 @@ html[data-nav='pane']::view-transition-new(detail) {
     vt-from-right var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
     vt-fade-in var(--spring-effects-default-dur) var(--spring-effects-default) both;
 }
-/* The shelf: trips in a grid, Up next across the top. */
-.trip-grid {
-  display: grid;
-  gap: var(--space-4);
-}
 @media (min-width: 840px) {
   .screen.shelf {
     max-width: 75rem;
@@ -224,7 +182,6 @@ html[data-nav='pane']::view-transition-new(detail) {
     height: 100%;
   }
 }
-
 /* A screen with a FAB keeps its last row clear of it: the button's height,
    the gap it floats in, and the gesture bar. */
 .screen:has(> .fab) {
@@ -235,10 +192,6 @@ html[data-nav='pane']::view-transition-new(detail) {
   from {
     transform: scaleX(0);
   }
-}
-/* The shelf is returned to often; its meter is just there. */
-.trip-card-meter .chart-fill {
-  animation: none;
 }
 @keyframes settle-in {
   from {
@@ -260,7 +213,6 @@ html[data-nav='pane']::view-transition-new(detail) {
   padding: var(--space-5) var(--space-5) calc(var(--inset-bottom) + var(--space-3));
   background: linear-gradient(to bottom, transparent, var(--bg-grad-bot) var(--space-5));
 }
-
 .screen-head {
   display: flex;
   align-items: center;
@@ -273,31 +225,9 @@ html[data-nav='pane']::view-transition-new(detail) {
   flex: 1;
   min-width: 0;
 }
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding-bottom: var(--space-3);
-}
-.masthead-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
 .empty-line {
   padding: var(--space-3) 0;
 }
-.version-line {
-  align-self: center;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-}
-.version-line:hover {
-  background: var(--hover-bg);
-}
-
 /* ─── Section header: label and hairline as one gesture ──────── */
 
 .section-header {
@@ -353,90 +283,6 @@ button.panel:hover {
 button.panel:active {
   background-image: linear-gradient(var(--hover-bg), var(--hover-bg));
 }
-.trip-card-top svg {
-  transition: color var(--dur-hover) var(--ease-standard);
-}
-.trip-card:hover .trip-card-top svg {
-  color: var(--text-dim);
-}
-.trip-card-top,
-.trip-card-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.trip-card-top > div {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.trip-card-top svg {
-  color: var(--text-faint);
-  flex-shrink: 0;
-}
-.trip-card-foot {
-  margin-top: var(--space-3);
-  align-items: flex-end;
-}
-.numbers-perspective {
-  text-align: center;
-  margin: 0;
-}
-.numbers-perspective em {
-  color: var(--accent-amber);
-}
-.trip-card-meter {
-  margin-top: var(--space-3);
-  height: 3px;
-}
-.shelf-eyebrow {
-  display: block;
-  margin-bottom: var(--space-2);
-}
-.up-next {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  text-align: left;
-  padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px);
-  border-radius: var(--radius);
-  background: rgba(var(--accent-amber-rgb), 0.06);
-  transition: background var(--dur-hover) var(--ease-standard);
-}
-/* The accent as an inset bar, so it follows the card's rounded corner
-   instead of squaring off one side of it. */
-.up-next::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: var(--space-3);
-  bottom: var(--space-3);
-  width: 3px;
-  border-radius: var(--corner-full);
-  background: var(--accent-amber);
-}
-.up-next:hover,
-.up-next:active {
-  background: var(--hover-bg);
-}
-.up-next .t-field-label {
-  margin: 0;
-}
-.up-next-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  color: var(--text-heading);
-}
-.up-next-when {
-  flex-shrink: 0;
-}
-.trip-card.dimmed .t-card-title {
-  color: var(--text-muted);
-}
 .status-active {
   color: var(--accent-amber);
 }
@@ -466,15 +312,15 @@ button.panel:active {
   border: 1px solid rgba(var(--accent-amber-rgb), 0.45);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--accent-amber);
+  /* Amber letters on an amber tint fall short of 4.5:1 in Dawn; the tint
+     and the rule carry the colour, the letters are read. */
+  color: var(--text-heading);
 }
-
 .notice .btn-icon {
   width: 28px;
   height: 28px;
   margin: -4px -4px 0 0;
 }
-
 /* ─── Inputs ──────────────────────────────────────────────── */
 
 .field-row {
@@ -485,52 +331,13 @@ button.panel:active {
   flex: 1;
   min-width: 0;
 }
-.input-mono {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-}
-/* Waymark's pickers carry an icon and a trailing year. */
-.picker-field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.picker-placeholder {
-  flex: 1;
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--text-faint);
-}
-.picker-field > svg {
-  color: var(--text-dim);
-  flex-shrink: 0;
-}
-.picker-field .t-data {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.picker-field .t-data-small {
-  color: var(--text-dim);
-}
-/* Two date fields side by side on a phone leave no room for the year: drop
-   it rather than wrap the day onto two lines (the calendar still shows it). */
-.picker-field {
-  container-type: inline-size;
-}
 @container (max-width: 190px) {
   .picker-field .t-data-small {
     display: none;
   }
 }
-
 /* ─── Pickers: calendar and clock (§8.6) ─────────────────── */
 
-.picker-card {
-  max-width: 420px;
-}
 .modal-head.picker-head,
 .modal-head.dd-picker-head {
   flex-direction: row;
@@ -546,53 +353,6 @@ button.panel:active {
   border-radius: var(--radius);
   background: var(--panel-bg-faint);
 }
-.calendar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.calendar-head .t-data {
-  color: var(--accent-amber);
-}
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-}
-.calendar-grid .t-field-label {
-  text-align: center;
-  margin: 0;
-}
-/* An optional date can be emptied again from its picker. */
-.picker-clear {
-  align-self: flex-start;
-  min-height: 44px;
-}
-.day-cell {
-  aspect-ratio: 1;
-  border-radius: var(--radius);
-  background: var(--panel-bg-faint);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-body);
-}
-.day-cell:hover:not(:disabled) {
-  background: var(--hover-bg);
-}
-.day-cell.today {
-  border: 1px solid rgba(var(--accent-amber-rgb), 0.55);
-}
-.day-cell[aria-pressed='true'],
-.day-cell[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--accent-bright);
-  color: var(--on-accent);
-  border: 0;
-}
-.day-cell:disabled {
-  color: var(--text-faint);
-  cursor: default;
-}
-
 /* ─── Menu list ───────────────────────────────────────────── */
 
 .menu-list {
@@ -622,14 +382,8 @@ button.panel:active {
 .menu-item svg {
   color: var(--text-dim);
 }
-
 /* ─── Modal ───────────────────────────────────────────────── */
 
-.modal-close {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-}
 /* The close button sits in the corner, outside the head's flow. */
 .modal-head {
   flex-direction: column;
@@ -641,16 +395,16 @@ button.panel:active {
   flex-direction: column;
   gap: var(--space-1);
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    /* A stagger left in place would hide each row for its delay. */
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
-
 /* A dialog's form: its fields stacked, never wider than the card. */
 .modal-form {
   display: flex;
@@ -662,10 +416,6 @@ button.panel:active {
 .modal-head {
   min-width: 0;
 }
-.version-line {
-  color: var(--text-dim);
-}
-
 /* ─── Menus with a detail line ─────────────────────────────── */
 
 .menu-text {
@@ -683,14 +433,6 @@ button.panel:active {
 .menu-item.static {
   cursor: default;
 }
-.theme-setting {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-}
-.theme-setting .segmented {
-  align-self: flex-start;
-}
 .menu-item.static:hover {
   background: transparent;
 }
@@ -707,501 +449,13 @@ button.panel:active {
 .menu-item .lead {
   color: var(--accent-amber);
 }
-.reminder-row {
-  padding-bottom: var(--space-2);
-}
-.bullet-list {
-  padding-left: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+/* ─── Notices you can tap ─────────────────────────────────── */
 
-/* ─── Trip screen ─────────────────────────────────────────── */
-
-.trip-head {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.trip-head .t-data-small {
-  color: var(--text-dim);
-}
 .notice.clickable {
   cursor: pointer;
 }
+/* ─── Party marks on a card ───────────────────────────────── */
 
-.t-data-large {
-  font-family: var(--font-mono);
-  font-size: 1.125rem;
-  color: var(--text-strong);
-}
-
-/* ─── References ─────────────────────────────────────────── */
-
-.facts > .ref-row {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
-.ref-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  padding: var(--space-1) var(--space-2);
-  margin: 0 calc(-1 * var(--space-2));
-  border-radius: var(--radius);
-  transition: background var(--dur-hover) var(--ease-standard);
-}
-.ref-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  transition: color var(--dur-hover) var(--ease-standard);
-}
-.ref-label.copied {
-  color: var(--accent-sage);
-}
-.ref-label svg {
-  width: 12px;
-  height: 12px;
-}
-.ref-copy:hover,
-.ref-copy:active {
-  background: var(--hover-bg);
-}
-.desk-code {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1);
-  margin: var(--space-4) 0 var(--space-5);
-}
-.desk-char {
-  font-family: var(--font-mono);
-  font-size: clamp(2rem, 11vw, 3.25rem);
-  line-height: 1.1;
-  min-width: 1.1ch;
-  text-align: center;
-  color: var(--text-heading);
-  border-bottom: 2px solid rgba(var(--accent-amber-rgb), 0.45);
-}
-.desk-char.digit {
-  color: var(--accent-amber);
-}
-.desk-spelling {
-  list-style: none;
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 1px;
-  background: var(--border-faint);
-  border: 1px solid var(--border-faint);
-}
-.desk-spelling li {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--modal-bg);
-}
-.desk-spelling .t-data {
-  color: var(--text-heading);
-  min-width: 1.5ch;
-}
-
-/* ─── Timeline ────────────────────────────────────────────── */
-
-/* The trip menu's ways out: five tiles in a row, each a full touch target. */
-.share-tiles {
-  display: grid;
-  /* Five across on a phone; fewer, and wrapping, as the text grows. */
-  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.share-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 72px;
-  padding: var(--space-3) 2px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--corner-md);
-  background: var(--chip-bg);
-  color: var(--text-body);
-  transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
-}
-.share-tile:hover {
-  background: var(--chip-bg-hover);
-}
-.share-tile:active {
-  transform: scale(var(--press-scale));
-}
-.share-tile span {
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  line-height: 1.2;
-  text-align: center;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-.share-tile svg {
-  width: 20px;
-  height: 20px;
-  color: var(--accent-amber);
-}
-
-/* Whose timeline: names while they fit, initials once the text is large. */
-.whose .initials {
-  display: none;
-}
-@container timeline (max-width: 20em) {
-  .whose .name {
-    display: none;
-  }
-  .whose .initials {
-    display: inline;
-  }
-}
-
-/* The top of a trip's timeline: where it stands, and its other screens. */
-.trip-overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.overview-top {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.overview-next {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--border-faint);
-  text-align: left;
-  color: var(--text-body);
-}
-.overview-links {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  /* Runs to the panel's edges, so a chip half out of view says there is more. */
-  margin: 0 calc(-1 * var(--space-5));
-  padding: 0 var(--space-5);
-  scrollbar-width: none;
-}
-.overview-links .chip {
-  flex-shrink: 0;
-}
-.overview-links .chip svg {
-  width: 16px;
-  height: 16px;
-}
-
-.timeline {
-  /* In rem, so the time column grows with the phone's text size: at 200% a
-     56px column held "16:2" and the plane icon sat on the 0. */
-  --gutter: 3.5rem;
-  --mark: 2.125rem;
-  container: timeline / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.tl-entry {
-  animation: settle-in var(--dur-settle) var(--ease-settle) both;
-  animation-delay: calc(var(--order) * 30ms);
-}
-.filter-hint {
-  align-self: flex-end;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius);
-}
-.filter-hint:hover {
-  background: var(--hover-bg);
-}
-.tl-rule {
-  flex: 1;
-  height: 1px;
-  background: var(--border-faint);
-}
-.tl-day {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) 0 var(--space-1);
-}
-.tl-day .t-section-heading {
-  /* "Wednesday 18 November" on one line at phone width. */
-  font-size: clamp(1.5rem, 6.4vw, 1.875rem);
-}
-.tl-day .t-field-label {
-  margin: 0;
-  color: var(--text-dim);
-}
-.tl-day-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-.tl-day-meta .t-field-label {
-  white-space: nowrap;
-}
-.tl-day .tl-day-number {
-  color: var(--text-dim);
-}
-.tl-clock {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-1);
-}
-.tl-clock svg {
-  color: var(--accent-amber);
-  width: 14px;
-  height: 14px;
-}
-.tl-tools {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.tl-tools .filter-hint {
-  align-self: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.tl-tools .filter-hint:only-child {
-  margin-right: auto;
-}
-.tl-now {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  /* Bright amber is a fill: as text it fails on Dawn's paper (1.8:1). */
-  color: var(--accent-amber);
-}
-.tl-now .tl-gutter {
-  margin: 0;
-  color: var(--accent-amber);
-}
-.tl-now .tl-rule {
-  background: rgba(var(--accent-amber-rgb), 0.55);
-}
-.tl-now .t-data-small {
-  color: var(--accent-amber);
-}
-.tl-gutter {
-  width: var(--gutter);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-}
-.tl-gutter .t-data {
-  color: var(--text-muted);
-}
-.tl-gutter .t-field-label {
-  margin: 0;
-  color: var(--text-dim);
-}
-.tl-link {
-  display: flex;
-  color: var(--text-dim);
-}
-.tl-thread {
-  margin-left: 6px;
-  width: 1px;
-  min-height: 44px;
-  height: 100%;
-  background: var(--border-faint);
-}
-.tl-link-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-1) 0;
-}
-.tl-link-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.tl-link-head svg {
-  width: 14px;
-  height: 14px;
-}
-.tl-link-head .t-data-small,
-.tl-link-head .t-field-label {
-  margin: 0;
-  color: inherit;
-}
-.tl-link.tight {
-  color: var(--accent-amber);
-}
-.tl-link.danger {
-  color: var(--danger);
-}
-.tl-fits {
-  color: var(--accent-sage);
-}
-.tl-event {
-  display: flex;
-  align-items: flex-start;
-}
-.tl-event .tl-gutter {
-  padding-top: 2px;
-}
-.tl-mark {
-  width: var(--mark);
-  flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-  padding-top: 2px;
-}
-.tl-mark svg {
-  box-sizing: content-box;
-  width: 14px;
-  height: 14px;
-  padding: 6px;
-  border-radius: var(--radius);
-  background: var(--chip-bg);
-  color: var(--text-muted);
-}
-.tl-event.active .tl-mark svg {
-  background: rgba(var(--accent-amber-rgb), 0.22);
-  color: var(--accent-amber);
-}
-/* The booking under way: its card carries the amber the marker already wears. */
-.tl-event.active .tl-card {
-  border-color: rgba(var(--accent-amber-rgb), 0.45);
-  box-shadow: inset 2px 0 0 var(--accent-amber);
-}
-.tl-event.past .tl-mark svg {
-  background: var(--panel-bg-faint);
-  color: var(--text-faint);
-}
-.tl-event.past .tl-gutter .t-data,
-.tl-event.past .t-card-title {
-  color: var(--text-dim);
-}
-.tl-event.past .t-card-title {
-  color: var(--text-muted);
-}
-.tl-card {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-}
-.tl-card-top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.tl-card-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* A flight or a train: the two ends large, the route between them. */
-.journey-kind {
-  margin: 0;
-  color: var(--text-dim);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tl-card {
-  container: card / inline-size;
-}
-.journey {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(2.5rem, 1fr) minmax(0, auto);
-  grid-template-areas: 'from route to';
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-.journey > .journey-end {
-  grid-area: from;
-}
-.journey > .journey-end.to {
-  grid-area: to;
-}
-.journey > .journey-route {
-  grid-area: route;
-}
-/* A narrow card (large text): the two ends side by side, the route under them. */
-@container card (max-width: 15em) {
-  .journey {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-    grid-template-areas:
-      'from to'
-      'route route';
-  }
-}
-.journey-end {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.journey-end.to {
-  align-items: flex-end;
-  text-align: right;
-}
-.journey-code {
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-  line-height: 1.05;
-  color: var(--text-heading);
-  font-variation-settings: 'opsz' 72;
-}
-.journey-route {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  color: var(--text-dim);
-}
-.journey-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  color: var(--accent-amber);
-}
-.journey-line::before,
-.journey-line::after {
-  content: '';
-  flex: 1;
-  border-top: 1px dashed var(--border-soft);
-}
-.journey-line svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-}
 .tl-marks {
   display: flex;
   gap: 2px;
@@ -1211,45 +465,7 @@ button.panel:active {
   height: 22px;
   font-size: 0.625rem;
 }
-.tl-details {
-  margin-top: var(--space-2);
-  color: var(--text-dim);
-  /* Two lines before anything is cut: the gate and the room are why the card is opened. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-/* Large text (the column is under 20em of its own type, about 115% text on a
-   phone): the booking's icon goes under its time, and the card keeps the
-   width the icon took. */
-@container timeline (max-width: 20em) {
-  .tl-event {
-    display: grid;
-    grid-template-columns: var(--gutter) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-  .tl-event .tl-gutter {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .tl-event .tl-mark {
-    grid-column: 1;
-    grid-row: 2;
-    width: auto;
-    justify-content: flex-start;
-    padding-top: var(--space-2);
-  }
-  .tl-event .tl-card {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-}
-
-/* ─── Booking ─────────────────────────────────────────────── */
+/* ─── Facts and figures: label over value, in panels ──────── */
 
 .ends {
   display: flex;
@@ -1263,16 +479,6 @@ button.panel:active {
   flex-direction: column;
   min-width: 0;
 }
-/* A booking's facts two to a row; a wide one (an address, the seats, a
-   note) takes the whole row. One column once the text is large. */
-.facts.fact-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-3) var(--space-4);
-}
-.facts.fact-grid > .wide {
-  grid-column: 1 / -1;
-}
 .ends .t-field-label,
 .stats .t-field-label,
 .facts .t-field-label {
@@ -1284,10 +490,6 @@ button.panel:active {
 }
 .ends > div {
   flex: 1 1 0;
-}
-.end-right {
-  align-items: flex-end;
-  text-align: right;
 }
 .muted {
   color: var(--text-muted);
@@ -1318,7 +520,6 @@ button.panel:active {
   justify-content: space-between;
   gap: var(--space-2);
 }
-
 /* ─── Forms in full screens ───────────────────────────────── */
 
 .chip-row.wrap {
@@ -1349,29 +550,8 @@ button.panel:active {
   border-color: currentColor;
   color: inherit;
 }
-
 /* ─── Step flows ──────────────────────────────────────────── */
 
-.step-rail {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-}
-.step-rail button {
-  height: 20px;
-  border-radius: var(--radius);
-  background: linear-gradient(var(--border-faint), var(--border-faint)) center / 100% 2px no-repeat;
-}
-.step-rail button.done {
-  background-image: linear-gradient(rgba(var(--accent-amber-rgb), 0.55), rgba(var(--accent-amber-rgb), 0.55));
-}
-.step-rail button.current {
-  background-image: linear-gradient(var(--accent-amber), var(--accent-amber));
-}
-.step-rail button:disabled {
-  cursor: default;
-}
 .step-body {
   min-height: 148px;
   display: flex;
@@ -1383,42 +563,6 @@ button.panel:active {
   font-family: var(--font-serif);
   font-size: 1.25rem;
   color: var(--text-heading);
-}
-.step-footer {
-  padding-top: var(--space-2);
-}
-.choice-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3);
-  text-align: left;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
-  background: var(--panel-bg);
-  transition: border-color var(--dur-hover);
-}
-.choice-card:hover {
-  border-color: var(--border);
-}
-.choice-card[aria-pressed='true'] {
-  border-color: rgba(var(--accent-amber-rgb), 0.6);
-}
-.choice-card > svg:first-child {
-  color: var(--accent-amber);
-}
-.choice-card > svg:last-child {
-  color: var(--text-faint);
-}
-.place-reading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-top: calc(-1 * var(--space-2));
-}
-.place-reading .link-button {
-  margin-left: calc(-1 * var(--space-3));
 }
 /* Hover belongs to fine pointers (style.md §13). On a phone the last tap
    leaves :hover stuck, which filled a secondary button solid after a tap
@@ -1433,45 +577,12 @@ button.panel:active {
     color: var(--text-dim);
   }
 }
-.block-time {
-  color: var(--accent-amber);
-}
-.section-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.section-toggle .section-header {
-  flex: 1;
-  margin: 0;
-}
-.section-toggle .link-button {
-  margin: 0;
-}
-
-/* ─── Tabs of a trip ──────────────────────────────────────── */
+/* ─── Tab bodies and party marks ──────────────────────────── */
 
 .tab-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-.traveler-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.traveler-filter {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: left;
-  border-radius: var(--radius);
-}
-.traveler-filter:focus-visible {
-  outline: 2px solid var(--focus-ring);
 }
 .party-mark.large {
   width: 34px;
@@ -1492,139 +603,24 @@ button.panel:active {
   flex-direction: column;
   gap: var(--space-2);
 }
-.split-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.split-head .t-data {
-  color: var(--text-heading);
-}
+/* ─── Small shared modifiers ──────────────────────────────── */
 
-/* ─── Ideas ───────────────────────────────────────────────── */
-
-.section-header.with-trailing h2 {
-  margin: 0;
-}
-.section-header.with-trailing::after {
-  order: 1;
-}
-.section-header.with-trailing > span {
-  order: 2;
-  color: var(--text-dim);
-}
-.section-header.with-trailing > span.critical {
-  color: var(--danger);
-}
 .segmented.full {
   display: flex;
 }
 .segmented.full button {
   flex: 1;
 }
-.idea-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-.idea-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  text-align: left;
-  width: 100%;
-  border-radius: var(--radius);
-}
-.idea-head:focus-visible {
-  outline: 2px solid var(--focus-ring);
-}
-.idea-icon {
-  color: var(--accent-amber);
-  padding-top: 2px;
-}
-.idea-icon.sage,
 .sage {
   color: var(--accent-sage);
-}
-.idea-icon/* Decoration only (style.md §3.2): anything a traveler needs to read is .dim at the faintest. */
-.faint {
-  color: var(--text-faint);
-}
-.idea-card {
-  transition:
-    border-color var(--dur-settle) var(--ease-settle),
-    background var(--dur-settle) var(--ease-settle);
-}
-.idea-card.picked {
-  border-color: var(--accent-amber);
-  background: rgba(var(--accent-amber-rgb), 0.08);
-}
-.idea-card.done .idea-title {
-  text-decoration: line-through;
-}
-.idea-card.done .idea-title,
-.idea-card.set-aside .idea-title {
-  color: var(--text-faint);
-}
-.idea-note {
-  color: var(--text-muted);
-}
-.idea-card.done .idea-note {
-  color: var(--text-faint);
 }
 .with-icon {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
-.idea-actions {
-  align-items: center;
-}
+/* ─── Rows that open something ────────────────────────────── */
 
-/* ─── Costs ───────────────────────────────────────────────── */
-
-.bars {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.bar-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--panel-bg-faint);
-  overflow: hidden;
-}
-.bar {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--text-faint);
-}
-.bar.lead {
-  background: var(--accent-amber);
-}
-.settle {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.settle-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-.settle-who {
-  color: var(--text-heading);
-}
-.settle-balances {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-}
 .expense-row {
   display: flex;
   align-items: center;
@@ -1649,108 +645,12 @@ button.panel:active {
 .row-opens:hover > svg:last-child {
   color: var(--text-dim);
 }
-.waiting {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 6rem;
-  padding: var(--space-5) 0;
-}
-.switch-group {
-  margin: var(--space-3) 0;
-  border-top: 1px solid var(--border-faint);
-  border-bottom: 1px solid var(--border-faint);
-}
-/* From and To side by side, with the swap between them. */
-.station-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-2);
-}
-.station-swap {
-  margin-top: 1.5rem;
-}
 .heading {
   color: var(--text-heading);
 }
 .t-hint.critical {
   color: var(--danger);
 }
-
-/* ─── Map ─────────────────────────────────────────────────── */
-
-.map-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  background: var(--map-water);
-}
-.world-map {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.world-map canvas {
-  display: block;
-  touch-action: none;
-  cursor: grab;
-}
-.map-top {
-  position: absolute;
-  top: calc(var(--space-2) + env(safe-area-inset-top));
-  left: var(--space-2);
-  right: var(--space-2);
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-.map-button {
-  pointer-events: auto;
-  background: var(--modal-bg);
-  border: 1px solid var(--border-faint);
-}
-.map-projection {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: 180px;
-  display: flex;
-  background: var(--modal-bg);
-}
-.map-projection button {
-  flex: 1;
-}
-/* Wide: the list stays beside the chart instead of being a screen of its own. */
-.map-screen.with-panel {
-  --map-panel: 24rem;
-}
-.map-screen.with-panel .world-map,
-.map-screen.with-panel .map-top {
-  right: var(--map-panel);
-}
-.map-screen.with-panel .map-projection {
-  left: calc((100% - var(--map-panel)) / 2);
-}
-.map-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--map-panel);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: calc(var(--inset-top) + var(--space-6)) calc(var(--inset-right) + var(--space-5))
-    calc(var(--inset-bottom) + var(--space-6)) var(--space-5);
-  background: var(--sheet-bg);
-  border-left: 1px solid var(--border-soft);
-}
-
 /* ─── Charts ──────────────────────────────────────────────── */
 
 .bar-series,
@@ -1761,25 +661,11 @@ button.panel:active {
   flex-direction: column;
   gap: var(--space-2);
 }
-.bar-series {
-  gap: var(--space-3);
-}
-.bar-measure {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .bar-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-3);
-}
-.bar-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .dim {
   color: var(--text-dim);
@@ -1821,15 +707,6 @@ button.panel:active {
 .swatch.faint {
   background: rgba(var(--accent-amber-rgb), 0.2);
 }
-.split-track {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-}
-.split-track .chart-part {
-  flex-basis: 0;
-  border-radius: var(--corner-xs);
-}
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -1850,41 +727,6 @@ button.panel:active {
   height: 8px;
   border-radius: 1px;
 }
-.day-columns {
-  display: flex;
-  align-items: stretch;
-  gap: 3px;
-  height: 128px;
-  border-bottom: 1px solid var(--border-soft);
-  background: linear-gradient(var(--border-faint), var(--border-faint)) 0 50% / 100% 1px no-repeat;
-}
-.day-column {
-  flex: 1;
-  min-width: 2px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0;
-  position: relative;
-}
-.day-column .chart-part {
-  border-radius: var(--corner-xs);
-}
-.day-column.today::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--accent-bright);
-}
-.ring-figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-}
 .ring {
   position: relative;
   width: 92px;
@@ -1896,103 +738,11 @@ button.panel:active {
   position: absolute;
   inset: 0;
 }
-.ring-track {
-  stroke: var(--border-faint);
-}
-.ring-fill {
-  stroke: var(--accent-amber);
-  animation: ring-draw var(--dur-enter) var(--ease-settle) both;
-}
 @keyframes ring-draw {
   from {
     stroke-dasharray: 0 var(--circumference);
   }
 }
-.ring-text {
-  position: relative;
-  max-width: 64px;
-  text-align: center;
-  color: var(--text-heading);
-  font-family: var(--font-mono);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.ring-text.big {
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-}
-.ring-text.mid {
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-}
-.ring-text.small {
-  font-size: 0.95rem;
-}
-.ring-text.tiny {
-  font-size: 0.8rem;
-}
-
-/* ─── The numbers ─────────────────────────────────────────── */
-
-.numbers-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-5);
-}
-.numbers-stats {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.numbers-stats > div {
-  display: flex;
-  flex-direction: column;
-}
-.stats.spread {
-  justify-content: space-between;
-}
-.leg-list {
-  display: flex;
-  flex-direction: column;
-}
-.leg-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) 0;
-}
-.leg-row + .leg-row {
-  border-top: 1px solid var(--border-faint);
-}
-.panel.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.section-header.with-trailing > span.emphasis {
-  color: var(--accent-amber);
-}
-
-/* ─── On arrival ──────────────────────────────────────────── */
-
-.panel.weather {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.weather-row {
-  display: grid;
-  grid-template-columns: 0.9fr 1.4fr 0.9fr 0.6fr;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-.weather-row > :nth-child(3),
-.weather-row > :nth-child(4) {
-  text-align: right;
-}
-
 /* ─── Sharing and print ───────────────────────────────────── */
 
 /* A QR code is black on white in both themes, like the camera view (§3.7). */
@@ -2122,10 +872,6 @@ button.panel:active {
 
 /* ─── Delight (style.md §11.3) ─────────────────────────────────── */
 
-/* The title that spins when you find where you are (an easter egg). */
-.title-word {
-  width: fit-content;
-}
 /* The paper plane of the Konami code. */
 .fly-by {
   position: fixed;
@@ -2139,184 +885,16 @@ button.panel:active {
   width: 40px;
   height: 40px;
 }
-
 /* — Tickets and documents ————————————————————————————————————————— */
 
 .docs {
   display: grid;
   gap: var(--space-2);
 }
-
-.doc-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.doc-open {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.doc-open:hover {
-  background: var(--hover-bg);
-}
-
-.doc-thumb {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: var(--corner-sm);
-  object-fit: cover;
-  border: 1px solid var(--border);
-}
-
-.doc-file {
-  display: grid;
-  place-items: center;
-  color: var(--accent-amber);
-}
-
-.doc-text {
-  display: grid;
-  min-width: 0;
-}
-
-/* A pass shown to a scanner: dark ink on white whatever the theme. */
-.pass-sheet {
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  border-radius: var(--corner-md);
-  background: var(--scanner-fg);
-}
-
-.pass-image {
-  max-width: 100%;
-  max-height: 70vh;
-  object-fit: contain;
-}
-
-/* — Before you go ———————————————————————————————————————————————— */
-
-.check-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.check-row {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 12px;
-}
-
-.check-row.done .check-text {
-  color: var(--text-dim);
-  text-decoration: line-through;
-}
-
-.check-text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.check-box {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--accent-amber);
-  cursor: pointer;
-}
-
-.check-box::before {
-  content: '';
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--text-muted);
-  border-radius: 6px;
-}
-
-.check-box {
-  position: relative;
-}
-
-.check-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.check-add .input {
-  flex: 1 1 12rem;
-}
-
-.id-docs {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.id-doc-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.id-doc-row .field {
-  flex: 1 1 9rem;
-}
-
-/* — After the trip ———————————————————————————————————————————————— */
-
-.after-list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.after-row {
-  display: grid;
-  gap: 8px;
-}
-
-.after-place {
-  display: grid;
-}
-
 /* — Large text (style.md §15: layouts hold at 200% text) ————————————— */
 
 /* A label wraps rather than pushing the page sideways at the largest text sizes. */
 .btn {
   max-width: 100%;
   white-space: normal;
-}
-
-.masthead > :first-child {
-  flex: 1 1 12rem;
-  min-width: 0;
 }

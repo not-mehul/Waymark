@@ -167,3 +167,41 @@
     {/key}
   </Modal>
 {/if}
+
+<style>
+  /* A trip is two panes, each scrolling on its own: the timeline at about
+   420px and the open booking beside it. The list pane is the FAB's
+   containing block (contain: layout), so the add button sits at the foot of
+   the timeline, not over the booking. Opening, changing or closing a
+   booking moves only the right pane (data-nav="pane"). */
+  .two-pane {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr);
+  }
+  .pane-scroll {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--inset-top) + var(--space-6)) var(--space-5) calc(var(--inset-bottom) + var(--space-6));
+  }
+  .pane-list .pane-scroll {
+    padding-left: calc(var(--inset-left) + var(--space-5));
+  }
+  .pane-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 100%;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .pane-empty :global(svg) {
+    width: 32px;
+    height: 32px;
+    color: var(--text-faint);
+  }
+</style>

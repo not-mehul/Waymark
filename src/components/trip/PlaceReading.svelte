@@ -91,3 +91,15 @@
     {/if}
   </div>
 {/if}
+
+<style>
+  .place-reading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: calc(-1 * var(--space-2));
+  }
+  .place-reading .link-button {
+    margin-left: calc(-1 * var(--space-3));
+  }
+</style>

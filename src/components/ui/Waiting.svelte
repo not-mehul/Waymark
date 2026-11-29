@@ -19,3 +19,14 @@
     <p class="t-hint">{label}…</p>
   {/if}
 </div>
+
+<style>
+  .waiting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 6rem;
+    padding: var(--space-5) 0;
+  }
+</style>

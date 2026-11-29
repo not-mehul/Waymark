@@ -47,3 +47,19 @@
   <ModalHead title="Removed" />
   <p class="t-hint">This document is no longer kept.</p>
 {/if}
+
+<style>
+  /* A pass shown to a scanner: dark ink on white whatever the theme. */
+  .pass-sheet {
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    border-radius: var(--corner-md);
+    background: var(--scanner-fg);
+  }
+  .pass-image {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+  }
+</style>

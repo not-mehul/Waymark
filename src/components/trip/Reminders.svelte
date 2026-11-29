@@ -54,3 +54,9 @@
     </li>
   {/each}
 </ul>
+
+<style>
+  .reminder-row {
+    padding-bottom: var(--space-2);
+  }
+</style>

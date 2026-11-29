@@ -89,3 +89,15 @@
 
   {#if add}<Fab label={add.label} onclick={add.run} />{/if}
 </section>
+
+<style>
+  .trip-head {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .trip-head .t-data-small {
+    color: var(--text-dim);
+  }
+</style>

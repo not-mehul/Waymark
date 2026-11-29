@@ -134,3 +134,49 @@
 {@render rows(settingsRows)}
 <SectionHeader label="Off the shelf" />
 {@render rows(tripRows)}
+
+<style>
+  /* The trip menu's ways out: five tiles in a row, each a full touch target. */
+  .share-tiles {
+    display: grid;
+    /* Five across on a phone; fewer, and wrapping, as the text grows. */
+    grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .share-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: 72px;
+    padding: var(--space-3) 2px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--corner-md);
+    background: var(--chip-bg);
+    color: var(--text-body);
+    transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
+  }
+  .share-tile:hover {
+    background: var(--chip-bg-hover);
+  }
+  .share-tile:active {
+    transform: scale(var(--press-scale));
+  }
+  .share-tile span {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .share-tile :global(svg) {
+    width: 20px;
+    height: 20px;
+    color: var(--accent-amber);
+  }
+</style>

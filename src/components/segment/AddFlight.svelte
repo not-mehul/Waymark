@@ -400,3 +400,31 @@
     </div>
   </form>
 </section>
+
+<style>
+  /* From and To side by side, with the swap between them. */
+  .station-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .station-swap {
+    margin-top: 1.5rem;
+  }
+  .block-time {
+    color: var(--accent-amber);
+  }
+  .section-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .section-toggle :global(.section-header) {
+    flex: 1;
+    margin: 0;
+  }
+  .section-toggle .link-button {
+    margin: 0;
+  }
+</style>

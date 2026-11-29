@@ -199,3 +199,49 @@
     {/if}
   </div>
 </section>
+
+<style>
+  .numbers-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+  .numbers-stats {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .numbers-stats > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .stats.spread {
+    justify-content: space-between;
+  }
+  .leg-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .leg-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) 0;
+  }
+  .leg-row + .leg-row {
+    border-top: 1px solid var(--border-faint);
+  }
+  .panel.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .numbers-perspective {
+    text-align: center;
+    margin: 0;
+  }
+  .numbers-perspective em {
+    color: var(--accent-amber);
+  }
+</style>
