@@ -133,6 +133,98 @@ html[data-nav='back']::view-transition-new(screen) {
     opacity: 0;
   }
 }
+/* ─── Wide screens (840px and up) ─────────────────────────────
+   A trip is two panes, each scrolling on its own: the timeline at about
+   420px and the open booking beside it. The list pane is the FAB's
+   containing block (contain: layout), so the add button sits at the foot of
+   the timeline, not over the booking. Opening, changing or closing a
+   booking moves only the right pane (data-nav="pane"). */
+.two-pane {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr);
+}
+.pane {
+  position: relative;
+  min-height: 0;
+  contain: layout;
+}
+.pane-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--inset-top) + var(--space-6)) var(--space-5) calc(var(--inset-bottom) + var(--space-6));
+}
+.pane-list .pane-scroll {
+  padding-left: calc(var(--inset-left) + var(--space-5));
+}
+.pane-detail {
+  border-left: 1px solid var(--border-faint);
+}
+.pane-detail .pane-scroll {
+  padding-right: calc(var(--inset-right) + var(--space-6));
+  padding-left: var(--space-6);
+}
+.pane-detail .screen {
+  max-width: 44rem;
+  view-transition-name: detail;
+}
+.pane-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  text-align: center;
+  color: var(--text-dim);
+}
+.pane-empty svg {
+  width: 32px;
+  height: 32px;
+  color: var(--text-faint);
+}
+.tl-card[aria-current='true'] {
+  border-color: var(--accent-amber);
+  background: rgba(var(--accent-amber-rgb), 0.06);
+}
+html[data-nav='pane']::view-transition-group(screen) {
+  animation: none;
+}
+html[data-nav='pane']::view-transition-old(screen),
+html[data-nav='pane']::view-transition-new(screen) {
+  animation: none;
+}
+::view-transition-group(detail) {
+  animation-duration: var(--spring-spatial-default-dur);
+  animation-timing-function: var(--spring-spatial-default);
+}
+html[data-nav='pane']::view-transition-old(detail) {
+  animation: vt-fade-out var(--spring-effects-fast-dur) var(--spring-effects-fast) both;
+}
+html[data-nav='pane']::view-transition-new(detail) {
+  animation:
+    vt-from-right var(--spring-spatial-default-dur) var(--spring-spatial-default) both,
+    vt-fade-in var(--spring-effects-default-dur) var(--spring-effects-default) both;
+}
+/* The shelf: trips in a grid, Up next across the top. */
+.trip-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 840px) {
+  .screen.shelf {
+    max-width: 75rem;
+  }
+  .trip-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+  .trip-grid > .trip-card {
+    height: 100%;
+  }
+}
+
 /* A screen with a FAB keeps its last row clear of it: the button's height,
    the gap it floats in, and the gesture bar. */
 .screen:has(> .fab) {
@@ -1630,6 +1722,33 @@ button.panel:active {
 }
 .map-projection button {
   flex: 1;
+}
+/* Wide: the list stays beside the chart instead of being a screen of its own. */
+.map-screen.with-panel {
+  --map-panel: 24rem;
+}
+.map-screen.with-panel .world-map,
+.map-screen.with-panel .map-top {
+  right: var(--map-panel);
+}
+.map-screen.with-panel .map-projection {
+  left: calc((100% - var(--map-panel)) / 2);
+}
+.map-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--map-panel);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: calc(var(--inset-top) + var(--space-6)) calc(var(--inset-right) + var(--space-5))
+    calc(var(--inset-bottom) + var(--space-6)) var(--space-5);
+  background: var(--sheet-bg);
+  border-left: 1px solid var(--border-soft);
 }
 
 /* ─── Charts ──────────────────────────────────────────────── */

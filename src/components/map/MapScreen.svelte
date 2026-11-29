@@ -8,6 +8,7 @@
   import { formatDistance } from '../../domain/geo';
   import { dayCompact } from '../../domain/time-text';
   import { chartPlaces, chartRoutes, legDistance, mapLegs, mapStays } from '../../state/map';
+  import { layout } from '../../state/layout.svelte';
   import { ui } from '../../state/ui.svelte';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
@@ -29,7 +30,46 @@
   const openSegment = (segmentId: string) => ui.go({ name: 'trip', tripId: model.tripId, segmentId });
 </script>
 
-{#if asList}
+{#snippet list()}
+  <div class="tab-body">
+    {#if legs.length === 0 && stays.length === 0}
+      <p class="t-hint">Nothing on the map yet.</p>
+    {/if}
+    {#if legs.length > 0}<SectionHeader label="Legs" />{/if}
+    {#each legs as segment (segment.id)}
+      {@const km = legDistance(segment)}
+      <button type="button" class="panel expense-row" onclick={() => openSegment(segment.id)}>
+        <span class="menu-text">
+          <span class="t-body-small">{segmentTitle(segment)}</span>
+          <span class="t-hint">
+            {[
+              dayCompact(segmentStart(segment).toPlainDate()),
+              `${segment.origin.name} to ${destinationOf(segment).name}`,
+              km ? formatDistance(km) : null
+            ]
+              .filter((part) => part !== null)
+              .join(' · ')}
+          </span>
+        </span>
+      </button>
+    {/each}
+    {#if stays.length > 0}<SectionHeader label="Stays" />{/if}
+    {#each stays as stay (stay.id)}
+      {@const n = nights(stay)}
+      <button type="button" class="panel expense-row" onclick={() => openSegment(stay.id)}>
+        <span class="menu-text">
+          <span class="t-body-small">{stay.propertyName}</span>
+          <span class="t-hint"
+            >{stay.origin.city.trim() || stay.origin.name} · {n === 1 ? '1 night' : `${n} nights`}</span
+          >
+        </span>
+      </button>
+    {/each}
+    {#if total > 0}<p class="t-hint">{formatDistance(total)} in all, as the crow flies.</p>{/if}
+  </div>
+{/snippet}
+
+{#if asList && !layout.wide}
   <section class="screen" aria-labelledby="map-list-title">
     <header class="screen-head">
       <button type="button" class="btn-icon" aria-label="Back to the map" onclick={() => (asList = false)}>
@@ -37,45 +77,10 @@
       </button>
       <h1 id="map-list-title" class="t-card-title">Where the trip goes</h1>
     </header>
-    <div class="tab-body">
-      {#if legs.length === 0 && stays.length === 0}
-        <p class="t-hint">Nothing on the map yet.</p>
-      {/if}
-      {#if legs.length > 0}<SectionHeader label="Legs" />{/if}
-      {#each legs as segment (segment.id)}
-        {@const km = legDistance(segment)}
-        <button type="button" class="panel expense-row" onclick={() => openSegment(segment.id)}>
-          <span class="menu-text">
-            <span class="t-body-small">{segmentTitle(segment)}</span>
-            <span class="t-hint">
-              {[
-                dayCompact(segmentStart(segment).toPlainDate()),
-                `${segment.origin.name} to ${destinationOf(segment).name}`,
-                km ? formatDistance(km) : null
-              ]
-                .filter((part) => part !== null)
-                .join(' · ')}
-            </span>
-          </span>
-        </button>
-      {/each}
-      {#if stays.length > 0}<SectionHeader label="Stays" />{/if}
-      {#each stays as stay (stay.id)}
-        {@const n = nights(stay)}
-        <button type="button" class="panel expense-row" onclick={() => openSegment(stay.id)}>
-          <span class="menu-text">
-            <span class="t-body-small">{stay.propertyName}</span>
-            <span class="t-hint"
-              >{stay.origin.city.trim() || stay.origin.name} · {n === 1 ? '1 night' : `${n} nights`}</span
-            >
-          </span>
-        </button>
-      {/each}
-      {#if total > 0}<p class="t-hint">{formatDistance(total)} in all, as the crow flies.</p>{/if}
-    </div>
+    {@render list()}
   </section>
 {:else}
-  <section class="map-screen" aria-label="Map of the trip">
+  <section class="map-screen" class:with-panel={layout.wide} aria-label="Map of the trip">
     <WorldMap
       {places}
       {routes}
@@ -87,14 +92,16 @@
       <button type="button" class="btn-icon map-button" aria-label="Back" onclick={back}>
         <Icon name="arrowLeft" />
       </button>
-      <button
-        type="button"
-        class="btn-icon map-button"
-        aria-label="Show as a list"
-        onclick={() => (asList = true)}
-      >
-        <Icon name="list" />
-      </button>
+      {#if !layout.wide}
+        <button
+          type="button"
+          class="btn-icon map-button"
+          aria-label="Show as a list"
+          onclick={() => (asList = true)}
+        >
+          <Icon name="list" />
+        </button>
+      {/if}
     </div>
     <div class="segmented map-projection" role="radiogroup" aria-label="Projection">
       <button
@@ -110,5 +117,11 @@
         onclick={() => (projection = 'GLOBE')}>Globe</button
       >
     </div>
+    {#if layout.wide}
+      <aside class="map-panel" aria-labelledby="map-panel-title">
+        <h2 id="map-panel-title" class="t-card-title">Where the trip goes</h2>
+        {@render list()}
+      </aside>
+    {/if}
   </section>
 {/if}

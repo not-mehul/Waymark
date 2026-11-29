@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directionOf, parentOf, type Screen } from '../../src/state/ui.svelte';
+import { directionOf, parentOf, withinPanes, type Screen } from '../../src/state/ui.svelte';
 
 // Which way a move between screens slides: deeper in from the right, back
 // out to the left, and across with a cross-fade.
@@ -31,5 +31,19 @@ describe('Moving between screens', () => {
 
   it('back from a booking is its trip', () => {
     expect(parentOf(booking)).toEqual(trip);
+  });
+
+  it('on a wide screen, a booking opens, changes and closes beside its own trip', () => {
+    const second: Screen = { name: 'trip', tripId: 't1', segmentId: 's2' };
+    expect(withinPanes(trip, booking, true)).toBe(true);
+    expect(withinPanes(booking, second, true)).toBe(true);
+    expect(withinPanes(booking, trip, true)).toBe(true);
+  });
+
+  it('anything else is a move of the whole screen, and a phone never has panes', () => {
+    expect(withinPanes(trip, booking, false)).toBe(false);
+    expect(withinPanes(trip, map, true)).toBe(false);
+    expect(withinPanes(booking, other, true)).toBe(false);
+    expect(withinPanes(shelf, trip, true)).toBe(false);
   });
 });

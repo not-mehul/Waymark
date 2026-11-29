@@ -7,6 +7,7 @@ import type { BookingReading } from '../share/booking-text';
 import type { TripBundle } from '../share/trip-archive';
 import type { Traveler } from '../domain/model';
 import { pushBackHandler } from '../platform/native';
+import { layout } from './layout.svelte';
 
 export type Screen =
   | { name: 'shelf' }
@@ -40,6 +41,22 @@ function depthOf(screen: Screen): number {
 export function directionOf(from: Screen, to: Screen): 'forward' | 'back' | 'across' {
   const [a, b] = [depthOf(from), depthOf(to)];
   return b > a ? 'forward' : b < a ? 'back' : 'across';
+}
+
+/**
+ * On a wide screen a trip's timeline and its open booking are two panes, so
+ * opening, changing or closing the booking moves only the right one.
+ */
+export function withinPanes(from: Screen, to: Screen, wide: boolean): boolean {
+  const plain = (s: Screen) => s.name === 'trip' && !s.adding && !s.view;
+  return (
+    wide &&
+    plain(from) &&
+    plain(to) &&
+    from.name === 'trip' &&
+    to.name === 'trip' &&
+    from.tripId === to.tripId
+  );
 }
 
 /** View Transitions, where the WebView has them and motion is wanted. */
@@ -113,18 +130,22 @@ class Ui {
       this.releaseBack?.();
       const parent = parentOf(screen);
       this.releaseBack = parent ? pushBackHandler(() => this.go(parent)) : null;
-      window.scrollTo({ top: 0 });
+      if (!withinPanes(from, screen, layout.wide)) window.scrollTo({ top: 0 });
     };
     if (!transitions()) {
       apply();
       return;
     }
     const root = document.documentElement;
+    const panes = withinPanes(from, screen, layout.wide);
+    // Beside the timeline the card stays where it is, so nothing grows out of it.
     const booking =
-      screen.name === 'trip' && from.name === 'trip' && !from.segmentId ? screen.segmentId : undefined;
+      !panes && screen.name === 'trip' && from.name === 'trip' && !from.segmentId
+        ? screen.segmentId
+        : undefined;
     // The card is named before the old page is captured; the booking's screen always carries the name.
     flushSync(() => (this.opening = booking ?? null));
-    root.dataset.nav = directionOf(from, screen);
+    root.dataset.nav = panes ? 'pane' : directionOf(from, screen);
     const moving = document.startViewTransition(() => flushSync(apply));
     // A transition cut short (the window resized, another move began) still
     // leaves the new screen in place; only its animation is dropped.

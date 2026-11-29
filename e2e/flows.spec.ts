@@ -153,3 +153,24 @@ test('an expense split between two, and the payment that squares it', async ({ p
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(costs).toContainText('Asha Rao pays Mehul Sen $84.50');
 });
+
+test('on a wide screen a booking opens beside the timeline, and Back closes only it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  await expect(page.locator('#trip-title')).toBeVisible();
+  await expect(page.getByText('Nothing open')).toBeVisible();
+
+  const card = page.locator('.tl-card').first();
+  await card.click();
+  const detail = page.locator('.pane-detail');
+  await expect(detail.locator('#segment-title')).toBeVisible();
+  // The timeline is still there, with the open booking's card marked.
+  await expect(page.locator('#trip-title')).toBeVisible();
+  await expect(card).toHaveAttribute('aria-current', 'true');
+  await noViolations(page);
+
+  await detail.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByText('Nothing open')).toBeVisible();
+  await expect(page.locator('#trip-title')).toBeVisible();
+  await expect(card).not.toHaveAttribute('aria-current', 'true');
+});
