@@ -77,6 +77,7 @@
       segmentId={ui.screen.segmentId}
       adding={ui.screen.adding}
       draft={ui.screen.draft}
+      tab={ui.screen.tab}
       view={ui.screen.view}
     />
   {/key}

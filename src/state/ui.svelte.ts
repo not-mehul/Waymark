@@ -5,6 +5,7 @@
 import { flushSync } from 'svelte';
 import type { BookingReading } from '../share/booking-text';
 import type { FlightDraft } from './add-flight';
+import type { TripTab } from './trip.svelte';
 import type { TripBundle } from '../share/trip-archive';
 import type { Traveler } from '../domain/model';
 import { pushBackHandler } from '../platform/native';
@@ -22,6 +23,8 @@ export type Screen =
       /** What is already known of the flight being added: read from an email or a pass. */
       draft?: FlightDraft;
       view?: TripView;
+      /** The tab to show: Ideas or Costs, for something found there. */
+      tab?: TripTab;
     };
 
 /** The trip's own screens beyond its tabs, reached from its menu. */

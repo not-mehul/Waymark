@@ -24,7 +24,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 ### Plan the trip
 
 - **Enter a flight in seconds.** A designator, a date, two airport codes and two times. A bundled directory of 8,831 IATA stations supplies coordinates and time zones, so Waymark knows a 16:20 out of San Francisco lands the next morning and shows the block time back to catch a time entered against the wrong airport.
-- **Or don't type it.** Share or paste a confirmation email and Waymark reads the flight numbers, airports, dates and times on the phone. Pick a photo or screenshot of a boarding pass and the barcode fills in the flight, airports, date, cabin and seat. Everything it reads is shown to be checked before it is saved.
+- **Or don't type it.** Share or paste a confirmation email and Waymark reads the flights (with cabin and seat), hotel stays and train legs in it, on the phone. An email, a calendar file (.ics) or a wallet pass (.pkpass) with more than one booking opens as one list: tick what to add, and it goes into the trip it falls in. A flight with something missing opens in Add flight with what was found. Pick a photo or screenshot of a boarding pass and the barcode fills in the flight, airports, date, cabin and seat. Everything it reads is shown to be checked before it is saved, and the same file twice adds nothing the second time.
 - **One question at a time.** Plans and ideas are added through a short flow (what kind, what, when, the reference numbers), and any earlier step can be tapped to correct it. Closing the sheet saves nothing.
 - **Places mean what you meant.** Typed places are read against a bundled gazetteer of about 320,000 places: every town of 1,000 people or more, every region, and landmarks, neighbourhoods, islands, mountains, parks and stations. "Eiffel Tower" is pinned on the tower and filed under Paris, "Bloomsbury, London" lands in Bloomsbury, and "Bombay" finds Mumbai. Each place carries its own time zone, so a 15:00 check-in in Paris is 15:00 in Paris. Anything it can't place stays as typed, without a wrong pin.
 - **An ideas board.** See, Eat, Do and Shop, saved without a date and read by kind, by place or by day. Each traveler can mark what they want, a day says when it is overfull, and one tap promotes an idea onto the timeline.
@@ -34,7 +34,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **One timeline.** A single column of days with the time in the gutter, and between the bookings the parts that go wrong: the connection with a minimum-connection-time verdict, the transfer with a duration estimate, the hours that belong to nobody. Days are numbered, the day an overnight flight lands has its own heading, and clock changes are called out there. Nights with nowhere booked to sleep are named, with the city and dates, and one tap starts a stay for exactly those nights; two stays booked for the same night are flagged. A trip under way has a shortcut to now.
 - **Bookings open read only.** Edit turns the screen into a form with Save and Cancel, and nothing is written until Save.
 - **Tickets on the booking.** Add a boarding pass picture, a PDF e-ticket or a voucher to any booking, and documents for the whole trip (insurance, a visa). A boarding pass read to fill in a flight is kept with it. At the gate it opens on white at full brightness, with the screen kept on.
-- **Find anything.** Search every trip at once by place, hotel, airline, flight or confirmation code.
+- **Find anything.** Search every trip at once by place, hotel, airline, flight or confirmation code, and the ideas, costs and travelers on them (a loyalty number finds its person).
 - **Get there, call ahead.** A booking's place opens in the phone's maps app (an offline one such as Organic Maps works with no signal), its number in the dialer and its site in the browser. Waymark hands over the link and fetches nothing; with no app for it, the address or number is copied instead.
 - **What it cost, and until when it can be cancelled.** A booking keeps its price, and one tap adds it to the trip's costs. A free-cancellation deadline gets a reminder before it passes, a day ahead by default.
 - **Codes you can read at a desk.** Confirmation codes, record locators and ticket numbers sit on the booking. Tap to copy, or open one large with every character spelt out (Kilo, Seven, Papa), the screen kept on.
@@ -58,6 +58,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 
 - **Take it with you.** Send a trip as Markdown, a calendar file, a trip file another Waymark opens whole, or a QR code for the phone across the table.
 - **Print it.** An A4 PDF itinerary with every booking under its day, references, weather and who owes whom.
+- **Open a trip that is already here** and it merges: what the file adds is added, its copy of anything both have is taken, and what only this phone has is kept. The preview counts each before anything changes, and Replace is one tap away.
 - **Back up every trip** to one file, and archive trips that are over: no reminders, off the widget, back with one tap. On the phone, a dated backup is also written each week to `Documents/Waymark/Backups`, keeping the newest five.
 - **Sync through a folder** you pick, kept the same across phones by Syncthing, Drive or Nextcloud. Trips merge one by one, a trip deleted on one phone stays deleted, and a trip changed on both phones before they meet keeps both versions, side by side.
 - **After the trip.** Each city you stayed in can be rated in Ledger with one tap.
@@ -88,9 +89,13 @@ Nothing about a trip leaves the phone unless you share it, or turn on sync throu
   those is a lost trip. The About sheet says this too, rather than leaving it
   to be discovered after the fact.
 - **The email reader skims; it does not understand.** It finds a flight number
-  from an airline it knows with an airport code beside it, and the nearest
-  date and times. An unusual layout can defeat it, which is why what it finds
-  is shown to be checked rather than saved unseen.
+  from an airline it knows with an airport code beside it, a hotel's check-in
+  and check-out dates, or a train's service and number with two stations, and
+  the nearest date and times. An unusual layout can defeat it, which is why
+  what it finds is shown to be checked rather than saved unseen.
+- **A merge has no clock to go by.** Waymark keeps no edit times, so when a
+  file and this phone both have a booking, the file's copy wins. Replace is
+  there for when the file is the one to trust whole.
 - **English only, for now.** Clock times and distances follow the phone's
   settings, but the words are English and live in the code rather than in
   string resources; translating the app starts with moving them.

@@ -2,7 +2,7 @@
   // One trip, held open while its timeline and its bookings are read: they
   // share one model, as the Kotlin screens shared one view model.
   import { onDestroy } from 'svelte';
-  import { TripModel } from '../../state/trip.svelte';
+  import { TripModel, type TripTab } from '../../state/trip.svelte';
   import { ui, type TripView } from '../../state/ui.svelte';
   import type { FlightDraft } from '../../state/add-flight';
   import { layout } from '../../state/layout.svelte';
@@ -42,17 +42,23 @@
     segmentId,
     adding,
     view,
-    draft
+    draft,
+    tab
   }: {
     tripId: string;
     segmentId?: string;
     adding?: 'flight';
     draft?: FlightDraft;
     view?: TripView;
+    tab?: TripTab;
   } = $props();
 
   // svelte-ignore state_referenced_locally
   const model = new TripModel(tripId);
+  // Something found in the trip's Ideas or Costs opens on that tab.
+  $effect(() => {
+    if (tab) model.tab = tab;
+  });
   onDestroy(() => model.destroy());
 
   let sheet = $state.raw<TripSheet | null>(null);
