@@ -4,6 +4,7 @@
   import { onDestroy } from 'svelte';
   import { TripModel } from '../../state/trip.svelte';
   import { ui, type TripView } from '../../state/ui.svelte';
+  import type { FlightDraft } from '../../state/add-flight';
   import { layout } from '../../state/layout.svelte';
   import Icon from '../ui/Icon.svelte';
   import MapScreen from '../map/MapScreen.svelte';
@@ -40,8 +41,15 @@
     tripId,
     segmentId,
     adding,
-    view
-  }: { tripId: string; segmentId?: string; adding?: 'flight'; view?: TripView } = $props();
+    view,
+    draft
+  }: {
+    tripId: string;
+    segmentId?: string;
+    adding?: 'flight';
+    draft?: FlightDraft;
+    view?: TripView;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   const model = new TripModel(tripId);
@@ -74,7 +82,7 @@
 </script>
 
 {#if adding === 'flight'}
-  <AddFlight />
+  <AddFlight {draft} />
 {:else if view === 'map'}
   <MapScreen />
 {:else if view === 'numbers'}

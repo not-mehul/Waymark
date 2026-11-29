@@ -137,15 +137,19 @@ class WaymarkPlugin : Plugin() {
         }
     }
 
-    /** A trip file or a backup, read here because the page cannot open a content URI. */
+    /**
+     * A trip file, a backup, a calendar file or a wallet pass, read here
+     * because the page cannot open a content URI. A pass is a zip, so it goes
+     * over as base64; everything else as text.
+     */
     private fun openFile(uri: Uri) {
         scope.launch {
             val event = try {
-                val text = withContext(Dispatchers.IO) { readText(uri) }
-                if (text == null) {
-                    JSObject().put("problem", "It is too large to be a Waymark trip.")
-                } else {
-                    JSObject().put("text", text)
+                val bytes = withContext(Dispatchers.IO) { readBytes(uri) }
+                when {
+                    bytes == null -> JSObject().put("problem", "It is too large to be a Waymark trip.")
+                    bytes.isZip() -> JSObject().put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    else -> JSObject().put("text", bytes.toString(Charsets.UTF_8))
                 }
             } catch (e: IOException) {
                 JSObject().put("problem", "It may have moved, or no longer be there. (${e.message})")
@@ -156,14 +160,17 @@ class WaymarkPlugin : Plugin() {
         }
     }
 
-    /** The file's text, or null when it is larger than any trip could be. */
-    private fun readText(uri: Uri): String? {
+    /** The file's bytes, or null when it is larger than any trip could be. */
+    private fun readBytes(uri: Uri): ByteArray? {
         val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")
         return stream.use { input ->
             val bytes = input.readNBytesCompat(MAX_FILE_BYTES + 1)
-            if (bytes.size > MAX_FILE_BYTES) null else bytes.toString(Charsets.UTF_8)
+            if (bytes.size > MAX_FILE_BYTES) null else bytes
         }
     }
+
+    private fun ByteArray.isZip() =
+        size > 4 && this[0] == 0x50.toByte() && this[1] == 0x4b.toByte() && this[2] == 0x03.toByte() && this[3] == 0x04.toByte()
 
     private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()

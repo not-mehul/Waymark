@@ -4,6 +4,7 @@
 
 import { flushSync } from 'svelte';
 import type { BookingReading } from '../share/booking-text';
+import type { FlightDraft } from './add-flight';
 import type { TripBundle } from '../share/trip-archive';
 import type { Traveler } from '../domain/model';
 import { pushBackHandler } from '../platform/native';
@@ -13,7 +14,15 @@ export type Screen =
   | { name: 'shelf' }
   | { name: 'people' }
   /** A trip, and optionally one of its bookings open over it. */
-  | { name: 'trip'; tripId: string; segmentId?: string; adding?: 'flight'; view?: TripView };
+  | {
+      name: 'trip';
+      tripId: string;
+      segmentId?: string;
+      adding?: 'flight';
+      /** What is already known of the flight being added: read from an email or a pass. */
+      draft?: FlightDraft;
+      view?: TripView;
+    };
 
 /** The trip's own screens beyond its tabs, reached from its menu. */
 export type TripView = 'map' | 'numbers' | 'notes' | 'checklist';
@@ -99,7 +108,7 @@ export type Modal =
   | { name: 'import'; bundles: TripBundle[]; existing: Set<string>; backup: boolean; skipped: number }
   | { name: 'problem'; title: string; detail: string }
   | { name: 'traveler'; traveler: Traveler }
-  | { name: 'sharedFlights'; reading: BookingReading }
+  | { name: 'sharedBookings'; reading: BookingReading; tripId?: string }
   | { name: 'search' }
   | { name: 'sync' };
 

@@ -8,8 +8,11 @@ import { airlineName, knowsAirline } from '../catalog/airlines';
 import { airportPlace, findAirport } from '../catalog/airports';
 import { parseFlightDesignator } from '../domain/flight-designator';
 import { flightLeg } from '../domain/leg-times';
-import { flight, type Flight } from '../domain/model';
+import { flight, type Flight, type Segment } from '../domain/model';
 import { compareDates, localTime, Temporal, type LocalDate, type LocalTime } from '../domain/time';
+import { readStays, readTrains, type FoundStay, type FoundTrain } from './booking-more';
+
+export type { FoundStay, FoundTrain };
 
 export interface FoundFlight {
   designator: string;
@@ -18,6 +21,10 @@ export interface FoundFlight {
   destination: string | null;
   departs: LocalTime | null;
   arrives: LocalTime | null;
+  /** The cabin as the email names it: "Economy", "Club World". */
+  cabin: string | null;
+  /** A seat printed beside the flight: "21A". */
+  seat: string | null;
 }
 
 export function isComplete(f: FoundFlight): boolean {
@@ -28,7 +35,16 @@ export function isComplete(f: FoundFlight): boolean {
 
 export interface BookingReading {
   flights: FoundFlight[];
+  stays: FoundStay[];
+  trains: FoundTrain[];
+  /** Bookings already whole, from a calendar file or a wallet pass: only the trip is missing. */
+  ready?: Segment[];
   reference: string | null;
+}
+
+/** Everything a reading found, complete or not. */
+export function foundCount(r: BookingReading): number {
+  return r.flights.length + r.stays.length + r.trains.length + (r.ready?.length ?? 0);
 }
 
 /**
@@ -40,7 +56,9 @@ export function toSegment(
   found: FoundFlight,
   tripId: string,
   id: string,
-  reference: string | null
+  reference: string | null,
+  /** Who a seat goes to, when the trip has one traveler to give it to. */
+  seatFor: string | null = null
 ): Flight | null {
   const designator = parseFlightDesignator(found.designator);
   if (!designator) return null;
@@ -64,16 +82,18 @@ export function toSegment(
     startZoneId: origin.timeZoneId,
     endZoneId: destination.timeZoneId,
     confirmationCode: reference,
-    bookedWith: airlineName(designator.carrier)
+    bookedWith: airlineName(designator.carrier),
+    cabin: found.cabin,
+    seats: found.seat && seatFor ? { [seatFor]: found.seat } : {}
   });
 }
 
 const DESIGNATOR = /\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?0*(\d{1,4})([A-Z]?)\b/g;
 const CODE = /\b[A-Z]{3}\b/g;
 /** 16:20, 4.20 pm, 16h20 — and not the 14.05 of a date written 14.05.2026. */
-const TIME = /(?<![\d.:])([01]?\d|2[0-3])[:.h]([0-5]\d)(?![\d:]|\.\d)\s*([AaPp]\.?[Mm]\.?)?/g;
+export const TIME = /(?<![\d.:])([01]?\d|2[0-3])[:.h]([0-5]\d)(?![\d:]|\.\d)\s*([AaPp]\.?[Mm]\.?)?/g;
 const REFERENCE =
-  /\b(?:booking reference|booking ref|confirmation|record locator|reservation|pnr)(?:\s+(?:number|code|no\.?))?\s*(?:is\b|:|#|no\.?)?\s*([A-Za-z0-9]{5,8})\b/gi;
+  /\b(?:booking reference|booking ref|reference|confirmation|record locator|reservation|pnr)(?:\s+(?:number|code|no\.?))?\s*(?:is\b|:|#|no\.?)?\s*([A-Za-z0-9]{5,8})\b/gi;
 
 /** Words that follow "confirmation" or "reference" in capitals, and are not a code. */
 const NOT_REFERENCES = new Set([
@@ -92,7 +112,7 @@ const NOT_REFERENCES = new Set([
  * printed in capitals: "your confirmation email" and "reference number" name
  * the code rather than being it, so the reader keeps looking.
  */
-function referenceIn(text: string): string | null {
+export function referenceIn(text: string): string | null {
   for (const m of text.matchAll(REFERENCE)) {
     const code = m[1]!;
     const looksLikeOne = /\d/.test(code) || code === code.toUpperCase();
@@ -157,7 +177,12 @@ export function readBookingText(
   today: LocalDate = Temporal.Now.plainDateISO()
 ): BookingReading {
   const reference = referenceIn(text);
-  const hits = [...text.matchAll(DESIGNATOR)].filter((m) => knowsAirline(m[1]!));
+  const trains = readTrains(text, today);
+  // A train's number is not a flight's: "EC 123" is a EuroCity, whatever airline has EC.
+  const trainAt = new Set(trains.map((t) => t.at));
+  const hits = [...text.matchAll(DESIGNATOR)].filter(
+    (m) => knowsAirline(m[1]!) && ![...trainAt].some((at) => Math.abs(at - m.index!) < 12)
+  );
 
   const flights: FoundFlight[] = [];
   const seen = new Set<string>();
@@ -186,17 +211,35 @@ export function readBookingText(
       origin: stations[0] ?? null,
       destination: stations[1] ?? null,
       departs: times[0] ?? null,
-      arrives: times[1] ?? null
+      arrives: times[1] ?? null,
+      cabin: cabinIn(window),
+      seat: SEAT.exec(window)?.[1]?.toUpperCase() ?? null
     };
     const key = `${found.designator}|${found.date?.toString() ?? ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     flights.push(found);
   });
-  return { flights, reference };
+  return { flights, stays: readStays(text, today), trains, reference };
 }
 
-function timeOf(match: RegExpMatchArray): LocalTime | null {
+/**
+ * Cabins as airlines print them, longest first so "Premium Economy" is not
+ * read as "Economy". In capitals as printed: "first" in a sentence is not a
+ * cabin, so a bare First counts only after a "Cabin" label.
+ */
+const CABIN =
+  /\b(?:Premium Economy|Basic Economy|World Traveller Plus|World Traveller|Club World|Club Europe|Euro Traveller|Premium Select|Delta One|Main Cabin|Comfort Plus|Polaris|First Class|Business Class|Economy|Business)\b/;
+const CABIN_LABEL = /\bcabin(?:\s+class)?\s*:\s*([A-Za-z]+(?: [A-Z][a-z]+)?)/i;
+
+function cabinIn(window: string): string | null {
+  const labelled = CABIN_LABEL.exec(window)?.[1];
+  if (labelled) return labelled.charAt(0).toUpperCase() + labelled.slice(1);
+  return CABIN.exec(window)?.[0] ?? null;
+}
+const SEAT = /\bseats?\s*(?:no\.?|number)?\s*:?\s*(\d{1,2}[A-Ka-k])\b/i;
+
+export function timeOf(match: RegExpMatchArray): LocalTime | null {
   let hour = Number(match[1]);
   const minute = Number(match[2]);
   const meridiem = (match[3] ?? '').toLowerCase().replace(/[^a-z]/g, '');
@@ -244,6 +287,18 @@ function isoDate(year: number, month: number, day: number): LocalDate | null {
   }
 }
 
+/** Every date written in [text]: where it starts and ends, and the day it names. */
+export function datesIn(text: string, today: LocalDate): [number, number, LocalDate][] {
+  const candidates: [number, number, LocalDate][] = [];
+  const add = (m: RegExpMatchArray, date: LocalDate | null) => {
+    if (date) candidates.push([m.index!, m.index! + m[0].length - 1, date]);
+  };
+  for (const m of text.matchAll(ISO)) add(m, isoDate(Number(m[1]), Number(m[2]), Number(m[3])));
+  for (const m of text.matchAll(DAY_MONTH)) add(m, dateOf(m[1]!, m[2]!, m[3] ?? '', today));
+  for (const m of text.matchAll(MONTH_DAY)) add(m, dateOf(m[2]!, m[1]!, m[3] ?? '', today));
+  return candidates.sort((a, b) => a[0] - b[0]);
+}
+
 /**
  * The date written closest to the flight number — a heading just above it or
  * a phrase just after — looking no further ahead than [until]. A year left
@@ -256,14 +311,7 @@ function nearestDate(
   until: number,
   today: LocalDate
 ): LocalDate | null {
-  const scope = text.substring(0, until);
-  const candidates: [number, number, LocalDate][] = [];
-  const add = (m: RegExpMatchArray, date: LocalDate | null) => {
-    if (date) candidates.push([m.index!, m.index! + m[0].length - 1, date]);
-  };
-  for (const m of scope.matchAll(ISO)) add(m, isoDate(Number(m[1]), Number(m[2]), Number(m[3])));
-  for (const m of scope.matchAll(DAY_MONTH)) add(m, dateOf(m[1]!, m[2]!, m[3] ?? '', today));
-  for (const m of scope.matchAll(MONTH_DAY)) add(m, dateOf(m[2]!, m[1]!, m[3] ?? '', today));
+  const candidates = datesIn(text.substring(0, until), today);
   let best: [number, LocalDate] | null = null;
   for (const [first, last, date] of candidates) {
     const distance = first > hitLast ? first - hitLast : hitFirst - last;

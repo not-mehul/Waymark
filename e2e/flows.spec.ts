@@ -237,3 +237,54 @@ test('a booking’s price goes to costs, split by shares, and a payment back squ
   await expect(costs.getByText('Julian paid Mara back')).toBeVisible();
   await noViolations(page);
 });
+
+test('a calendar file’s bookings are ticked and added to the trip they fall in, once', async ({ page }) => {
+  await newTrip(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'SUMMARY:BA500 London Heathrow (LHR) to Lisbon (LIS)',
+    'DTSTART:20261211T081500Z',
+    'DTEND:20261211T110000Z',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Hotel Lisboa Plaza',
+    'DTSTART;VALUE=DATE:20261211',
+    'DTEND;VALUE=DATE:20261213',
+    'LOCATION:Lisbon\\, Portugal',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Feast day',
+    'DTSTART;VALUE=DATE:20261208',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  const openCalendar = () =>
+    page.locator('input[type=file][hidden]').setInputFiles({
+      name: 'booking.ics',
+      mimeType: 'text/calendar',
+      buffer: Buffer.from(ics)
+    });
+
+  await openCalendar();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: '2 bookings' })).toBeVisible();
+  await expect(page.getByText('One all-day event had nothing to book')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /Lisbon long weekend/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await noViolations(page);
+  await sheet.getByRole('button', { name: 'Add 2 bookings' }).click();
+
+  const timeline = page.getByRole('tabpanel', { name: 'Timeline' });
+  await expect(timeline.getByText('Hotel Lisboa Plaza').first()).toBeVisible();
+  await expect(timeline.getByText(/BA500/).first()).toBeVisible();
+
+  // The same file again adds nothing.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await openCalendar();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add 2 bookings' }).click();
+  await expect(page.getByText('0 bookings added. 2 were already on the trip.')).toBeVisible();
+});
