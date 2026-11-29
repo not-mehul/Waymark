@@ -29,7 +29,10 @@ async function start(page: Page, theme: Theme, { example = true } = {}) {
 /** Once the fonts are in and the page has stopped moving. */
 async function shot(page: Page, name: string, fullPage = false) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage });
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage,
+    ...(fullPage ? { stylePath: ['e2e/visual.css', 'e2e/visual-full.css'] } : {})
+  });
 }
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
