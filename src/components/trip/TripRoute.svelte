@@ -4,6 +4,8 @@
   import { onDestroy } from 'svelte';
   import { TripModel } from '../../state/trip.svelte';
   import { ui, type TripView } from '../../state/ui.svelte';
+  import { layout } from '../../state/layout.svelte';
+  import Icon from '../ui/Icon.svelte';
   import MapScreen from '../map/MapScreen.svelte';
   import TripCode from '../share/TripCode.svelte';
   import { shareTripFile } from '../../state/exports';
@@ -57,6 +59,13 @@
   };
   provideTrip({ model, open, close });
 
+  // A new booking beside the timeline starts at its top, whatever the last one scrolled to.
+  let detail = $state<HTMLDivElement | null>(null);
+  $effect(() => {
+    void segmentId;
+    detail?.scrollTo({ top: 0 });
+  });
+
   // A trip deleted elsewhere (or never there) has nothing to show.
   $effect(() => {
     if (model.dossier === null) ui.go({ name: 'shelf' });
@@ -73,6 +82,29 @@
   <NotesScreen />
 {:else if view === 'checklist'}
   <ChecklistScreen />
+{:else if layout.wide}
+  <!-- Two panes: the trip on the left, the open booking beside it. Each
+       scrolls on its own, and Back closes the booking, not the trip. -->
+  <div class="two-pane">
+    <div class="pane pane-list">
+      <div class="pane-scroll"><TripScreen /></div>
+    </div>
+    <div class="pane pane-detail">
+      <div class="pane-scroll" bind:this={detail}>
+        {#if segmentId}
+          {#key segmentId}
+            <SegmentScreen {segmentId} />
+          {/key}
+        {:else}
+          <div class="pane-empty">
+            <Icon name="ticket" />
+            <p class="empty-title">Nothing open</p>
+            <p class="empty-text">Choose a booking on the timeline and it opens here, beside it.</p>
+          </div>
+        {/if}
+      </div>
+    </div>
+  </div>
 {:else if segmentId}
   {#key segmentId}
     <SegmentScreen {segmentId} />

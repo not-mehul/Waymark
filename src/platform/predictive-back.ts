@@ -14,10 +14,17 @@ interface BackProgress {
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** What Back closes: the card of the last dialog open (a picker opens over a sheet), or the screen. */
+/**
+ * What Back closes: the card of the last dialog open (a picker opens over a
+ * sheet), the booking open beside the timeline, or the screen.
+ */
 function surface(): HTMLElement | null {
   const cards = document.querySelectorAll<HTMLElement>('dialog[open] .modal-card');
-  return cards.length > 0 ? cards[cards.length - 1]! : document.querySelector<HTMLElement>('.screen');
+  if (cards.length > 0) return cards[cards.length - 1]!;
+  return (
+    document.querySelector<HTMLElement>('.pane-detail .screen') ??
+    document.querySelector<HTMLElement>('.screen')
+  );
 }
 
 let moving: HTMLElement | null = null;

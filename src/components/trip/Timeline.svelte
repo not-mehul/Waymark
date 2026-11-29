@@ -255,6 +255,9 @@
             type="button"
             class="panel tl-card"
             style:view-transition-name={ui.opening === segment.id ? 'booking' : null}
+            aria-current={ui.screen.name === 'trip' && ui.screen.segmentId === segment.id
+              ? 'true'
+              : undefined}
             onclick={() => onopen(segment.id)}
           >
             {#if journey}

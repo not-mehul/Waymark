@@ -41,6 +41,7 @@ as a raw hex outside the token blocks would be.
 | Removing is the last thing on a screen | Remove booking and Remove from this trip are full-width `.btn-danger` buttons at the foot, never an icon in a header or a row |
 | A placeholder says what to type | Serif italic in `--text-faint`, phrased as “e.g. BA286” or a description, never a bare sample that reads as a value |
 | A row that opens something says so | `.row-opens`: a faint chevron at the row's end |
+| Wide screens get their own layout (840px and up, `state/layout.svelte.ts`) | A trip is two panes (`.two-pane` in `TripRoute`): the timeline at about 420px, the open booking beside it, each scrolling on its own; Back closes the booking, and the move animates only that pane (`data-nav="pane"`). The open booking's card is marked `aria-current`. The shelf's trips sit in a grid (`.trip-grid`) under a full-width Up next, and the map keeps its list in a side panel. Dialogs stay centred modals, as style.md §8.11 has it from 900px; ideas and expenses still open in them rather than in the right pane |
 | Bright amber is a fill, never text (style.md §3.3) | `test/styles/token-roles.test.ts` fails on `color: var(--accent-bright)`; anything a traveler reads is `--text-dim` at the faintest |
 
 ### The mark

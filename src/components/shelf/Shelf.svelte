@@ -47,7 +47,7 @@
   const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 </script>
 
-<section class="screen" aria-labelledby="shelf-title">
+<section class="screen shelf" aria-labelledby="shelf-title">
   <header class="masthead">
     <div>
       <span class="t-section-label shelf-eyebrow">{today}</span>
@@ -106,9 +106,11 @@
   {#if shelf}
     {#if shelf.active.length > 0}
       {#if grouped}<SectionHeader label="Under way" />{/if}
-      {#each shelf.active as trip (trip.id)}
-        <TripCard {trip} {now} onclick={() => open(trip.id)} />
-      {/each}
+      <div class="trip-grid">
+        {#each shelf.active as trip (trip.id)}
+          <TripCard {trip} {now} onclick={() => open(trip.id)} />
+        {/each}
+      </div>
     {/if}
 
     {#if shelf.upcoming.length === 0 && shelf.active.length === 0}
@@ -131,16 +133,20 @@
       {/if}
     {:else}
       {#if grouped && shelf.upcoming.length > 0}<SectionHeader label="Ahead" />{/if}
-      {#each shelf.upcoming as trip (trip.id)}
-        <TripCard {trip} {now} onclick={() => open(trip.id)} />
-      {/each}
+      <div class="trip-grid">
+        {#each shelf.upcoming as trip (trip.id)}
+          <TripCard {trip} {now} onclick={() => open(trip.id)} />
+        {/each}
+      </div>
     {/if}
 
     {#if shelf.past.length > 0}
       <SectionHeader label="Behind" />
-      {#each shelf.past as trip (trip.id)}
-        <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
-      {/each}
+      <div class="trip-grid">
+        {#each shelf.past as trip (trip.id)}
+          <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
+        {/each}
+      </div>
     {/if}
 
     <!-- Put-away trips stay out of sight until asked for: kept, not shelved. -->
@@ -149,9 +155,11 @@
         {showArchived ? 'Hide what is put away' : `Put away (${shelf.archived.length})`}
       </button>
       {#if showArchived}
-        {#each shelf.archived as trip (trip.id)}
-          <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
-        {/each}
+        <div class="trip-grid">
+          {#each shelf.archived as trip (trip.id)}
+            <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
+          {/each}
+        </div>
       {/if}
     {/if}
   {:else}
