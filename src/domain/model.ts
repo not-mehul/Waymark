@@ -368,6 +368,11 @@ export function designator(f: Flight): string {
 }
 
 /** One-line title used in the timeline rail. */
+/** "T5" for a numbered terminal, "Terminal I" for a lettered or named one. */
+export function terminalLabel(terminal: string): string {
+  return /^\d/.test(terminal) ? `T${terminal}` : `Terminal ${terminal}`;
+}
+
 export function segmentTitle(s: Segment): string {
   switch (s.kind) {
     case 'FLIGHT':

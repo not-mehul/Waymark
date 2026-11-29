@@ -1,15 +1,12 @@
 <script lang="ts">
   // The one place Waymark asks to go online, and says exactly what that means
   // before it does. The same switch serves the weather and the rates.
+  import { Switch } from 'dusk-dawn';
   import { settings } from '../../state/app';
   import ModalHead from '../ui/ModalHead.svelte';
   import { useTrip } from './context';
 
   const { close } = useTrip();
-  const set = (on: boolean) => {
-    settings.setOnlineExtras(on);
-    close();
-  };
 </script>
 
 <ModalHead eyebrow={settings.onlineExtras ? 'On' : 'Off'} title="Online extras" />
@@ -30,11 +27,14 @@
   Neither service needs an account. What is fetched is kept on the phone, so it is still there abroad without
   a signal. Turn this off and the app makes no network request at all.
 </p>
-<div class="btn-row">
-  {#if settings.onlineExtras}
-    <button type="button" class="btn btn-muted" onclick={() => set(false)}>Turn off</button>
-  {:else}
-    <button type="button" class="btn btn-muted" onclick={close}>Not now</button>
-    <button type="button" class="btn btn-primary" onclick={() => set(true)}>Turn on</button>
-  {/if}
+<div class="switch-group">
+  <Switch
+    checked={settings.onlineExtras}
+    label="Fetch the weather and rates"
+    hint={settings.onlineExtras
+      ? 'On: the two requests above, and nothing else.'
+      : 'Off: no network request at all.'}
+    onchange={(on) => settings.setOnlineExtras(on)}
+  />
 </div>
+<button type="button" class="btn btn-muted btn-block" onclick={close}>Done</button>

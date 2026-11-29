@@ -114,10 +114,10 @@
       id="plan-title"
       autofocus
       placeholder={draft.kind === 'LODGING'
-        ? 'The Bloomsbury Rooms'
+        ? 'e.g. The Bloomsbury Rooms'
         : draft.kind === 'GROUND'
-          ? 'Eurostar 9014'
-          : "Musée de l'Orangerie"}
+          ? 'e.g. Eurostar 9014'
+          : "e.g. Musée de l'Orangerie"}
       bind:value={() => draft.title, (v) => set({ title: v })}
     />
     {#if draft.kind === 'GROUND'}
@@ -137,7 +137,7 @@
       <Field
         label="From"
         id="plan-from"
-        placeholder="London, or LHR"
+        placeholder="e.g. London, or LHR"
         bind:value={() => draft.where, (v) => set({ where: v, wherePlace: null })}
       />
       <PlaceReading
@@ -149,7 +149,7 @@
       <Field
         label="To"
         id="plan-to"
-        placeholder="Paris"
+        placeholder="e.g. Paris"
         bind:value={() => draft.destination, (v) => set({ destination: v, destinationPlace: null })}
       />
       <PlaceReading
@@ -162,7 +162,7 @@
       <Field
         label="Where"
         id="plan-where"
-        placeholder="Bloomsbury, London"
+        placeholder="e.g. Bloomsbury, London"
         bind:value={() => draft.where, (v) => set({ where: v, wherePlace: null })}
       />
       <PlaceReading
@@ -228,13 +228,13 @@
     <Field
       label="Booked with"
       id="plan-vendor"
-      placeholder="Direct booking"
+      placeholder="e.g. Direct booking"
       bind:value={() => draft.vendor, (v) => set({ vendor: v })}
     />
     <Field
       label="Confirmation code"
       id="plan-code"
-      placeholder="BLM-4471-QE"
+      placeholder="e.g. BLM-4471-QE"
       mono
       bind:value={() => draft.confirmationCode, (v) => set({ confirmationCode: v })}
     />

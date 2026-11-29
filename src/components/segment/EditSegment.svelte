@@ -71,33 +71,33 @@
   >
     <SectionHeader label={KIND_HEADING[original.kind]} />
     {#if original.kind === 'FLIGHT'}
-      <Field label="Number" id="edit-name" placeholder="BA286" mono bind:value={form.name} />
+      <Field label="Number" id="edit-name" placeholder="e.g. BA286" mono bind:value={form.name} />
       <div class="field-row">
-        <Field label="From" id="edit-from" placeholder="SFO" mono bind:value={form.where} />
-        <Field label="To" id="edit-to" placeholder="LHR" mono bind:value={form.destination} />
+        <Field label="From" id="edit-from" placeholder="e.g. SFO" mono bind:value={form.where} />
+        <Field label="To" id="edit-to" placeholder="e.g. LHR" mono bind:value={form.destination} />
       </div>
     {:else if original.kind === 'GROUND'}
-      <Field label="Operator" id="edit-name" placeholder="Eurostar" bind:value={form.name} />
-      <Field label="From" id="edit-from" placeholder="St Pancras, London" bind:value={form.where} />
-      <Field label="To" id="edit-to" placeholder="Gare du Nord, Paris" bind:value={form.destination} />
+      <Field label="Operator" id="edit-name" placeholder="e.g. Eurostar" bind:value={form.name} />
+      <Field label="From" id="edit-from" placeholder="e.g. St Pancras, London" bind:value={form.where} />
+      <Field label="To" id="edit-to" placeholder="e.g. Gare du Nord, Paris" bind:value={form.destination} />
     {:else}
       <Field
         label="Name"
         id="edit-name"
-        placeholder={isStay ? 'The Hoxton' : 'Louvre, timed entry'}
+        placeholder={isStay ? 'e.g. The Hoxton' : 'e.g. Louvre, timed entry'}
         bind:value={form.name}
       />
       <Field
         label="Where"
         id="edit-where"
-        placeholder="Paris"
+        placeholder="e.g. Paris"
         hint="A city, or a place in one — “Holborn, London”"
         bind:value={form.where}
       />
       <Field
         label="Address"
         id="edit-address"
-        placeholder="199-206 High Holborn"
+        placeholder="e.g. 199-206 High Holborn"
         rows={2}
         bind:value={form.address}
       />
@@ -161,25 +161,25 @@
         <Field
           label="Terminal out"
           id="edit-dep-terminal"
-          placeholder="I"
+          placeholder="e.g. I"
           mono
           bind:value={form.departureTerminal}
         />
-        <Field label="Gate" id="edit-dep-gate" placeholder="A6" mono bind:value={form.departureGate} />
+        <Field label="Gate" id="edit-dep-gate" placeholder="e.g. A6" mono bind:value={form.departureGate} />
       </div>
       <div class="field-row">
         <Field
           label="Terminal in"
           id="edit-arr-terminal"
-          placeholder="5"
+          placeholder="e.g. 5"
           mono
           bind:value={form.arrivalTerminal}
         />
-        <Field label="Gate" id="edit-arr-gate" placeholder="B32" mono bind:value={form.arrivalGate} />
+        <Field label="Gate" id="edit-arr-gate" placeholder="e.g. B32" mono bind:value={form.arrivalGate} />
       </div>
       <div class="field-row">
-        <Field label="Aircraft" id="edit-aircraft" placeholder="Boeing 777" bind:value={form.aircraft} />
-        <Field label="Cabin" id="edit-cabin" placeholder="Economy" bind:value={form.cabin} />
+        <Field label="Aircraft" id="edit-aircraft" placeholder="e.g. Boeing 777" bind:value={form.aircraft} />
+        <Field label="Cabin" id="edit-cabin" placeholder="e.g. Economy" bind:value={form.cabin} />
       </div>
       <Field
         label="Operated by"
@@ -189,7 +189,7 @@
       />
     {:else if original.kind === 'LODGING'}
       <SectionHeader label="Detail" />
-      <Field label="Room" id="edit-room" placeholder="Double, courtyard side" bind:value={form.room} />
+      <Field label="Room" id="edit-room" placeholder="e.g. Double, courtyard side" bind:value={form.room} />
       <Field
         label="Check-in"
         id="edit-checkin"
@@ -220,7 +220,12 @@
       />
     {:else}
       <SectionHeader label="Detail" />
-      <Field label="Kind" id="edit-category" placeholder="Museum, dinner, tour" bind:value={form.category} />
+      <Field
+        label="Kind"
+        id="edit-category"
+        placeholder="e.g. Museum, dinner, tour"
+        bind:value={form.category}
+      />
       <Field
         label="Tips"
         id="edit-tips"
@@ -235,13 +240,13 @@
       <Field
         label="Booked with"
         id="edit-booked-with"
-        placeholder="Direct booking"
+        placeholder="e.g. Direct booking"
         bind:value={form.bookedWith}
       />
       <Field
         label={original.kind === 'FLIGHT' ? 'Record locator' : 'Confirmation'}
         id="edit-reference"
-        placeholder="K7QH2P"
+        placeholder="e.g. K7QH2P"
         mono
         bind:value={form.confirmationCode}
       />
@@ -254,14 +259,14 @@
           <Field
             label="{displayName(traveler)} · e-ticket"
             id="edit-ticket-{traveler.id}"
-            placeholder="E-ticket"
+            placeholder="13 digits"
             mono
             bind:value={() => form.tickets[traveler.id] ?? '', (v) => (form.tickets[traveler.id] = v)}
           />
           <Field
             label="Seat"
             id="edit-seat-{traveler.id}"
-            placeholder="21A"
+            placeholder="e.g. 21A"
             mono
             bind:value={
               () => form.seats[traveler.id] ?? '', (v) => (form.seats[traveler.id] = v.toUpperCase())

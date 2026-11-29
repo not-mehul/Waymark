@@ -97,7 +97,7 @@
       <input
         id="check-new"
         class="input"
-        placeholder="Sunglasses, house keys to a neighbour…"
+        placeholder="e.g. Sunglasses, keys to a neighbour"
         enterkeyhint="done"
         inputmode="text"
         bind:value={draft}
