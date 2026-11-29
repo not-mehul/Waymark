@@ -35,7 +35,8 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Bookings open read only.** Edit turns the screen into a form with Save and Cancel, and nothing is written until Save.
 - **Tickets on the booking.** Add a boarding pass picture, a PDF e-ticket or a voucher to any booking, and documents for the whole trip (insurance, a visa). A boarding pass read to fill in a flight is kept with it. At the gate it opens on white at full brightness, with the screen kept on.
 - **Find anything.** Search every trip at once by place, hotel, airline, flight or confirmation code, and the ideas, costs and travelers on them (a loyalty number finds its person).
-- **Get there, call ahead.** A booking's place opens in the phone's maps app (an offline one such as Organic Maps works with no signal), its number in the dialer and its site in the browser. Waymark hands over the link and fetches nothing; with no app for it, the address or number is copied instead.
+- **Get there, call ahead.** A booking's place opens in the phone's maps app (an offline one such as Organic Maps works with no signal), its number in the dialer and its site in the browser, and a flight's live status on FlightAware. Waymark hands over the link and fetches nothing; with no app for it, the address or number is copied instead.
+- **Home time.** Turn it on and a booking elsewhere also shows the time it is at home, with the day when that is another one.
 - **What it cost, and until when it can be cancelled.** A booking keeps its price, and one tap adds it to the trip's costs. A free-cancellation deadline gets a reminder before it passes, a day ahead by default.
 - **Codes you can read at a desk.** Confirmation codes, record locators and ticket numbers sit on the booking. Tap to copy, or open one large with every character spelt out (Kilo, Seven, Papa), the screen kept on.
 - **An offline map, two projections.** A flat chart for a region and a globe for a long haul, both with real coastlines from Natural Earth and great-circle legs on top. Pinch to zoom, drag to pan or turn, tap a mark to open it. Labels are placed by a collision solver, and a list view reads the trip out leg by leg.
@@ -50,7 +51,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **The journey on the lock screen.** From shortly before departure until arrival, one ongoing notification counts down and then fills a bar to landing. On Android 16 and later it is a Live Update in the status bar.
 - **A home-screen widget** with the next booking across every trip, in three sizes.
 - **Travel as a group.** Travelers are profiles (seat and meal preference, loyalty numbers, phone) that belong to the person, not the trip, and are assigned per segment. When the party splits, Waymark names the window and flags anyone with nothing booked.
-- **Before you go.** A packing and to-do list for each trip, started from what the destination needs (the plug adapter, the currency), and passports and visas on each traveler's profile, with a warning when one runs out before or during the trip, or leaves under six months.
+- **Before you go.** A packing and to-do list for each trip, started from what the destination needs (the plug adapter, the currency), shared or each traveler's own, and passports and visas on each traveler's profile, with a warning when one runs out before or during the trip, or leaves under six months.
 - **Split the costs.** Log each expense with who paid and who it was for, in any currency, evenly, by shares (two for the double room, one for the single) or by exact amounts, with the receipt kept beside it. See the fewest payments that square it, mark each one paid as it happens, and set a budget for the trip and each kind of spending, read against what is spent and what is booked but not yet logged.
 - **Weather on arrival.** With online extras on, a two-week forecast for where the trip will be, and last year's weather for the same dates beyond that. It is kept for use without a signal.
 
@@ -59,6 +60,9 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Take it with you.** Send a trip as Markdown, a calendar file, a trip file another Waymark opens whole, or a QR code for the phone across the table.
 - **Print it.** An A4 PDF itinerary with every booking under its day, references, weather and who owes whom.
 - **Open a trip that is already here** and it merges: what the file adds is added, its copy of anything both have is taken, and what only this phone has is kept. The preview counts each before anything changes, and Replace is one tap away.
+- **Go again.** A new trip from an old one, on new dates: the same party, the packing list with nothing ticked and the ideas, without the bookings or the costs.
+- **Every trip, counted.** Trips, days away, countries, flights and distance across the whole shelf, with the cities slept in most, the airlines flown and the longest flight.
+- **Lock a backup with a passphrase** (AES-GCM, with a key drawn by PBKDF2) for one kept in a cloud folder or an email. Without the passphrase nobody can open it, Waymark included.
 - **Back up every trip** to one file, and archive trips that are over: no reminders, off the widget, back with one tap. On the phone, a dated backup is also written each week to `Documents/Waymark/Backups`, keeping the newest five.
 - **Sync through a folder** you pick, kept the same across phones by Syncthing, Drive or Nextcloud. Trips merge one by one, a trip deleted on one phone stays deleted, and a trip changed on both phones before they meet keeps both versions, side by side.
 - **After the trip.** Each city you stayed in can be rated in Ledger with one tap.

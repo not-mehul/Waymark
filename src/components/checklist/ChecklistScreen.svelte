@@ -11,16 +11,43 @@
   import { useTrip } from '../trip/context';
   import Icon from '../ui/Icon.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
+  import PartyMark from '../ui/PartyMark.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
 
   const { model, open } = useTrip();
   const items = liveQuery(() => checklist.forTrip(model.tripId));
-  const list = $derived($items ?? []);
+  const all = $derived($items ?? []);
+  // With more than one traveler, each has a list of their own beside the shared one.
+  const people = $derived(model.party);
+  const perPerson = $derived(people.length > 1);
+  let whose = $state<'ALL' | 'SHARED' | string>('ALL');
+  const list = $derived(
+    !perPerson || whose === 'ALL'
+      ? all
+      : all.filter((i) => (whose === 'SHARED' ? i.travelerId === null : i.travelerId === whose))
+  );
+  /** Whose a new line is: the person shown, else the shared list. */
+  const owner = $derived(perPerson && whose !== 'ALL' && whose !== 'SHARED' ? whose : null);
   const done = $derived(list.filter((i) => i.done).length);
+  /** "Mara’s", "Shared", or null for everything at once. */
+  const listName = $derived.by(() => {
+    if (!perPerson || whose === 'ALL') return null;
+    if (whose === 'SHARED') return 'Shared';
+    const t = people.find((p) => p.id === whose);
+    return t ? `${displayName(t)}’s` : null;
+  });
+  const ownerOf = (item: ChecklistItem) => people.find((t) => t.id === item.travelerId) ?? null;
+
+  /** Shared, then each traveler in turn, then shared again. */
+  function passOn(item: ChecklistItem) {
+    const at = people.findIndex((t) => t.id === item.travelerId);
+    const next = at + 1 < people.length ? people[at + 1]!.id : null;
+    void checklist.setTraveler(item.id, next);
+  }
   const warnings = $derived(model.dossier ? documentWarnings(model.dossier) : []);
   const suggestions = $derived.by(() => {
     if (!model.dossier) return [];
-    const have = new Set(list.map((i) => i.text.toLowerCase()));
+    const have = new Set(all.map((i) => i.text.toLowerCase()));
     return suggestedChecklist(model.dossier).filter((s) => !have.has(s.toLowerCase()));
   });
 
@@ -29,7 +56,7 @@
     ev.preventDefault();
     const lines = draft.split('\n');
     draft = '';
-    await checklist.add(model.tripId, lines);
+    await checklist.add(model.tripId, lines, owner);
   }
 
   async function remove(item: ChecklistItem) {
@@ -66,11 +93,34 @@
   {/each}
 
   <SectionHeader
-    label={list.length > 0 ? `Packing and to do · ${done} of ${list.length}` : 'Packing and to do'}
+    label={(listName ? `${listName} packing and to do` : 'Packing and to do') +
+      (list.length > 0 ? ` · ${done} of ${list.length}` : '')}
   />
+  {#if perPerson}
+    <div class="chip-row wrap" role="group" aria-label="Whose list">
+      <button type="button" class="chip" aria-pressed={whose === 'ALL'} onclick={() => (whose = 'ALL')}
+        >Everything</button
+      >
+      <button type="button" class="chip" aria-pressed={whose === 'SHARED'} onclick={() => (whose = 'SHARED')}
+        >Shared</button
+      >
+      {#each people as t (t.id)}
+        <button type="button" class="chip" aria-pressed={whose === t.id} onclick={() => (whose = t.id)}
+          >{displayName(t)}</button
+        >
+      {/each}
+    </div>
+  {/if}
   <div class="panel checklist">
     {#if list.length === 0}
-      <p class="t-hint">Nothing on the list yet. Type a line below, or start from the usual.</p>
+      <p class="t-hint">
+        Nothing on {listName === null
+          ? 'the list'
+          : listName === 'Shared'
+            ? 'the shared list'
+            : `${listName} list`}
+        yet. Type a line below, or start from the usual.
+      </p>
     {/if}
     <ul class="check-list">
       {#each list as item (item.id)}
@@ -86,6 +136,15 @@
             {#if item.done}<Icon name="check" />{/if}
           </button>
           <span class="t-body-small check-text">{item.text}</span>
+          {#if perPerson}
+            {@const who = ownerOf(item)}
+            <button type="button" class="btn-icon owner" onclick={() => passOn(item)}>
+              {#if who}<PartyMark traveler={who} />{:else}<Icon name="users" />{/if}
+              <span class="visually-hidden"
+                >{item.text}: {who ? `${displayName(who)}’s` : 'shared'}. Change whose it is</span
+              >
+            </button>
+          {/if}
           <button type="button" class="btn-icon" aria-label="Remove {item.text}" onclick={() => remove(item)}>
             <Icon name="x" />
           </button>
@@ -117,7 +176,7 @@
     <SectionHeader label="The usual, for where this trip goes" />
     <div class="chip-row" role="group" aria-label="Suggested lines">
       {#each suggestions as line (line)}
-        <button type="button" class="chip" onclick={() => checklist.add(model.tripId, [line])}>
+        <button type="button" class="chip" onclick={() => checklist.add(model.tripId, [line], owner)}>
           <Icon name="plus" />
           {line}
         </button>
@@ -127,7 +186,7 @@
       <button
         type="button"
         class="link-button accent"
-        onclick={() => checklist.add(model.tripId, suggestions)}
+        onclick={() => checklist.add(model.tripId, suggestions, owner)}
       >
         Add them all
       </button>

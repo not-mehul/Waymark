@@ -288,3 +288,95 @@ test('a calendar file’s bookings are ticked and added to the trip they fall in
   await page.getByRole('dialog').getByRole('button', { name: 'Add 2 bookings' }).click();
   await expect(page.getByText('0 bookings added. 2 were already on the trip.')).toBeVisible();
 });
+
+test('going again copies the party and an unticked list, and each person has a list of their own', async ({
+  page
+}) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  const title = await page.locator('#trip-title').textContent();
+
+  // Mara's own line on the packing list, ticked.
+  await page
+    .getByRole('navigation', { name: 'More of this trip' })
+    .getByRole('button', { name: /Before you go/ })
+    .click();
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Mara' }).click();
+  await page.getByLabel('Add to the list').fill('Hiking boots');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Mara’s packing and to do · 0 of 1')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Hiking boots' }).click();
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Julian' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Hiking boots' })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Everything' }).click();
+  await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
+  await noViolations(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: /Go again/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('Name')).toHaveValue(`${title} again`);
+  await expect(sheet.getByRole('checkbox', { name: 'The party' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('button', { name: 'Copy' }).click();
+
+  await expect(page.locator('#trip-title')).toHaveText(`${title} again`);
+  await expect(
+    page.getByRole('tabpanel', { name: 'Timeline' }).getByRole('button', { name: /BA286/ })
+  ).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'More of this trip' })
+    .getByRole('button', { name: /Before you go/ })
+    .click();
+  // The line came along, still Mara's, and unticked.
+  await expect(page.getByRole('checkbox', { name: 'Hiking boots' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
+});
+
+test('a locked backup asks for its passphrase before it opens', async ({ page }) => {
+  const { lockText } = await import('../src/share/locked');
+  const archive = JSON.stringify({
+    format: 'waymark',
+    version: 1,
+    exportedAt: 0,
+    backup: true,
+    travelers: [{ id: 'p1', fullName: 'Ann Lee' }],
+    trips: [
+      {
+        id: 't1',
+        name: 'Locked Lisbon',
+        start: Date.UTC(2026, 11, 11),
+        end: Date.UTC(2026, 11, 13),
+        homeZone: 'UTC',
+        party: ['p1']
+      }
+    ]
+  });
+  const locked = await lockText(archive, 'four quiet words', 1_000);
+  await page.locator('input[type=file][hidden]').setInputFiles({
+    name: 'waymark-backup.locked.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(locked)
+  });
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: 'A locked backup' })).toBeVisible();
+  await noViolations(page);
+  await sheet.getByLabel('Its passphrase').fill('four loud words');
+  await sheet.getByRole('button', { name: 'Open' }).click();
+  await expect(sheet.getByText('That passphrase does not open it.')).toBeVisible();
+  await sheet.getByLabel('Its passphrase').fill('four quiet words');
+  await sheet.getByRole('button', { name: 'Open' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Locked Lisbon');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('#trip-title')).toHaveText('Locked Lisbon');
+});
+
+test('every trip, counted, from the shelf menu', async ({ page }) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Every trip', exact: true }).click();
+  await page.getByRole('button', { name: 'Every trip, counted' }).click();
+  await expect(page.getByRole('heading', { name: 'Counted' })).toBeVisible();
+  // The worked example has not begun yet.
+  await expect(page.getByText(/1 trip still to come/)).toBeVisible();
+  await noViolations(page);
+});

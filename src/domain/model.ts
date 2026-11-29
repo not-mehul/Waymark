@@ -908,4 +908,11 @@ export interface ChecklistItem {
   text: string;
   done: boolean;
   position: number;
+  /** Whose it is to pack or do; null for the party's shared list. */
+  travelerId: string | null;
+}
+
+/** A line saved before lines had owners is the shared list's. */
+export function checklistItemOf(row: ChecklistItem): ChecklistItem {
+  return { ...row, travelerId: row.travelerId ?? null };
 }

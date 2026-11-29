@@ -81,6 +81,12 @@
   ]);
   const tripRows: Row[] = $derived([
     {
+      icon: 'copy',
+      title: 'Go again',
+      detail: 'A new trip with this party, list and ideas',
+      act: opens({ name: 'copy' })
+    },
+    {
       icon: 'archive',
       title: archived ? 'Bring it back' : 'Put it away',
       detail: archived ? 'Back on the shelf with the others' : 'Off the shelf, kept whole, quiet',

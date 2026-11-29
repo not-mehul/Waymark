@@ -10,6 +10,7 @@ import {
   type ReminderCategory
 } from '../domain/reminders';
 import { setNativeTheme } from '../platform/native';
+import { isKnownZone } from '../domain/time';
 
 export type ThemeChoice = 'SYSTEM' | 'DUSK' | 'DAWN';
 export type ThemeMode = 'dark' | 'light';
@@ -40,6 +41,12 @@ export class Settings {
   /** The folder a sync app keeps the same across phones, while sync is on. */
   syncFolder = $state<{ uri: string; name: string } | null>(null);
   lastSyncAt = $state<number | null>(null);
+  /**
+   * Where home is, for a second clock on bookings elsewhere: a zone id, or
+   * null while the setting is off. Fixed when it is set, so it stays home
+   * however far the phone travels.
+   */
+  homeZone = $state<string | null>(null);
   /** What the system asks for, while the theme follows it. */
   systemDark = $state(true);
 
@@ -55,6 +62,8 @@ export class Settings {
     this.notificationsAsked = this.read('notifications.asked') === 'true';
     this.lastBackupAt = numberOr(this.read('backup.last'));
     this.lastSyncAt = numberOr(this.read('sync.last'));
+    const home = this.read('home.zone');
+    if (home && isKnownZone(home)) this.homeZone = home;
     try {
       const folder = JSON.parse(this.read('sync.folder') ?? 'null') as {
         uri?: unknown;
@@ -87,6 +96,11 @@ export class Settings {
   setOnlineExtras(on: boolean): void {
     this.onlineExtras = on;
     this.write('online.extras', String(on));
+  }
+
+  setHomeZone(zoneId: string | null): void {
+    this.homeZone = zoneId && isKnownZone(zoneId) ? zoneId : null;
+    this.write('home.zone', this.homeZone ?? '');
   }
 
   markNotificationsAsked(): void {

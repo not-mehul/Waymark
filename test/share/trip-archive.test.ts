@@ -227,7 +227,17 @@ describe('documents, the checklist and passports', () => {
           addedAtMillis: 5
         }
       ],
-      checklist: [{ id: 'chk-1', tripId: trip.trip.id, text: 'Passport', done: true, position: 0 }]
+      checklist: [
+        { id: 'chk-1', tripId: trip.trip.id, text: 'Passport', done: true, position: 0, travelerId: null },
+        {
+          id: 'chk-2',
+          tripId: trip.trip.id,
+          text: 'Charger',
+          done: false,
+          position: 1,
+          travelerId: trip.travelers[0]!.id
+        }
+      ]
     };
     const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([full])))));
     expect(back.documents).toEqual(full.documents);
