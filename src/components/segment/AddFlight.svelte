@@ -10,6 +10,8 @@
   import { systemZone, todayIn } from '../../domain/time';
   import { dayOffsetSuffix, duration } from '../../domain/time-text';
   import { foundCount, readBookingText } from '../../share/booking-text';
+  import { LoadingIndicator } from 'dusk-dawn';
+  import { callNative } from '../../platform/native';
   import { readCode } from '../../share/read-code';
   import { readIncomingBytes } from '../../share/incoming-file';
   import { showFileReading } from '../../state/actions';
@@ -51,9 +53,17 @@
 
   let showDetail = $state(false);
   // svelte-ignore state_referenced_locally
-  let notice = $state<string | null>(
-    draft ? 'Filled in from what was read — add what is missing, and check it.' : null
-  );
+  let notice = $state<string | null>(draft ? 'Filled in. Check it.' : null);
+  // Three ways in: a pass, pasted text, or by hand. A reading lands on the form.
+  type Way = 'pass' | 'paste' | 'manual';
+  const WAYS: { way: Way; title: string; icon: 'scan' | 'paste' | 'edit' }[] = [
+    { way: 'pass', title: 'Boarding pass', icon: 'scan' },
+    { way: 'paste', title: 'Paste', icon: 'paste' },
+    { way: 'manual', title: 'Manual', icon: 'edit' }
+  ];
+  // svelte-ignore state_referenced_locally
+  let way = $state<Way>(draft ? 'manual' : 'pass');
+  let pasted = $state('');
   let saving = $state(false);
 
   const leg = $derived(entryLeg(entry));
@@ -81,14 +91,17 @@
     return () => clearTimeout(timer);
   });
 
-  async function pasteEmail() {
-    let text: string;
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      notice = 'Waymark was not allowed to read the clipboard. Paste the flight number in by hand.';
-      return;
+  /** The clipboard, read by the shell: a WebView's own clipboard API never asks, it just fails. */
+  async function fromClipboard() {
+    way = 'paste';
+    const text = await callNative<string | null>('readClipboard').catch(() => null);
+    if (text && text.trim() !== '') {
+      pasted = text;
+      readPasted(text);
     }
+  }
+
+  function readPasted(text: string) {
     const reading = readBookingText(text);
     const found = reading.flights[0];
     // More than one flight, or a hotel or a train with it: the list to tick, for this trip.
@@ -98,8 +111,7 @@
       return;
     }
     if (!found) {
-      notice =
-        'Nothing on the clipboard reads as a flight. Copy the part of the email with the flight number in it.';
+      notice = 'No flight found.';
       return;
     }
     entry = prefill(entry, {
@@ -113,7 +125,8 @@
       cabin: found.cabin,
       seat: found.seat
     });
-    notice = 'Filled in from the clipboard — check it before saving.';
+    notice = 'Filled in. Check it.';
+    way = 'manual';
   }
 
   // A picture, not the camera: no permission to ask for, and a screenshot of
@@ -133,12 +146,13 @@
     reading = false;
     const read = code.kind === 'read' ? fromBoardingPass(entry, code.text, today) : null;
     if (!read) {
-      notice = 'No boarding pass code could be read in that picture.';
+      notice = 'No pass code found.';
       return;
     }
     entry = read.entry;
-    notice = `${read.notice} The pass is kept with the flight, to show at the gate.`;
+    notice = read.notice;
     pass = { file, code: code.kind === 'read' ? code.text : '' };
+    way = 'manual';
   }
 
   /** A wallet pass or a calendar file: one flight fills the form, more go to the list to tick. */
@@ -155,10 +169,8 @@
     const only = read.reading.flights[0];
     if (foundCount(read.reading) === 1 && only) {
       entry = prefill(entry, { ...only, confirmationCode: read.reading.reference });
-      notice =
-        only.departs && only.arrives
-          ? 'Filled in from the pass — check it before saving.'
-          : 'Filled in from the pass. Add the times it does not print.';
+      notice = only.departs && only.arrives ? 'Filled in. Check it.' : 'Filled in. Add the times.';
+      way = 'manual';
       return;
     }
     ui.back();
@@ -237,210 +249,284 @@
     <h1 class="t-card-title" id="add-flight-title">Add flight</h1>
   </header>
 
-  <div class="chip-row wrap">
-    <button
-      type="button"
-      class="chip with-mark"
-      aria-pressed="false"
-      disabled={reading}
-      onclick={() => picker?.click()}
-    >
-      <Icon name="scan" />
-      {reading ? 'Reading the pass…' : 'From a boarding pass'}
-    </button>
-    <input
-      bind:this={picker}
-      type="file"
-      accept="image/*,.pkpass,application/vnd.apple.pkpass,.ics,text/calendar"
-      hidden
-      onchange={(ev) => {
-        const input = ev.currentTarget;
-        void readPass(input.files?.[0]);
-        input.value = '';
-      }}
-    />
-    <button type="button" class="chip with-mark" aria-pressed="false" onclick={pasteEmail}>
-      <Icon name="ticket" /> Paste an email
-    </button>
+  <div class="way-tabs" role="tablist" aria-label="Add by">
+    {#each WAYS as option (option.way)}
+      <button
+        type="button"
+        role="tab"
+        class="way-tab"
+        aria-selected={way === option.way}
+        onclick={() => (option.way === 'paste' ? void fromClipboard() : (way = option.way))}
+      >
+        <Icon name={option.icon} />
+        <span>{option.title}</span>
+      </button>
+    {/each}
   </div>
+  <input
+    bind:this={picker}
+    type="file"
+    accept="image/*,.pkpass,application/vnd.apple.pkpass,.ics,text/calendar"
+    hidden
+    onchange={(ev) => {
+      const input = ev.currentTarget;
+      void readPass(input.files?.[0]);
+      input.value = '';
+    }}
+  />
   {#if notice}
     <NoticeBanner headline={notice} ondismiss={() => (notice = null)} />
   {/if}
 
-  <form
-    class="modal-form"
-    onsubmit={(ev) => {
-      ev.preventDefault();
-      void save();
-    }}
-  >
-    <div class="field-row">
-      <Field
-        label="Flight"
-        id="flight-designator"
-        placeholder="Number, e.g. BA286"
-        mono
-        bind:value={() => entry.designator, (v) => set({ designator: v.toUpperCase() })}
-      />
-      <DateField label="Date" id="flight-date" value={entry.date} onchange={(d) => set({ date: d })} />
-    </div>
-    <div class="station-pair">
-      {@render station('From', 'flight-from', 'e.g. SFO', entry.origin, (v) => set({ origin: v }))}
-      <button
-        type="button"
-        class="btn-icon station-swap"
-        aria-label="Swap From and To"
-        disabled={!entry.origin && !entry.destination}
-        onclick={() => set({ origin: entry.destination, destination: entry.origin })}
-      >
-        <Icon name="swap" />
-      </button>
-      {@render station('To', 'flight-to', 'e.g. LHR', entry.destination, (v) => set({ destination: v }))}
-    </div>
-    {@render stationHelp('From', entry.origin, originSuggestions, (v) => set({ origin: v }))}
-    {@render stationHelp('To', entry.destination, destinationSuggestions, (v) => set({ destination: v }))}
-    <div class="field-row">
-      <TimeField
-        label="Departs"
-        id="flight-departs"
-        value={entry.departTime}
-        onchange={(t) => set({ departTime: t })}
-      />
-      <TimeField
-        label="Arrives"
-        id="flight-arrives"
-        value={entry.arriveTime}
-        onchange={(t) => set({ arriveTime: t })}
-      />
-    </div>
-    {#if leg}
-      {@const lands = dayOffsetSuffix(leg.departure, leg.arrival)}
-      <p class="t-data block-time">{duration(legMinutes(leg))} in the air{lands ? `, lands ${lands}` : ''}</p>
-    {/if}
-    {#if problem}<p class="t-hint form-problem">{problem}</p>{/if}
+  {#if way === 'pass'}
+    <button
+      type="button"
+      class="pass-drop"
+      disabled={reading}
+      aria-busy={reading}
+      onclick={() => picker?.click()}
+    >
+      {#if reading}
+        <LoadingIndicator label="Scanning" />
+        <span>Scanning…</span>
+      {:else}
+        <Icon name="scan" />
+        <span>Choose a picture</span>
+        <span class="t-hint">QR, Aztec, PDF417</span>
+      {/if}
+    </button>
+  {:else if way === 'paste'}
+    <Field
+      label="Text"
+      id="flight-paste"
+      placeholder="Booking email or flight details"
+      rows={6}
+      bind:value={pasted}
+    />
+    <button
+      type="button"
+      class="btn btn-primary btn-block"
+      disabled={pasted.trim() === ''}
+      onclick={() => readPasted(pasted)}
+    >
+      <Icon name="check" /> Read
+    </button>
+  {:else}
+    <form
+      class="modal-form"
+      onsubmit={(ev) => {
+        ev.preventDefault();
+        void save();
+      }}
+    >
+      <div class="field-row">
+        <Field
+          label="Flight"
+          id="flight-designator"
+          placeholder="Number, e.g. BA286"
+          mono
+          bind:value={() => entry.designator, (v) => set({ designator: v.toUpperCase() })}
+        />
+        <DateField label="Date" id="flight-date" value={entry.date} onchange={(d) => set({ date: d })} />
+      </div>
+      <div class="station-pair">
+        {@render station('From', 'flight-from', 'e.g. SFO', entry.origin, (v) => set({ origin: v }))}
+        <button
+          type="button"
+          class="btn-icon station-swap"
+          aria-label="Swap From and To"
+          disabled={!entry.origin && !entry.destination}
+          onclick={() => set({ origin: entry.destination, destination: entry.origin })}
+        >
+          <Icon name="swap" />
+        </button>
+        {@render station('To', 'flight-to', 'e.g. LHR', entry.destination, (v) => set({ destination: v }))}
+      </div>
+      {@render stationHelp('From', entry.origin, originSuggestions, (v) => set({ origin: v }))}
+      {@render stationHelp('To', entry.destination, destinationSuggestions, (v) => set({ destination: v }))}
+      <div class="field-row">
+        <TimeField
+          label="Departs"
+          id="flight-departs"
+          value={entry.departTime}
+          onchange={(t) => set({ departTime: t })}
+        />
+        <TimeField
+          label="Arrives"
+          id="flight-arrives"
+          value={entry.arriveTime}
+          onchange={(t) => set({ arriveTime: t })}
+        />
+      </div>
+      {#if leg}
+        {@const lands = dayOffsetSuffix(leg.departure, leg.arrival)}
+        <p class="t-data block-time">
+          {duration(legMinutes(leg))} in the air{lands ? `, lands ${lands}` : ''}
+        </p>
+      {/if}
+      {#if problem}<p class="t-hint form-problem">{problem}</p>{/if}
 
-    <!-- The arrival day is worked out from the two clocks, and can be said outright. -->
-    {#if entry.departTime && entry.arriveTime}
-      {@const shown = entry.arrivalDayOffset ?? (leg ? legDayOffset(leg) : null)}
-      <div class="field">
-        <span class="t-field-label">Lands</span>
-        <div class="chip-row" role="group" aria-label="Lands">
-          {#each DAY_OFFSETS as offset (offset)}
+      <!-- The arrival day is worked out from the two clocks, and can be said outright. -->
+      {#if entry.departTime && entry.arriveTime}
+        {@const shown = entry.arrivalDayOffset ?? (leg ? legDayOffset(leg) : null)}
+        <div class="field">
+          <span class="t-field-label">Lands</span>
+          <div class="chip-row" role="group" aria-label="Lands">
+            {#each DAY_OFFSETS as offset (offset)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={shown === offset}
+                onclick={() => setDayOffset(offset)}
+              >
+                {offset === 0 ? 'Same day' : offset > 0 ? `+${offset}` : `−${-offset}`}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+
+      <!-- Everything past this point is optional, and folded away until wanted. -->
+      <div class="section-toggle">
+        <SectionHeader label="Detail" />
+        <button type="button" class="link-button" onclick={() => (showDetail = !showDetail)}>
+          {showDetail ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      {#if showDetail}
+        <div class="field-row">
+          <Field
+            label="Terminal out"
+            id="flight-terminal-out"
+            placeholder="e.g. I"
+            mono
+            bind:value={() => entry.departureTerminal, (v) => set({ departureTerminal: v })}
+          />
+          <Field
+            label="Terminal in"
+            id="flight-terminal-in"
+            placeholder="e.g. 5"
+            mono
+            bind:value={() => entry.arrivalTerminal, (v) => set({ arrivalTerminal: v })}
+          />
+        </div>
+        <div class="field-row">
+          <Field
+            label="Aircraft"
+            id="flight-aircraft"
+            placeholder="e.g. Boeing 777"
+            bind:value={() => entry.aircraft, (v) => set({ aircraft: v })}
+          />
+          <Field
+            label="Cabin"
+            id="flight-cabin"
+            placeholder="e.g. Economy"
+            bind:value={() => entry.cabin, (v) => set({ cabin: v })}
+          />
+        </div>
+        <Field
+          label="Operated by"
+          id="flight-operated"
+          placeholder="Only if another airline flies it"
+          bind:value={() => entry.operatedBy, (v) => set({ operatedBy: v })}
+        />
+        <Field
+          label="Record locator"
+          id="flight-locator"
+          placeholder="e.g. K7QH2P"
+          mono
+          bind:value={() => entry.confirmationCode, (v) => set({ confirmationCode: v })}
+        />
+        {#each onBoard as traveler (traveler.id)}
+          <div class="field-row per-person">
+            <Field
+              label="{displayName(traveler)} · e-ticket"
+              id="flight-ticket-{traveler.id}"
+              placeholder="13 digits"
+              mono
+              bind:value={
+                () => entry.eTickets[traveler.id] ?? '',
+                (v) => set({ eTickets: { ...entry.eTickets, [traveler.id]: v } })
+              }
+            />
+            <Field
+              label="Seat"
+              id="flight-seat-{traveler.id}"
+              placeholder="e.g. 21A"
+              mono
+              bind:value={
+                () => entry.seats[traveler.id] ?? '',
+                (v) => set({ seats: { ...entry.seats, [traveler.id]: v.toUpperCase() } })
+              }
+            />
+          </div>
+        {/each}
+      {/if}
+
+      {#if party.length > 1}
+        <SectionHeader label="Who is on it" />
+        <div class="chip-row wrap" role="group" aria-label="Who is on it">
+          {#each party as traveler (traveler.id)}
             <button
               type="button"
-              class="chip"
-              aria-pressed={shown === offset}
-              onclick={() => setDayOffset(offset)}
+              class="chip with-mark"
+              aria-pressed={entry.selectedTravelers.includes(traveler.id)}
+              onclick={() => toggle(traveler.id)}
             >
-              {offset === 0 ? 'Same day' : offset > 0 ? `+${offset}` : `−${-offset}`}
+              <span class="party-mark tiny">{initials(traveler)}</span>{displayName(traveler)}
             </button>
           {/each}
         </div>
-      </div>
-    {/if}
+      {/if}
 
-    <!-- Everything past this point is optional, and folded away until wanted. -->
-    <div class="section-toggle">
-      <SectionHeader label="Detail" />
-      <button type="button" class="link-button" onclick={() => (showDetail = !showDetail)}>
-        {showDetail ? 'Hide' : 'Show'}
-      </button>
-    </div>
-    {#if showDetail}
-      <div class="field-row">
-        <Field
-          label="Terminal out"
-          id="flight-terminal-out"
-          placeholder="e.g. I"
-          mono
-          bind:value={() => entry.departureTerminal, (v) => set({ departureTerminal: v })}
-        />
-        <Field
-          label="Terminal in"
-          id="flight-terminal-in"
-          placeholder="e.g. 5"
-          mono
-          bind:value={() => entry.arrivalTerminal, (v) => set({ arrivalTerminal: v })}
-        />
+      <div class="form-foot">
+        <button type="submit" class="btn btn-primary btn-block" disabled={!ready}>
+          <Icon name="check" /> Add
+        </button>
       </div>
-      <div class="field-row">
-        <Field
-          label="Aircraft"
-          id="flight-aircraft"
-          placeholder="e.g. Boeing 777"
-          bind:value={() => entry.aircraft, (v) => set({ aircraft: v })}
-        />
-        <Field
-          label="Cabin"
-          id="flight-cabin"
-          placeholder="e.g. Economy"
-          bind:value={() => entry.cabin, (v) => set({ cabin: v })}
-        />
-      </div>
-      <Field
-        label="Operated by"
-        id="flight-operated"
-        placeholder="Only if another airline flies it"
-        bind:value={() => entry.operatedBy, (v) => set({ operatedBy: v })}
-      />
-      <Field
-        label="Record locator"
-        id="flight-locator"
-        placeholder="e.g. K7QH2P"
-        mono
-        bind:value={() => entry.confirmationCode, (v) => set({ confirmationCode: v })}
-      />
-      {#each onBoard as traveler (traveler.id)}
-        <div class="field-row per-person">
-          <Field
-            label="{displayName(traveler)} · e-ticket"
-            id="flight-ticket-{traveler.id}"
-            placeholder="13 digits"
-            mono
-            bind:value={
-              () => entry.eTickets[traveler.id] ?? '',
-              (v) => set({ eTickets: { ...entry.eTickets, [traveler.id]: v } })
-            }
-          />
-          <Field
-            label="Seat"
-            id="flight-seat-{traveler.id}"
-            placeholder="e.g. 21A"
-            mono
-            bind:value={
-              () => entry.seats[traveler.id] ?? '',
-              (v) => set({ seats: { ...entry.seats, [traveler.id]: v.toUpperCase() } })
-            }
-          />
-        </div>
-      {/each}
-    {/if}
-
-    {#if party.length > 1}
-      <SectionHeader label="Who is on it" />
-      <div class="chip-row wrap" role="group" aria-label="Who is on it">
-        {#each party as traveler (traveler.id)}
-          <button
-            type="button"
-            class="chip with-mark"
-            aria-pressed={entry.selectedTravelers.includes(traveler.id)}
-            onclick={() => toggle(traveler.id)}
-          >
-            <span class="party-mark tiny">{initials(traveler)}</span>{displayName(traveler)}
-          </button>
-        {/each}
-      </div>
-    {/if}
-
-    <div class="form-foot">
-      <button type="submit" class="btn btn-primary btn-block" disabled={!ready}>
-        <Icon name="check" /> Add to the trip
-      </button>
-    </div>
-  </form>
+    </form>
+  {/if}
 </section>
 
 <style>
+  .way-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+  .way-tab,
+  .pass-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--corner-md);
+    background: var(--chip-bg);
+    color: var(--text-body);
+    font: inherit;
+    transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
+  }
+  .way-tab {
+    min-height: 76px;
+    padding: var(--space-3) var(--space-1);
+  }
+  .way-tab[aria-selected='true'] {
+    border-color: var(--accent-amber);
+    color: var(--text-strong, var(--text-body));
+    box-shadow: inset 0 0 0 1px var(--accent-amber);
+  }
+  .way-tab :global(svg),
+  .pass-drop :global(svg) {
+    width: 26px;
+    height: 26px;
+  }
+  .pass-drop {
+    width: 100%;
+    min-height: 180px;
+    border-style: dashed;
+  }
   /* From and To side by side, with the swap between them. */
   .station-pair {
     display: grid;

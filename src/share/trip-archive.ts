@@ -214,6 +214,8 @@ export interface ArchiveSegment {
   room: string | null;
   checkInNote: string | null;
   mode: string | null;
+  /** How an OTHER leg goes, as the traveler put it. */
+  modeName?: string | null;
   provider: string | null;
   pickup: string | null;
   category: string | null;
@@ -300,6 +302,7 @@ const SEGMENT: Schema = [
   nul('room', 'string'),
   nul('checkInNote', 'string'),
   nul('mode', 'string'),
+  nul('modeName', 'string'),
   nul('provider', 'string'),
   nul('pickup', 'string'),
   nul('category', 'string'),
@@ -1064,7 +1067,13 @@ function segmentToArchive(s: Segment): ArchiveSegment {
     case 'LODGING':
       return { ...base, name: s.propertyName, room: s.roomDescription, checkInNote: s.checkInNote };
     case 'GROUND':
-      return { ...base, mode: s.mode, provider: s.provider, pickup: s.pickupInstruction };
+      return {
+        ...base,
+        mode: s.mode,
+        modeName: s.mode === 'OTHER' ? s.modeName : null,
+        provider: s.provider,
+        pickup: s.pickupInstruction
+      };
     case 'EXPERIENCE':
       return { ...base, name: s.name, category: s.category, tips: s.curatedBy };
   }
@@ -1127,6 +1136,7 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
         mode: (GROUND_MODES as readonly string[]).includes(row.mode ?? '')
           ? (row.mode as (typeof GROUND_MODES)[number])
           : 'TAXI',
+        modeName: row.modeName ?? null,
         origin,
         destination,
         provider: row.provider,

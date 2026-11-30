@@ -174,7 +174,10 @@ for (const theme of ['DUSK', 'DAWN'] as const) {
         ['Details', '#notes-title']
       ] as const) {
         await page.getByRole('button', { name: 'More' }).click();
-        await page.getByRole('list', { name: 'More of this trip' }).getByRole('button', { name: chip }).click();
+        await page
+          .getByRole('list', { name: 'More of this trip' })
+          .getByRole('button', { name: chip })
+          .click();
         await expect(page.locator(title)).toBeVisible();
         await holdsContrast(page, title);
         await page.getByRole('button', { name: /^Back/ }).first().click();

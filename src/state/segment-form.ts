@@ -57,6 +57,8 @@ export interface SegmentForm {
   room: string;
   checkInNote: string;
   mode: GroundMode;
+  /** For Other: the traveler's own word for it ("Tuk-tuk"). */
+  modeName: string;
   pickup: string;
   category: string;
   tips: string;
@@ -139,6 +141,7 @@ export function formOf(segment: Segment, party: readonly Traveler[]): SegmentFor
     room: '',
     checkInNote: '',
     mode: 'TRAIN',
+    modeName: '',
     pickup: '',
     category: '',
     tips: '',
@@ -182,6 +185,7 @@ export function formOf(segment: Segment, party: readonly Traveler[]): SegmentFor
         ...base,
         name: segment.provider ?? '',
         mode: segment.mode,
+        modeName: segment.modeName ?? '',
         pickup: segment.pickupInstruction ?? ''
       };
     case 'EXPERIENCE':
@@ -313,6 +317,7 @@ export function applyForm(form: SegmentForm, original: Segment, party: readonly 
         saved: {
           ...common,
           mode: form.mode,
+          modeName: form.mode === 'OTHER' ? form.modeName.trim() || null : null,
           origin,
           destination: arrival,
           provider: clean(form.name),

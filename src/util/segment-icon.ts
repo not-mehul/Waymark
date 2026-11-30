@@ -12,7 +12,8 @@ export const MODE_ICON: Record<GroundMode, IconName> = {
   RIDESHARE: 'car',
   RENTAL_CAR: 'car',
   SHUTTLE: 'bus',
-  WALK: 'walk'
+  WALK: 'walk',
+  OTHER: 'more'
 };
 
 export function segmentIcon(s: Segment): IconName {

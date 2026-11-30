@@ -197,8 +197,6 @@ export function fromBoardingPass(
       cabin: leg.cabin,
       seat: leg.seat
     }),
-    notice:
-      'Read from the pass. Add the departure and arrival times; a pass does not carry them.' +
-      (legs.length > 1 ? ` It has ${legs.length} flights; this is the first.` : '')
+    notice: 'Read. Add the times.' + (legs.length > 1 ? ` First of ${legs.length} flights.` : '')
   };
 }

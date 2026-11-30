@@ -7,7 +7,7 @@ import { distanceKm } from './geo';
 import {
   chronological,
   designator,
-  groundModeLabel,
+  groundLabel,
   hasCoordinates,
   segmentStart,
   shortLabel,
@@ -339,7 +339,7 @@ function labelOf(s: Segment): string {
     case 'LODGING':
       return s.propertyName;
     case 'GROUND':
-      return groundModeLabel(s.mode);
+      return groundLabel(s);
     case 'EXPERIENCE':
       return s.name;
   }
@@ -353,7 +353,7 @@ function startHeadline(s: Segment, minutesOut: number): string {
     case 'LODGING':
       return `Check in at ${s.propertyName} ${whenText}`;
     case 'GROUND':
-      return `${groundModeLabel(s.mode)} to ${shortLabel(s.destination)} ${whenText}`;
+      return `${groundLabel(s)} to ${shortLabel(s.destination)} ${whenText}`;
     case 'EXPERIENCE':
       return `${s.name} ${whenText}`;
   }

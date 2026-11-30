@@ -210,7 +210,7 @@ export type SegmentKind = 'FLIGHT' | 'LODGING' | 'GROUND' | 'EXPERIENCE';
 export const SEGMENT_KINDS: readonly SegmentKind[] = ['FLIGHT', 'LODGING', 'GROUND', 'EXPERIENCE'];
 
 export type GroundMode =
-  'TRAIN' | 'TRANSIT' | 'BUS' | 'FERRY' | 'TAXI' | 'RIDESHARE' | 'RENTAL_CAR' | 'SHUTTLE' | 'WALK';
+  'TRAIN' | 'TRANSIT' | 'BUS' | 'FERRY' | 'TAXI' | 'RIDESHARE' | 'RENTAL_CAR' | 'SHUTTLE' | 'WALK' | 'OTHER';
 export const GROUND_MODES: readonly GroundMode[] = [
   'TRAIN',
   'TRANSIT',
@@ -220,12 +220,18 @@ export const GROUND_MODES: readonly GroundMode[] = [
   'RIDESHARE',
   'RENTAL_CAR',
   'SHUTTLE',
-  'WALK'
+  'WALK',
+  'OTHER'
 ];
 
 export function groundModeLabel(mode: GroundMode): string {
   const words = mode.toLowerCase().replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** How a leg goes, in words: its mode, or for Other the name the traveler gave it ("Tuk-tuk"). */
+export function groundLabel(s: Pick<Ground, 'mode' | 'modeName'>): string {
+  return s.mode === 'OTHER' ? s.modeName?.trim() || 'Other' : groundModeLabel(s.mode);
 }
 
 /**
@@ -286,6 +292,8 @@ export interface Lodging extends SegmentCommon {
 export interface Ground extends SegmentCommon {
   kind: 'GROUND';
   mode: GroundMode;
+  /** For OTHER, how it goes, as the traveler put it; null otherwise. */
+  modeName: string | null;
   destination: Place;
   provider: string | null;
   pickupInstruction: string | null;
@@ -373,8 +381,17 @@ export function lodging(fields: Init<Lodging, CommonDefaults | 'roomDescription'
   return { kind: 'LODGING', ...COMMON_DEFAULTS, roomDescription: null, checkInNote: null, ...fields };
 }
 
-export function ground(fields: Init<Ground, CommonDefaults | 'provider' | 'pickupInstruction'>): Ground {
-  return { kind: 'GROUND', ...COMMON_DEFAULTS, provider: null, pickupInstruction: null, ...fields };
+export function ground(
+  fields: Init<Ground, CommonDefaults | 'provider' | 'pickupInstruction' | 'modeName'>
+): Ground {
+  return {
+    kind: 'GROUND',
+    ...COMMON_DEFAULTS,
+    provider: null,
+    pickupInstruction: null,
+    modeName: null,
+    ...fields
+  };
 }
 
 export function experience(fields: Init<Experience, CommonDefaults | 'curatedBy'>): Experience {
@@ -415,7 +432,7 @@ export function segmentTitle(s: Segment): string {
     case 'LODGING':
       return s.propertyName;
     case 'GROUND':
-      return `${groundModeLabel(s.mode)} · ${shortLabel(s.origin)} → ${shortLabel(s.destination)}`;
+      return `${groundLabel(s)} · ${shortLabel(s.origin)} → ${shortLabel(s.destination)}`;
     case 'EXPERIENCE':
       return s.name;
   }

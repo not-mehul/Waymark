@@ -4,6 +4,7 @@ import { buildSampleItinerary } from '../../src/catalog/sample-itinerary';
 import { segmentEnd, segmentStart, type TripDossier } from '../../src/domain/model';
 import { daysBetween, localDate, localTime } from '../../src/domain/time';
 import { newPlanDraft, planSegment, stayDraft, suggestedStay, withKind } from '../../src/state/plan';
+import { resolvePlace } from '../../src/catalog/places';
 import { bundledLines, installWorldPlaces } from '../helpers';
 
 const bundle = buildSampleItinerary(localDate(2026, 5, 14));
@@ -42,13 +43,30 @@ describe('planSegment', () => {
       ...withKind(newPlanDraft(localDate(2026, 5, 17), []), 'GROUND'),
       title: 'Eurostar',
       where: 'London',
+      wherePlace: resolvePlace('London', null, 'UTC').place,
       destination: 'Paris',
+      destinationPlace: resolvePlace('Paris', null, 'UTC').place,
       startTime: localTime(9),
       endTime: localTime(12, 30)
     };
     const leg = planSegment(draft, dossier.trip.id, dossier)!;
     expect(leg.kind === 'GROUND' && leg.destination.city).toBe('Paris');
     expect([leg.startZoneId, leg.endZoneId]).toEqual(['Europe/London', 'Europe/Paris']);
+  });
+
+  it('keeps a place nobody picked as typed, on the clock of where the trip is', () => {
+    const draft = {
+      ...withKind(newPlanDraft(localDate(2026, 5, 17), []), 'GROUND'),
+      title: 'Eurostar',
+      where: 'St Pancras',
+      destination: 'Gare du Nord',
+      startTime: localTime(9),
+      endTime: localTime(12, 30)
+    };
+    const leg = planSegment(draft, dossier.trip.id, dossier)!;
+    expect(leg.kind === 'GROUND' && leg.destination.name).toBe('Gare du Nord');
+    expect(leg.kind === 'GROUND' && leg.destination.latitude).toBeNull();
+    expect(leg.startZoneId).toBe('Europe/London');
   });
 });
 

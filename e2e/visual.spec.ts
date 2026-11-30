@@ -38,7 +38,10 @@ async function shot(page: Page, name: string, fullPage = false) {
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
 const more = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('list', { name: 'More of this trip' }).getByRole('button', { name, exact: true }).click();
+  await page
+    .getByRole('list', { name: 'More of this trip' })
+    .getByRole('button', { name, exact: true })
+    .click();
 };
 const back = (page: Page) => page.getByRole('button', { name: /^Back/ }).first().click();
 
@@ -84,7 +87,7 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Add a plan' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await shot(page, `${theme}-phone-add-plan`);
-      await page.getByRole('button', { name: /A flight/ }).click();
+      await page.getByRole('button', { name: 'Flight', exact: true }).click();
       await expect(page.locator('#add-flight-title')).toBeVisible();
       await shot(page, `${theme}-phone-add-flight`);
     });
@@ -117,10 +120,11 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
       await tab(page, 'Timeline');
       await page.getByRole('button', { name: 'Add a plan' }).click();
-      await page.getByRole('button', { name: /Somewhere to stay/ }).click();
+      await page.getByRole('button', { name: 'Stay', exact: true }).click();
       await page.getByLabel('Name').fill('Casa do Alfama');
-      await page.getByLabel('Where').fill('Alfama, Lisbon');
+      await page.getByLabel('Where', { exact: true }).fill('Alfama, Lisbon');
       await page.locator('#modal-title').click();
+      await expect(page.getByRole('combobox', { name: 'Where: place' })).toBeVisible();
       await shot(page, `${theme}-phone-add-plan-place`);
     });
 

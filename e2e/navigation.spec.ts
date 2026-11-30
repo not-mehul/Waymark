@@ -41,7 +41,7 @@ test('the add button is on screen at the end of a long timeline', async ({ page 
 test('the add menu offers a flight, which has its own screen', async ({ page }) => {
   await openExample(page);
   await page.getByRole('button', { name: 'Add a plan' }).click();
-  await page.getByRole('button', { name: /A flight/ }).click();
+  await page.getByRole('button', { name: 'Flight', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Add flight' })).toBeVisible();
 });
 
@@ -64,7 +64,10 @@ test('the trip menu opens the trip’s other screens, and the overview is the tr
   const { violations } = await new AxeBuilder({ page }).include('.trip-hero').analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('list', { name: 'More of this trip' }).getByRole('button', { name: 'Details' }).click();
+  await page
+    .getByRole('list', { name: 'More of this trip' })
+    .getByRole('button', { name: 'Details' })
+    .click();
   await expect(page.locator('#notes-title')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.locator('#trip-title')).toBeVisible();

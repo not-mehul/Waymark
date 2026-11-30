@@ -8,7 +8,7 @@
   import {
     designator,
     displayName,
-    groundModeLabel,
+    groundLabel,
     initials,
     nights,
     segmentEnd,
@@ -53,7 +53,7 @@
       case 'LODGING':
         return role === 'CHECK_OUT' ? s.origin.city || s.origin.name : (s.origin.address ?? s.origin.city);
       case 'GROUND':
-        return groundModeLabel(s.mode);
+        return groundLabel(s);
       case 'EXPERIENCE':
         return s.origin.address ?? (s.origin.city || s.category);
     }
@@ -74,7 +74,7 @@
     const kind =
       s.kind === 'FLIGHT'
         ? `${designator(s)} · ${s.operatedBy ?? airlineName(s.carrierCode)}`
-        : [groundModeLabel(s.mode), s.provider].filter(Boolean).join(' · ');
+        : [groundLabel(s), s.provider].filter(Boolean).join(' · ');
     return {
       kind,
       from,
@@ -134,8 +134,7 @@
     if (s.kind !== 'FLIGHT' && s.kind !== 'GROUND') return { title: '', detail: '' };
     const to = s.destination;
     const where = to.code ? `${to.code} · ${to.city || to.name}` : to.city || to.name;
-    const what =
-      s.kind === 'FLIGHT' ? designator(s) : [groundModeLabel(s.mode), s.provider].filter(Boolean).join(' ');
+    const what = s.kind === 'FLIGHT' ? designator(s) : [groundLabel(s), s.provider].filter(Boolean).join(' ');
     const left = `left ${s.origin.city || s.origin.name} ${dayCompact(segmentStart(s).toPlainDate())}, ${clock(segmentStart(s))}`;
     return {
       title: s.kind === 'FLIGHT' ? `Lands at ${where}` : `Arrives in ${where}`,

@@ -77,7 +77,10 @@ test('a web page passed off as a ticket is not kept', async ({ page, context }) 
   );
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByRole('list', { name: 'More of this trip' }).getByRole('button', { name: 'Details' }).click();
+  await page
+    .getByRole('list', { name: 'More of this trip' })
+    .getByRole('button', { name: 'Details' })
+    .click();
   await expect(page.locator('#notes-title')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show ticket.html' })).toHaveCount(0);
   expect(context.pages()).toHaveLength(1);

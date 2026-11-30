@@ -72,12 +72,12 @@ test('a new trip, its dates from the app calendar, kept after a reload', async (
 test('a stay, added one question at a time, lands under its days', async ({ page }) => {
   await newTrip(page);
   await page.getByRole('button', { name: 'Add a plan' }).click();
-  await page.getByRole('button', { name: /Somewhere to stay/ }).click();
+  await page.getByRole('button', { name: 'Stay', exact: true }).click();
 
   // Step two needs a name before Next.
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
   await page.getByLabel('Name').fill('Casa do Alfama');
-  await page.getByLabel('Where').fill('Alfama, Lisbon');
+  await page.getByLabel('Where', { exact: true }).fill('Alfama, Lisbon');
   await page.getByRole('button', { name: 'Next' }).click();
 
   await expect(page.locator('#plan-start')).toContainText('Fri 11 Dec');
@@ -88,7 +88,7 @@ test('a stay, added one question at a time, lands under its days', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  await expect(page.getByRole('dialog', { name: 'Add a plan' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible();
 
   await page.locator('#plan-from-time').click();
   const clock = page.getByRole('dialog').last();
@@ -193,7 +193,7 @@ test('nights with nowhere to stay are named, and Add a stay fills them', async (
   await expect(sheet.locator('#plan-where')).toHaveValue('London');
   await sheet.locator('#plan-title').fill('The Bloomsbury Rooms');
   await sheet.getByRole('button', { name: 'Next' }).click();
-  await expect(sheet.getByText('Which nights?')).toBeVisible();
+  await expect(sheet.locator('#plan-start')).toBeVisible();
   await sheet.getByRole('button', { name: 'Next' }).click();
   await sheet.getByRole('button', { name: /^Add$/ }).click();
 
