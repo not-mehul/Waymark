@@ -1,8 +1,8 @@
 <script lang="ts">
-  // What to know on arrival, for the places this trip actually stops: the
-  // place with the most hours in it first, and anywhere else with a day or
-  // more after it. A connection is not a destination. Ported from
-  // InsightsScreen.kt.
+  // The trip's details: what to know on arrival, for the places it actually
+  // stops (the place with the most hours first, anywhere else with a day or
+  // more after it; a connection is not a destination), and the documents for
+  // the whole trip. Ported from InsightsScreen.kt.
   import { onDestroy } from 'svelte';
   import { countryCurrency, countryDriving, countryOf, countryPower } from '../../catalog/countries';
   import { destinations } from '../../domain/time-at-place';
@@ -14,6 +14,7 @@
   import { useTrip } from '../trip/context';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
+  import Documents from '../docs/Documents.svelte';
 
   const { model, open } = useTrip();
   const forecast = new WeatherModel();
@@ -56,7 +57,7 @@
     >
       <Icon name="arrowLeft" />
     </button>
-    <h1 class="t-card-title" id="notes-title">Destination notes</h1>
+    <h1 class="t-card-title" id="notes-title">Details</h1>
   </header>
 
   <div class="tab-body">
@@ -161,6 +162,7 @@
       </p>
     {/if}
   </div>
+  <Documents segmentId={null} label="Documents" hint="Insurance, visas, scans." />
 </section>
 
 <style>

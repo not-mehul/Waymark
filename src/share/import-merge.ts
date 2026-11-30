@@ -16,7 +16,7 @@ export interface MergeCount {
 
 export interface MergePreview {
   bookings: MergeCount;
-  /** Ideas, expenses, list lines, documents and travelers, together. */
+  /** Ideas, expenses, documents and travelers, together. */
   rest: MergeCount;
 }
 
@@ -29,14 +29,7 @@ export function mergeBundles(
   const travelers = union(here.travelers, file.travelers);
   const costs = mergeCosts(here.costs, file.costs);
   const documents = file.documents ? union(here.documents ?? [], file.documents) : null;
-  const checklist = file.checklist ? union(here.checklist ?? [], file.checklist) : null;
-  const rest = [
-    ideas.count,
-    travelers.count,
-    costs.count,
-    documents?.count,
-    checklist?.count
-  ].reduce<MergeCount>(
+  const rest = [ideas.count, travelers.count, costs.count, documents?.count].reduce<MergeCount>(
     (sum, c) =>
       c ? { added: sum.added + c.added, changed: sum.changed + c.changed, kept: sum.kept + c.kept } : sum,
     { added: 0, changed: 0, kept: 0 }
@@ -54,8 +47,7 @@ export function mergeBundles(
       segments: bookings.items,
       ideas: ideas.items,
       costs: costs.costs,
-      documents: documents?.items ?? here.documents ?? null,
-      checklist: checklist?.items ?? here.checklist ?? null
+      documents: documents?.items ?? here.documents ?? null
     },
     preview: { bookings: bookings.count, rest }
   };

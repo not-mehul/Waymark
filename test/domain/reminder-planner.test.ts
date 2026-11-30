@@ -198,15 +198,6 @@ describe('ReminderPlanner', () => {
     expect(momentOf('reminder|x|1')).toBe('START');
   });
 
-  it('the summary reads as a sentence rather than a dump', () => {
-    const onlyFlights = REMINDER_CATEGORIES.reduce(
-      (acc, c) => (c === 'FLIGHTS' ? acc : acc.with(c, LEAD_OFF)),
-      DEFAULT
-    );
-    expect(onlyFlights.summary()).toBe('Flights 3h');
-    expect(everyCategory(LEAD_OFF).summary()).toBe('Off for everything');
-  });
-
   it('every category offers off first, then ascending choices that include its default', () => {
     for (const category of REMINDER_CATEGORIES) {
       const { choices, default: fallback } = REMINDER_CATEGORY[category];

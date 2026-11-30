@@ -15,7 +15,7 @@ export interface Shelf {
   active: Trip[];
   upcoming: Trip[];
   past: Trip[];
-  /** Put away: off the shelf and quiet, but kept. */
+  /** Archived: off the shelf and quiet, but kept. */
   archived: Trip[];
 }
 

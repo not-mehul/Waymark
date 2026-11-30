@@ -16,7 +16,7 @@ import type { NativeShell } from './native';
 /** Whether this build carries the stand-in: the dev server and `vite build --mode e2e`. */
 export const DEV_SHELL_BUILD = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
 
-function download(name: string, text: string, type: string): void {
+function download(name: string, text: string | Uint8Array<ArrayBuffer>, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');
   link.href = url;
@@ -45,6 +45,14 @@ const answers: Record<string, (params: Record<string, unknown>) => unknown> = {
   handoverStranded: () => false,
   // Files the app hands over go where downloads go.
   shareFile: (p) => (download(String(p.name), String(p.text), String(p.type)), true),
+  shareBytes: (p) => (
+    download(
+      String(p.name),
+      Uint8Array.from(atob(String(p.data)), (c) => c.charCodeAt(0)),
+      String(p.type)
+    ),
+    true
+  ),
   writeBackup: (p) => (
     download(String(p.name), String(p.text), 'application/json'),
     `Downloads/${String(p.name)}`

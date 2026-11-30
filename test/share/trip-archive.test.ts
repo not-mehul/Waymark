@@ -226,30 +226,27 @@ describe('documents, the checklist and passports', () => {
           code: 'M1ELLISON/MARA',
           addedAtMillis: 5
         }
-      ],
-      checklist: [
-        { id: 'chk-1', tripId: trip.trip.id, text: 'Passport', done: true, position: 0, travelerId: null },
-        {
-          id: 'chk-2',
-          tripId: trip.trip.id,
-          text: 'Charger',
-          done: false,
-          position: 1,
-          travelerId: trip.travelers[0]!.id
-        }
       ]
     };
     const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([full])))));
     expect(back.documents).toEqual(full.documents);
-    expect(back.checklist).toEqual(full.checklist);
     expect(back.travelers[0]!.identityDocs).toEqual(full.travelers[0]!.identityDocs);
   });
 
   it('are left out of a trip code, and an older file says nothing about them', () => {
     const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([trip])))));
     expect(back.documents).toBeNull();
-    expect(back.checklist).toBeNull();
     const code = toCode(archiveOf([{ ...trip, documents: [] }]))!;
     expect(onlyBundle(bundlesOf(fromCode(code.payload))).documents).toBeNull();
   });
+});
+
+it('a file from before the packing list went still opens, its list left behind', () => {
+  const archive = JSON.parse(encodeArchive(archiveOf([{ ...sample(), costs: null }]))) as {
+    trips: Record<string, unknown>[];
+  };
+  archive.trips[0]!.checklist = [{ id: 'chk-1', text: 'Passport', done: true }];
+  const back = onlyBundle(bundlesOf(decodeArchive(JSON.stringify(archive))));
+  expect(back.trip.name).toBe(sample().trip.name);
+  expect('checklist' in back).toBe(false);
 });

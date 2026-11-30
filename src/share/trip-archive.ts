@@ -31,7 +31,6 @@ import {
   tripCosts,
   tripWithSaneTimes,
   withSaneTimes,
-  type ChecklistItem,
   type IdentityDoc,
   type Idea,
   type Place,
@@ -70,8 +69,6 @@ export interface TripBundle {
   costs: TripCosts | null;
   /** Tickets and documents; absent or null when the file says nothing about them. */
   documents?: TripDocument[] | null;
-  /** The before-you-go list; absent or null when the file says nothing about it. */
-  checklist?: ChecklistItem[] | null;
 }
 
 // — The file's own shapes ———————————————————————————————————————————————
@@ -104,7 +101,6 @@ export interface ArchiveTrip {
   ideas: ArchiveIdea[];
   costs: ArchiveCosts | null;
   documents: ArchiveDocument[] | null;
-  checklist: ArchiveCheck[] | null;
 }
 
 export interface ArchiveDocument {
@@ -118,14 +114,6 @@ export interface ArchiveDocument {
   data: string;
   code: string | null;
   added: number;
-}
-
-export interface ArchiveCheck {
-  id: string;
-  text: string;
-  done: boolean;
-  /** Whose line it is; absent for the shared list. */
-  traveler?: string | null;
 }
 
 export interface ArchiveCosts {
@@ -392,13 +380,6 @@ const DOCUMENT: Schema = [
   opt('added', 'number', 0)
 ];
 
-const CHECK: Schema = [
-  req('id', 'string'),
-  req('text', 'string'),
-  opt('done', 'boolean', false),
-  nul('traveler', 'string')
-];
-
 const TRIP: Schema = [
   req('id', 'string'),
   req('name', 'string'),
@@ -411,8 +392,7 @@ const TRIP: Schema = [
   opt('segments', { list: SEGMENT }, []),
   opt('ideas', { list: IDEA }, []),
   nul('costs', COSTS),
-  nul('documents', { list: DOCUMENT }),
-  nul('checklist', { list: CHECK })
+  nul('documents', { list: DOCUMENT })
 ];
 
 const ARCHIVE: Schema = [
@@ -548,10 +528,7 @@ export function archiveOf(
           data: d.dataBase64,
           code: d.code,
           added: d.addedAtMillis
-        })) ?? null,
-      checklist:
-        b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done, traveler: c.travelerId ?? null })) ??
-        null
+        })) ?? null
     }))
   };
 }
@@ -649,16 +626,7 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
             dataBase64: d.data,
             code: d.code,
             addedAtMillis: d.added
-          })) ?? null,
-      checklist:
-        t.checklist?.map((c, position) => ({
-          id: c.id,
-          tripId: t.id,
-          text: c.text,
-          done: c.done,
-          position,
-          travelerId: c.traveler ?? null
-        })) ?? null
+          })) ?? null
     });
   }
   return out;

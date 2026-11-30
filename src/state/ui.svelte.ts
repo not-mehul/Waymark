@@ -29,7 +29,7 @@ export type Screen =
     };
 
 /** The trip's own screens beyond its tabs, reached from its menu. */
-export type TripView = 'map' | 'numbers' | 'notes' | 'checklist';
+export type TripView = 'map' | 'numbers' | 'notes';
 
 /** Where Back goes from a screen: a booking returns to its trip, People to Settings, anything else to the shelf. */
 export function parentOf(screen: Screen): Screen | null {

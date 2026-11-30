@@ -9,13 +9,12 @@ import {
 } from '../../src/share/trip-archive';
 import { date, sample } from '../helpers';
 
-const a: TripBundle = { ...sample(date(2026, 5, 14)), costs: null, documents: [], checklist: [] };
+const a: TripBundle = { ...sample(date(2026, 5, 14)), costs: null, documents: [] };
 const b: TripBundle = {
   ...sample(date(2026, 9, 1)),
   trip: { ...sample(date(2026, 9, 1)).trip, id: 'trip-b', name: 'Autumn' },
   costs: null,
-  documents: [],
-  checklist: []
+  documents: []
 };
 const renamed = (t: TripBundle, name: string): TripBundle => ({ ...t, trip: { ...t.trip, name } });
 const baseOf = (...trips: TripBundle[]): SyncBase =>

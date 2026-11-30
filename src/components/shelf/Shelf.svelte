@@ -138,10 +138,10 @@
       </div>
     {/if}
 
-    <!-- Put-away trips stay out of sight until asked for: kept, not shelved. -->
+    <!-- Archived trips stay out of sight until asked for: kept, not shelved. -->
     {#if shelf.archived.length > 0}
       <button type="button" class="link-button" onclick={() => (showArchived = !showArchived)}>
-        {showArchived ? 'Hide what is put away' : `Put away (${shelf.archived.length})`}
+        {showArchived ? 'Hide archived' : `Archived (${shelf.archived.length})`}
       </button>
       {#if showArchived}
         <div class="trip-grid">

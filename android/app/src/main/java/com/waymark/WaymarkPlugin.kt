@@ -260,6 +260,19 @@ class WaymarkPlugin : Plugin() {
         true
     }
 
+    /** A file made on the page as bytes (base64), to the share sheet. */
+    @PluginMethod
+    fun shareBytes(call: PluginCall) = respond(call) {
+        Exports.share(
+            activity,
+            name = call.require("name"),
+            bytes = Base64.decode(call.require("data"), Base64.DEFAULT),
+            mime = call.getString("type")?.ifEmpty { null } ?: "application/octet-stream",
+            title = call.getString("title") ?: call.require("name"),
+        )
+        true
+    }
+
     @PluginMethod
     fun print(call: PluginCall) = respond(call) {
         suspendCancellableCoroutine { done ->

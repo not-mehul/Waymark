@@ -9,7 +9,6 @@ import type { TripModel } from '../../state/trip.svelte';
 export type TripSheet =
   | { name: 'menu' }
   | { name: 'edit' }
-  | { name: 'copy' }
   | { name: 'reminders' }
   | { name: 'online' }
   | { name: 'delete' }

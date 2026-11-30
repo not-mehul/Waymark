@@ -8,7 +8,7 @@
   import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
-  import { TabRail } from 'dusk-dawn';
+  import IconTabs from '../ui/IconTabs.svelte';
   import { useTrip } from './context';
   import CostsTab from './CostsTab.svelte';
   import IdeasTab from './IdeasTab.svelte';
@@ -46,7 +46,7 @@
       <h1 class="t-card-title ellipsis" id="trip-title">{trip?.name ?? '…'}</h1>
       {#if trip}
         <span class="t-data-small">
-          {dateRange(tripStartDate(trip), tripEndDate(trip))}{trip.archived ? ' · put away' : ''}
+          {dateRange(tripStartDate(trip), tripEndDate(trip))}{trip.archived ? ' · archived' : ''}
         </span>
       {/if}
     </div>
@@ -66,7 +66,7 @@
     />
   {/if}
 
-  <TabRail
+  <IconTabs
     tabs={TRIP_TABS}
     value={model.tab}
     label="Views of this trip"

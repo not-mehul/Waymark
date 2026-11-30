@@ -1,8 +1,6 @@
-// What a trip asks of its travelers before they leave: a packing list to
-// start from, and the passports and visas that run out too soon.
+// The passports and visas that run out too soon for a trip.
 
 import { Temporal } from 'temporal-polyfill';
-import { countryOf } from '../catalog/countries';
 import { parseDate, type LocalDate } from './time';
 import {
   displayName,
@@ -12,25 +10,6 @@ import {
   type Traveler,
   type TripDossier
 } from './model';
-import { destinations } from './time-at-place';
-
-/** Lines to start a list from, worked out from where the trip goes. */
-export function suggestedChecklist(dossier: TripDossier): string[] {
-  const lines = ['Passport', 'Travel insurance', 'Phone charger', 'Medication'];
-  const home = dossier.segments[0] ? countryOf(dossier.segments[0].origin) : null;
-  const abroad = destinations(dossier)
-    .map((s) => countryOf(s.place))
-    .filter((c) => c !== null && c.code !== home?.code);
-  const plugs = new Set(abroad.flatMap((c) => c!.plugTypes));
-  const homePlugs = new Set(home?.plugTypes ?? []);
-  const needed = [...plugs].filter((p) => !homePlugs.has(p)).sort();
-  if (needed.length > 0) lines.push(`Plug adapter (Type ${needed.join(' / ')})`);
-  const currencies = [...new Set(abroad.map((c) => c!.currencyCode))].filter((c) => c !== home?.currencyCode);
-  if (currencies.length > 0) lines.push(`Some ${currencies.join(' and ')} in cash`);
-  if (dossier.segments.some((s) => s.kind === 'FLIGHT')) lines.push('Check in online');
-  lines.push('Offline maps downloaded');
-  return lines;
-}
 
 export type DocProblem = 'EXPIRED_BEFORE' | 'EXPIRES_DURING' | 'UNDER_SIX_MONTHS';
 

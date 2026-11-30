@@ -2,6 +2,7 @@
   // The single column the whole app exists to produce: days in order, the
   // time in the left gutter in mono, and the awkward gaps between bookings
   // named rather than left blank.
+  import { segmentIcon } from '../../util/segment-icon';
   import { airlineName } from '../../catalog/airlines';
   import { RISK_LABEL } from '../../domain/connection-risk';
   import {
@@ -31,18 +32,7 @@
   const party = $derived(model.party);
   const initialsById = $derived(new Map(party.map((t) => [t.id, initials(t)])));
 
-  function iconFor(s: Segment): IconName {
-    switch (s.kind) {
-      case 'FLIGHT':
-        return 'plane';
-      case 'LODGING':
-        return 'bed';
-      case 'GROUND':
-        return s.mode === 'TRAIN' || s.mode === 'TRANSIT' ? 'train' : 'car';
-      case 'EXPERIENCE':
-        return 'compass';
-    }
-  }
+  const iconFor = segmentIcon;
 
   function headline(s: Segment, role: EventRole): string {
     switch (s.kind) {

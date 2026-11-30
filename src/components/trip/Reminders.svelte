@@ -1,13 +1,11 @@
 <script lang="ts">
-  // How far ahead of each kind of booking to be told about it. "Off" is the
-  // first choice rather than a separate switch: switching a category off is
-  // choosing a lead time. They fire from the Android app (phase 5); here they
-  // are only chosen.
+  // One row per kind of reminder: a switch, and while it is on, how long
+  // before. Switching one on brings back its usual lead.
   import {
     isOn,
+    LEAD_OFF,
     REMINDER_CATEGORIES,
     REMINDER_CATEGORY,
-    type Lead,
     type ReminderCategory
   } from '../../domain/reminders';
   import { duration } from '../../domain/time-text';
@@ -25,39 +23,105 @@
     STAYS: 'bed',
     CANCELLATION: 'calendar'
   };
-  const label = (lead: Lead) => (isOn(lead) ? duration(lead) : 'Off');
+
+  function toggle(category: ReminderCategory) {
+    const info = REMINDER_CATEGORY[category];
+    if (isOn(settings.reminders.get(category))) settings.setLead(category, LEAD_OFF);
+    else
+      settings.setLead(category, isOn(info.default) ? info.default : (info.choices.find(isOn) ?? LEAD_OFF));
+  }
 </script>
 
-<ModalHead eyebrow={settings.reminders.anyOn ? 'Before it happens' : 'All off'} title="Reminders" />
-<ul class="menu-list">
+<ModalHead title="Reminders" />
+<ul class="reminder-list">
   {#each REMINDER_CATEGORIES as category (category)}
     {@const info = REMINDER_CATEGORY[category]}
     {@const lead = settings.reminders.get(category)}
-    <li class="reminder-row">
-      <div class="menu-item static" class:off={!isOn(lead)}>
-        <Icon name={ICON[category]} />
-        <div class="menu-text">
-          <span class="t-body-small">{info.label}</span>
-          <span class="t-hint">{info.detail}</span>
-        </div>
-        <span class="t-data-small lead">{label(lead)}</span>
-      </div>
-      <div class="chip-row" role="group" aria-label="{info.label}: how long before">
-        {#each info.choices as choice (choice)}
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={choice === lead}
-            onclick={() => settings.setLead(category, choice)}>{label(choice)}</button
+    {@const on = isOn(lead)}
+    <li class="reminder-row" class:off={!on}>
+      <Icon name={ICON[category]} />
+      <span class="reminder-label">{info.label}</span>
+      {#if on}
+        <span class="select-wrap">
+          <select
+            class="lead"
+            aria-label="{info.label}: how long before"
+            value={lead}
+            onchange={(ev) => settings.setLead(category, Number(ev.currentTarget.value))}
           >
-        {/each}
-      </div>
+            {#each info.choices.filter(isOn) as choice (choice)}
+              <option value={choice}>{duration(choice)}</option>
+            {/each}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+      {/if}
+      <button
+        type="button"
+        class="switch-row reminder-switch"
+        role="switch"
+        aria-checked={on}
+        aria-label={info.label}
+        onclick={() => toggle(category)}
+      >
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+      </button>
     </li>
   {/each}
 </ul>
 
 <style>
+  .reminder-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
   .reminder-row {
-    padding-bottom: var(--space-2);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 56px;
+    border-bottom: 1px solid var(--border-faint);
+    color: var(--text-heading);
+  }
+  .reminder-row:last-child {
+    border-bottom: 0;
+  }
+  .reminder-row.off {
+    color: var(--text-dim);
+  }
+  .reminder-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .lead {
+    min-height: 36px;
+    padding: 0 var(--space-6) 0 var(--space-3);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-round);
+    background: var(--chip-bg);
+    color: var(--text-heading);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    appearance: none;
+  }
+  .select-wrap :global(svg) {
+    position: absolute;
+    right: var(--space-2);
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+  }
+  .reminder-switch {
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    flex: none;
   }
 </style>

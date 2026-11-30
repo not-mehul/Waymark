@@ -153,7 +153,7 @@ export interface Traveler {
   /** Frequent-flyer and hotel programme numbers, as printed: "BA 12345678". */
   loyaltyRefs: string[];
   contactPhone: string | null;
-  /** Passports and visas, each with the day it runs out: what the checklist warns about. */
+  /** Passports and visas, each with the day it runs out: what the person view warns about. */
   identityDocs: IdentityDoc[];
 }
 
@@ -879,19 +879,3 @@ export interface TripDocument {
 export const isPicture = (d: Pick<TripDocument, 'mime'>) => d.mime.startsWith('image/');
 
 // — Before you go ———————————————————————————————————————————————————————
-
-/** One line of a trip's packing and before-you-go list. */
-export interface ChecklistItem {
-  id: string;
-  tripId: string;
-  text: string;
-  done: boolean;
-  position: number;
-  /** Whose it is to pack or do; null for the party's shared list. */
-  travelerId: string | null;
-}
-
-/** A line saved before lines had owners is the shared list's. */
-export function checklistItemOf(row: ChecklistItem): ChecklistItem {
-  return { ...row, travelerId: row.travelerId ?? null };
-}

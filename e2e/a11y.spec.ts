@@ -48,21 +48,6 @@ test('a trip, its menu and a booking', async ({ page }) => {
   await holdsAtDoubleText(page);
 });
 
-test('before you go: the list, and a passport that runs out', async ({ page }) => {
-  await openExample(page);
-  await page
-    .getByRole('navigation', { name: 'More of this trip' })
-    .getByRole('button', { name: /Before you go/ })
-    .click();
-  await expect(page.locator('#checklist-title')).toBeVisible();
-  await page.getByRole('button', { name: 'Add them all' }).click();
-  const passport = page.getByRole('checkbox', { name: 'Passport' });
-  await passport.click();
-  await expect(passport).toHaveAttribute('aria-checked', 'true');
-  await noViolations(page);
-  await holdsAtDoubleText(page);
-});
-
 test('settings: theme, backup and permissions', async ({ page }) => {
   await openExample(page);
   await page.getByRole('button', { name: 'Back to trips' }).click();
@@ -84,7 +69,7 @@ test('settings: theme, backup and permissions', async ({ page }) => {
 test('the timeline, every tab and the overview at 200% text', async ({ page }) => {
   await openExample(page);
   await holdsAtDoubleText(page);
-  for (const name of ['Ideas', 'Party', 'Costs']) {
+  for (const name of ['Ideas', 'Party', 'Expenses']) {
     await page.getByRole('tab', { name }).click();
     await holdsAtDoubleText(page);
   }

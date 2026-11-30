@@ -4,9 +4,20 @@
   // map shows, leg by leg, with the distance each covers and a way into the
   // booking. It is one tap away for everyone, because "which leg was the
   // long one" is easier read than looked for.
-  import { destinationOf, nights, segmentStart, segmentTitle } from '../../domain/model';
+  import {
+    destinationOf,
+    nights,
+    segmentStart,
+    segmentTitle,
+    tripEndDate,
+    tripStartDate
+  } from '../../domain/model';
+  import { tripFileStem } from '../../domain/file-name';
+  import { callNative } from '../../platform/native';
+  import { plural } from '../../state/shelf';
+  import { cardData, drawShareCard } from './share-card';
   import { formatDistance } from '../../domain/geo';
-  import { dayCompact } from '../../domain/time-text';
+  import { dateRange, dayCompact } from '../../domain/time-text';
   import { chartPlaces, chartRoutes, legDistance, mapLegs, mapStays } from '../../state/map';
   import { layout } from '../../state/layout.svelte';
   import { ui } from '../../state/ui.svelte';
@@ -27,6 +38,36 @@
   const total = $derived(legs.map(legDistance).reduce<number>((sum, km) => sum + (km ?? 0), 0));
 
   const back = () => ui.go({ name: 'trip', tripId: model.tripId });
+
+  /** The map as it is now, chart or globe, on a card in the theme, the way up the phone is held. */
+  async function shareMap() {
+    const canvas = document.querySelector<HTMLCanvasElement>('.world-map canvas');
+    const d = model.dossier;
+    if (!canvas || !d) return;
+    const card = drawShareCard(
+      canvas,
+      {
+        title: d.trip.name,
+        dates: dateRange(tripStartDate(d.trip), tripEndDate(d.trip)),
+        places: d.trip.destinationSummary,
+        stats: [total > 0 ? formatDistance(total) : null, plural(legs.length, 'leg')]
+          .filter((s) => s !== null)
+          .join(' · ')
+      },
+      innerHeight >= innerWidth
+    );
+    try {
+      await callNative('shareBytes', {
+        name: `${tripFileStem(d)}-map.png`,
+        data: cardData(card),
+        type: 'image/png',
+        title: d.trip.name
+      });
+    } catch (err) {
+      console.error('Sharing the map', err);
+      ui.notify('The map could not be shared.', 'error');
+    }
+  }
   const openSegment = (segmentId: string) => ui.go({ name: 'trip', tripId: model.tripId, segmentId });
 </script>
 
@@ -92,16 +133,21 @@
       <button type="button" class="btn-icon map-button" aria-label="Back" onclick={back}>
         <Icon name="arrowLeft" />
       </button>
-      {#if !layout.wide}
-        <button
-          type="button"
-          class="btn-icon map-button"
-          aria-label="Show as a list"
-          onclick={() => (asList = true)}
-        >
-          <Icon name="list" />
+      <span class="map-actions">
+        <button type="button" class="btn-icon map-button" aria-label="Share the map" onclick={shareMap}>
+          <Icon name="share" />
         </button>
-      {/if}
+        {#if !layout.wide}
+          <button
+            type="button"
+            class="btn-icon map-button"
+            aria-label="Show as a list"
+            onclick={() => (asList = true)}
+          >
+            <Icon name="list" />
+          </button>
+        {/if}
+      </span>
     </div>
     <div class="segmented map-projection" role="radiogroup" aria-label="Projection">
       <button
@@ -127,6 +173,10 @@
 {/if}
 
 <style>
+  .map-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
   .map-screen {
     position: fixed;
     inset: 0;

@@ -6,7 +6,7 @@ import { date, sample } from '../helpers';
 
 const base = (): TripBundle => {
   const s = sample();
-  return { ...s, costs: tripCosts(), documents: [], checklist: [] };
+  return { ...s, costs: tripCosts(), documents: [] };
 };
 
 describe('Merging a trip on import', () => {
@@ -60,7 +60,7 @@ describe('Merging a trip on import', () => {
   it('a file that says nothing about costs leaves them as they are', () => {
     const here = base();
     here.costs = tripCosts({ settleCurrency: 'USD' });
-    const file = { ...base(), costs: null, documents: null, checklist: null };
+    const file = { ...base(), costs: null, documents: null };
     const { bundle } = mergeBundles(here, file);
     expect(bundle.costs!.settleCurrency).toBe('USD');
     expect(bundle.documents).toEqual([]);
