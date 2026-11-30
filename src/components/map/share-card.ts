@@ -26,14 +26,15 @@ const MARK = {
 
 function tokens() {
   const css = getComputedStyle(document.documentElement);
-  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  // The page always carries the theme's tokens; a fallback is only for the fonts.
+  const v = (name: string, fallback = '') => css.getPropertyValue(name).trim() || fallback;
   return {
-    top: v('--bg-grad-top', '#14110e'),
-    bottom: v('--bg-grad-bot', '#0c0a08'),
-    heading: v('--text-heading', '#f5ecd9'),
-    dim: v('--text-dim', '#a8a29e'),
-    amber: v('--accent-amber', '#d4a574'),
-    water: v('--map-water', '#0e1316'),
+    top: v('--bg-grad-top'),
+    bottom: v('--bg-grad-bot'),
+    heading: v('--text-heading'),
+    dim: v('--text-dim'),
+    amber: v('--accent-amber'),
+    water: v('--map-water'),
     serif: v('--font-serif', 'Georgia, serif'),
     mono: v('--font-mono', 'monospace')
   };

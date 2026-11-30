@@ -50,7 +50,7 @@
   }
 </script>
 
-<ModalHead eyebrow="Costs" title="Budget" />
+<ModalHead eyebrow="Expenses" title="Budget" />
 <form
   class="modal-form"
   onsubmit={(ev) => {

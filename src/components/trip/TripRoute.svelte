@@ -20,6 +20,7 @@
   import Modal from '../ui/Modal.svelte';
   import { provideTrip, type TripSheet } from './context';
   import TravelerProfile from '../people/TravelerProfile.svelte';
+  import TripPerson from './TripPerson.svelte';
   import AddPlan from './AddPlan.svelte';
   import AddIdea from './AddIdea.svelte';
   import CurrencySheet from './CurrencySheet.svelte';
@@ -161,12 +162,9 @@
       {:else if current.name === 'addTraveler'}
         <AddTraveler />
       {:else if current.name === 'editTraveler'}
-        {@const traveler = current.traveler}
-        <TravelerProfile
-          {traveler}
-          onclose={close}
-          onremove={() => open({ name: 'removeTraveler', traveler })}
-        />
+        <TravelerProfile traveler={current.traveler} onclose={close} />
+      {:else if current.name === 'person'}
+        <TripPerson traveler={current.traveler} />
       {:else if current.name === 'removeTraveler'}
         <RemoveTraveler traveler={current.traveler} />
       {:else if current.name === 'addPlan'}

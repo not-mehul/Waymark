@@ -31,21 +31,18 @@
   }
 </script>
 
-<ModalHead eyebrow="Put it on the day" title={idea.title} />
+<ModalHead eyebrow="Schedule" title={idea.title} />
 <div class="modal-form">
-  <p class="t-hint">{idea.note ?? 'It moves to the timeline and off the list.'}</p>
   <DateField label="Date" id="schedule-date" value={date} onchange={(d) => (date = d)} />
   <TimeField label="From" id="schedule-time" value={time} onchange={(t) => (time = t)} />
   <Field
-    label="How long, in minutes"
+    label="Minutes"
     id="schedule-minutes"
     mono
     inputmode="numeric"
     placeholder="e.g. 90"
     bind:value={minutesText}
   />
-  <button type="button" class="btn btn-primary btn-block" disabled={!time} onclick={schedule}
-    >Schedule it</button
+  <button type="button" class="btn btn-primary btn-block" disabled={!time} onclick={schedule}>Schedule</button
   >
-  <button type="button" class="btn btn-muted btn-block" onclick={close}>Not now</button>
 </div>

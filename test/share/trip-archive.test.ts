@@ -250,3 +250,17 @@ it('a file from before the packing list went still opens, its list left behind',
   expect(back.trip.name).toBe(sample().trip.name);
   expect('checklist' in back).toBe(false);
 });
+
+it('an idea’s price and a note about someone on the trip go through a file', () => {
+  const [first, ...others] = trip.ideas;
+  const who = trip.travelers[0]!.id;
+  const priced = {
+    ...trip,
+    trip: { ...trip.trip, partyNotes: { [who]: 'Arrives a day late', stranger: 'Not on this trip' } },
+    ideas: [{ ...first!, cost: { minor: 1450, currency: 'EUR' } }, ...others]
+  };
+  const back = onlyBundle(bundlesOf(decodeArchive(encodeArchive(archiveOf([priced], 1)))));
+  expect(back.ideas[0]!.cost).toEqual({ minor: 1450, currency: 'EUR' });
+  expect(back.ideas[1]?.cost ?? null).toBeNull();
+  expect(back.trip.partyNotes).toEqual({ [who]: 'Arrives a day late' });
+});

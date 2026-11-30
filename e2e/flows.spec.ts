@@ -126,15 +126,15 @@ test('an expense split between two, and the payment that squares it', async ({ p
     await page.getByRole('button', { name: 'Add traveler' }).click();
     await page.getByLabel('Full name').fill(name);
     await page.getByRole('button', { name: 'Add', exact: true }).click();
-    await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
 
   await page.getByRole('tab', { name: 'Expenses' }).click();
   await page.getByRole('button', { name: 'Add an expense' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Add an expense' });
+  const sheet = page.getByRole('dialog', { name: 'Add expense' });
   await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
-  await sheet.getByLabel('What it was').fill('Dinner at the taberna');
-  await sheet.getByLabel('How much, in USD').fill('84.50');
+  await sheet.getByLabel('What').fill('Dinner at the taberna');
+  await sheet.getByLabel('Amount (USD)').fill('84.50');
   await sheet.getByRole('button', { name: 'Save' }).click();
 
   const costs = page.getByRole('tabpanel', { name: 'Expenses' });
@@ -146,7 +146,7 @@ test('an expense split between two, and the payment that squares it', async ({ p
 
   // Editing who it was for moves the whole bill onto one person.
   await costs.getByRole('button', { name: /^Dinner at the taberna/ }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit the expense' });
+  const edit = page.getByRole('dialog', { name: 'Edit expense' });
   const forGroup = edit.getByRole('button', { name: 'Mehul Sen' }).last();
   await forGroup.click();
   await expect(forGroup).toHaveAttribute('aria-pressed', 'false');
@@ -219,13 +219,13 @@ test('a booking’s price goes to costs, split by shares, and a payment back squ
   await expect(page.getByRole('button', { name: /Call/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Website/ })).toContainText('bloomsbury.example/manage');
   await expect(page.getByRole('button', { name: /Open in maps/ })).toBeVisible();
-  await page.getByRole('button', { name: /Add to costs/ }).click();
+  await page.getByRole('button', { name: /^Expense$/ }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.locator('#expense-amount')).toHaveValue('540.00');
-  await sheet.getByRole('radio', { name: 'By shares' }).click();
+  await sheet.getByRole('radio', { name: 'Shares' }).click();
   await sheet.getByLabel('Mara').fill('2');
   await sheet.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('button', { name: /In costs/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /In expenses/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^Back/ }).first().click();
   await page.getByRole('tab', { name: 'Expenses' }).click();

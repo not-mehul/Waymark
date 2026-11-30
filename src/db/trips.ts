@@ -59,7 +59,6 @@ function withBlanksFilled(mine: Traveler, theirs: Traveler): Traveler {
     ...mine,
     nickname: mine.nickname ?? theirs.nickname,
     seatPreference: mine.seatPreference === 'NONE' ? theirs.seatPreference : mine.seatPreference,
-    mealPreference: mine.mealPreference ?? theirs.mealPreference,
     loyaltyRefs: mine.loyaltyRefs.length > 0 ? mine.loyaltyRefs : [...theirs.loyaltyRefs],
     contactPhone: mine.contactPhone ?? theirs.contactPhone,
     identityDocs: mine.identityDocs.length > 0 ? mine.identityDocs : [...theirs.identityDocs]

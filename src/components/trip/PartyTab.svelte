@@ -2,17 +2,10 @@
   // Who is travelling, what each of them is actually booked on, and the
   // windows where the party is not together.
   import { coverage, splitMinutes, type SplitWindow } from '../../domain/party-split';
-  import {
-    displayName,
-    initials,
-    partyById,
-    segmentStart,
-    segmentTitle,
-    type Segment
-  } from '../../domain/model';
+  import { displayName, initials, partyById } from '../../domain/model';
   import { zonedAt } from '../../domain/time';
-  import { clock, dayCompact, duration } from '../../domain/time-text';
-  import { profileSummary } from '../../state/shelf';
+  import { clock, duration } from '../../domain/time-text';
+  import { plural } from '../../state/shelf';
   import Icon from '../ui/Icon.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
@@ -37,14 +30,8 @@
       'UTC'
     );
   }
-  /** Two trains on the same route need their day and time to tell apart. */
-  const missedLabel = (s: Segment) => {
-    const at = segmentStart(s);
-    return `${segmentTitle(s)} · ${dayCompact(at.toPlainDate())} ${clock(at)}`;
-  };
   const span = (w: SplitWindow) =>
     `${clock(zonedAt(w.startMillis, zoneAt(w.startMillis)))} – ${clock(zonedAt(w.endMillis, zoneAt(w.endMillis)))}`;
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 </script>
 
 <div class="tab-body">
@@ -55,49 +42,28 @@
   <SectionHeader label="Travelers" />
   {#each entries as entry (entry.traveler.id)}
     {@const t = entry.traveler}
-    {@const summary = profileSummary(t)}
     {@const dim = model.travelerFilter !== null && model.travelerFilter !== t.id}
-    <div class="panel traveler-card">
-      <div class="person-row">
-        <button
-          type="button"
-          class="traveler-filter"
-          aria-label="Show only {displayName(t)}'s bookings"
-          onclick={() => {
-            model.showOnly(t.id);
-            model.tab = 'TIMELINE';
-          }}
+    <button
+      type="button"
+      class="panel traveler-card row-opens"
+      onclick={() => open({ name: 'person', traveler: t })}
+    >
+      <span class="party-mark large" class:dim>{initials(t)}</span>
+      <span class="menu-text">
+        <span class="t-card-title">{t.fullName}</span>
+        <span class="t-data-small"
+          >{plural(entry.flightCount, 'flight')} · {plural(entry.segmentCount, 'plan')}{entry.hasLodging
+            ? ''
+            : ' · no stay'}</span
         >
-          <span class="party-mark large" class:dim>{initials(t)}</span>
-          <span class="t-card-title">{t.fullName}</span>
-        </button>
-        <button
-          type="button"
-          class="btn-icon"
-          aria-label="Edit {displayName(t)}"
-          onclick={() => open({ name: 'editTraveler', traveler: t })}><Icon name="edit" /></button
-        >
-      </div>
-      <p class="t-data-small">
-        {plural(entry.flightCount, 'flight')} · {plural(entry.segmentCount, 'booking')}{entry.hasLodging
-          ? ''
-          : ' · no lodging'}
-      </p>
-      {#if summary}<p class="t-hint">{summary}</p>{/if}
-      {#if entry.missingFromSegments.length > 0}
-        <div class="facts">
-          <div>
-            <span class="t-field-label">Not travelling on</span>
-            <span class="t-hint dim">{entry.missingFromSegments.map(missedLabel).join(', ')}</span>
-          </div>
-        </div>
-      {/if}
-    </div>
+      </span>
+      <Icon name="chevronRight" />
+    </button>
   {/each}
 
   <SectionHeader label="Apart" />
   {#if model.splits.length === 0}
-    <div class="panel faint"><p class="t-hint">The party stays together for the whole trip.</p></div>
+    <div class="panel faint"><p class="t-hint">Together throughout.</p></div>
   {:else}
     {#each model.splits as window (window.startMillis)}
       <div class="panel split">
@@ -134,20 +100,10 @@
 <style>
   .traveler-card {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .traveler-filter {
-    flex: 1;
-    min-width: 0;
-    display: flex;
     align-items: center;
     gap: var(--space-3);
+    width: 100%;
     text-align: left;
-    border-radius: var(--radius);
-  }
-  .traveler-filter:focus-visible {
-    outline: 2px solid var(--focus-ring);
   }
   .split-head {
     display: flex;

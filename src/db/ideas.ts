@@ -8,11 +8,13 @@ import {
   type Idea,
   type IdeaKind,
   type IdeaStatus,
+  type Money,
   type Place,
-  type PriceBand
+  type PriceBand,
+  type Segment
 } from '../domain/model';
 import type { LocalDate, LocalTime } from '../domain/time';
-import { ideaOf, ideaRow, type WaymarkDb } from './database';
+import { ideaOf, ideaRow, segmentOf, type WaymarkDb } from './database';
 import { newId } from './trips';
 
 export interface NewIdea {
@@ -24,6 +26,7 @@ export interface NewIdea {
   typicalMinutes?: number | null;
   interestedTravelerIds?: string[];
   priceBand?: PriceBand | null;
+  cost?: Money | null;
   bestTime?: string | null;
 }
 
@@ -72,6 +75,7 @@ export class IdeaRepository {
       place: fields.place ?? null,
       note: blankToNull(fields.note),
       priceBand: fields.priceBand ?? null,
+      cost: fields.cost ?? null,
       typicalMinutes: fields.typicalMinutes ?? null,
       bestTime: blankToNull(fields.bestTime),
       plannedDate: null,
@@ -114,6 +118,28 @@ export class IdeaRepository {
     const ids = existing.interestedTravelerIds;
     const next = ids.includes(travelerId) ? ids.filter((id) => id !== travelerId) : [...ids, travelerId];
     await this.save({ ...existing, interestedTravelerIds: next });
+  }
+
+  /** Take an idea off the timeline: its booking goes, and it is back on the list. Returns the booking. */
+  async unschedule(ideaId: string): Promise<Segment | null> {
+    const { db } = this;
+    return db.transaction('rw', db.ideas, db.segments, async () => {
+      const existing = await this.find(ideaId);
+      if (!existing?.scheduledSegmentId) return null;
+      const row = await db.segments.get(existing.scheduledSegmentId);
+      await db.segments.delete(existing.scheduledSegmentId);
+      await this.save({ ...existing, status: 'SAVED', scheduledSegmentId: null });
+      return row ? segmentOf(row) : null;
+    });
+  }
+
+  /** Undo for [unschedule]: the same booking back, and the idea tied to it again. */
+  async reschedule(idea: Idea, segment: Segment): Promise<void> {
+    const { db } = this;
+    await db.transaction('rw', db.ideas, db.segments, async () => {
+      await db.segments.put(segment);
+      await this.save({ ...idea, status: 'SCHEDULED', scheduledSegmentId: segment.id });
+    });
   }
 
   /**

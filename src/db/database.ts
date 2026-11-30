@@ -115,7 +115,11 @@ export function ideaRow(idea: Idea): IdeaRow {
 }
 
 export function ideaOf(row: IdeaRow): Idea {
-  return { ...row, plannedDate: row.plannedDate === null ? null : parseDate(row.plannedDate) };
+  return {
+    ...row,
+    cost: row.cost ?? null,
+    plannedDate: row.plannedDate === null ? null : parseDate(row.plannedDate)
+  };
 }
 
 export function expenseRow(expense: Expense): ExpenseRow {

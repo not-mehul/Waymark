@@ -333,7 +333,7 @@
                   type="button"
                   class="chip with-mark"
                   onclick={() => open({ name: 'expense', expense: inCosts })}
-                  ><Icon name="check" /> In costs</button
+                  ><Icon name="check" /> In expenses</button
                 >
               {:else}
                 {@const booking = segment}
@@ -341,7 +341,7 @@
                   type="button"
                   class="chip with-mark"
                   onclick={() => open({ name: 'expense', expense: null, fromBooking: booking })}
-                  ><Icon name="plus" /> Add to costs</button
+                  ><Icon name="plus" /> Expense</button
                 >
               {/if}
             </div>

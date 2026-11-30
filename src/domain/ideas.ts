@@ -11,7 +11,8 @@ import {
   type Idea,
   type IdeaKind,
   type IdeaStatus,
-  type Place
+  type Place,
+  type Segment
 } from './model';
 import { compareDates, zonedOf, zoneOrUtc, type LocalDate, type LocalTime } from './time';
 import { estimateBest, totalMinutes } from './transit';
@@ -119,6 +120,19 @@ export function scheduleIdea(
     note: idea.note,
     curatedBy: idea.bestTime
   });
+}
+
+/**
+ * The list as of [nowMillis]: an idea on the timeline whose booking has
+ * ended is done, without anyone having to say so.
+ */
+export function ideasAsOf(ideas: readonly Idea[], segments: readonly Segment[], nowMillis: number): Idea[] {
+  const ended = new Set(segments.filter((s) => s.endEpochMillis <= nowMillis).map((s) => s.id));
+  return ideas.map((i) =>
+    i.status === 'SCHEDULED' && i.scheduledSegmentId !== null && ended.has(i.scheduledSegmentId)
+      ? { ...i, status: 'DONE' }
+      : i
+  );
 }
 
 /** The list grouped by place, in visiting order where the trip supplies one. */

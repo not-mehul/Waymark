@@ -59,11 +59,10 @@ describe('profileSummary', () => {
       id: 't',
       fullName: 'Ada Lovelace',
       seatPreference: 'WINDOW',
-      mealPreference: 'Vegetarian',
       loyaltyRefs: ['BA 123', 'AF 456', 'LH 789'],
       contactPhone: '+44 20 7946 0000'
     });
-    expect(profileSummary(t)).toBe('Window · Vegetarian · BA 123 +2 · +44 20 7946 0000');
+    expect(profileSummary(t)).toBe('Window · BA 123 +2 · +44 20 7946 0000');
   });
 
   it('has nothing to say about a bare profile', () => {

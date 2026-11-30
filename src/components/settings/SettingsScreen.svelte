@@ -13,6 +13,7 @@
   import type { IconName } from '../../util/icons';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
+  import PriceMeter from './PriceMeter.svelte';
   import ThemeSetting from '../ui/ThemeSetting.svelte';
 
   /** The file picker lives in App, so it outlasts this screen's dialogs. */
@@ -108,6 +109,9 @@
       </button>
     {/each}
   </div>
+
+  <SectionHeader label="Prices" />
+  <div class="panel settings-group"><PriceMeter /></div>
 
   <SectionHeader label="Backup" />
   <div class="panel settings-group">

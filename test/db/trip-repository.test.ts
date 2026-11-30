@@ -3,10 +3,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CostRepository } from '../../src/db/costs';
 import { ideaRow, openDatabase, type ExpenseRow, type WaymarkDb } from '../../src/db/database';
+import { IdeaRepository } from '../../src/db/ideas';
 import { TripRepository } from '../../src/db/trips';
 import { copyCommon, type Segment } from '../../src/domain/model';
 import type { TripBundle } from '../../src/share/trip-archive';
-import { flightsIn, sample as buildSample } from '../helpers';
+import { date, flightsIn, sample as buildSample, t } from '../helpers';
 
 const sample = buildSample();
 const bundle: TripBundle = { ...sample, costs: null };
@@ -203,7 +204,7 @@ describe('Profiles in a trip somebody sent', () => {
     contactPhone: '+44 7700 900123',
     loyaltyRefs: ['BA 12345678'],
     identityDocs: [{ kind: 'PASSPORT' as const, label: 'UK passport', expires: '2034-01-31' }],
-    mealPreference: null
+    nickname: null
   };
   const theirCopy = {
     ...me,
@@ -211,7 +212,7 @@ describe('Profiles in a trip somebody sent', () => {
     contactPhone: null,
     loyaltyRefs: [],
     identityDocs: [{ kind: 'PASSPORT' as const, label: 'UK passport', expires: '2026-12-01' }],
-    mealPreference: 'Vegetarian'
+    nickname: 'Mara'
   };
   const sent = { ...bundle, travelers: [theirCopy, ...sample.travelers.slice(1)] };
 
@@ -223,7 +224,7 @@ describe('Profiles in a trip somebody sent', () => {
     expect(back.identityDocs).toEqual(mine.identityDocs);
     expect(back.loyaltyRefs).toEqual(['BA 12345678']);
     expect(back.contactPhone).toBe('+44 7700 900123');
-    expect(back.mealPreference).toBe('Vegetarian');
+    expect(back.nickname).toBe('Mara');
   });
 
   it('are put back as they were by a backup', async () => {
@@ -280,5 +281,22 @@ describe('Rows written before a field existed', () => {
     const costs = await new CostRepository(db).forTrip(sample.trip.id);
     expect(costs.expenses[0]).toMatchObject({ split: null, segmentId: null });
     expect(costs.budget).toEqual({ total: null, byCategory: {} });
+  });
+});
+
+describe('an idea taken off the timeline', () => {
+  it('loses its booking, goes back on the list, and Undo puts both back', async () => {
+    const ideas = new IdeaRepository(db);
+    const first = (await ideas.forTrip(sample.trip.id))[0]!;
+    const segmentId = await ideas.schedule(first, date(2026, 5, 18), t('10:00'), 'Europe/London', []);
+    const scheduled = (await ideas.find(first.id))!;
+    const removed = (await ideas.unschedule(first.id))!;
+    expect(removed.id).toBe(segmentId);
+    expect(await db.segments.get(segmentId)).toBeUndefined();
+    expect(await ideas.find(first.id)).toMatchObject({ status: 'SAVED', scheduledSegmentId: null });
+
+    await ideas.reschedule(scheduled, removed);
+    expect(await db.segments.get(segmentId)).toBeDefined();
+    expect(await ideas.find(first.id)).toMatchObject({ status: 'SCHEDULED', scheduledSegmentId: segmentId });
   });
 });

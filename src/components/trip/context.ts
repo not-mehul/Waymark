@@ -22,6 +22,7 @@ export type TripSheet =
   | { name: 'budget' }
   | { name: 'scheduleIdea'; idea: Idea }
   | { name: 'editTraveler'; traveler: Traveler }
+  | { name: 'person'; traveler: Traveler }
   | { name: 'removeTraveler'; traveler: Traveler }
   | { name: 'reference'; label: string; code: string }
   | { name: 'document'; documentId: string }

@@ -10,16 +10,8 @@
   import ModalHead from '../ui/ModalHead.svelte';
   import OptionChips from '../ui/OptionChips.svelte';
 
-  /**
-   * Closes the dialog it is in: the shelf's, unless a trip passes its own.
-   * Opened from a trip's party, it also offers to take the person off that
-   * trip, at the foot of the form rather than beside Edit on their card.
-   */
-  let {
-    traveler,
-    onclose = () => ui.close(),
-    onremove
-  }: { traveler: Traveler; onclose?: () => void; onremove?: () => void } = $props();
+  /** Closes the dialog it is in: the shelf's, unless a trip passes its own. */
+  let { traveler, onclose = () => ui.close() }: { traveler: Traveler; onclose?: () => void } = $props();
 
   // A draft: nothing changes until Save.
   // svelte-ignore state_referenced_locally
@@ -27,7 +19,6 @@
   let fullName = $state(original.fullName);
   let nickname = $state(original.nickname ?? '');
   let seat = $state(original.seatPreference);
-  let meal = $state(original.mealPreference ?? '');
   let loyalty = $state(original.loyaltyRefs.join('\n'));
   let phone = $state(original.contactPhone ?? '');
   let ids = $state<IdentityDoc[]>(original.identityDocs.map((d) => ({ ...d })));
@@ -43,7 +34,6 @@
       fullName: fullName.trim(),
       nickname: orNull(nickname),
       seatPreference: seat,
-      mealPreference: orNull(meal),
       loyaltyRefs: loyalty
         .split('\n')
         .map((line) => line.trim())
@@ -74,9 +64,8 @@
   />
   <Field label="Known as" id="traveler-nickname" placeholder="Optional" bind:value={nickname} />
   <OptionChips label="Seat" options={seats} bind:value={seat} />
-  <Field label="Meal" id="traveler-meal" placeholder="e.g. Vegetarian, no nuts" bind:value={meal} />
   <Field
-    label="Loyalty numbers, one per line"
+    label="Loyalty numbers"
     id="traveler-loyalty"
     placeholder="e.g. BA Executive Club 12345678"
     rows={3}
@@ -131,7 +120,6 @@
       >
       <button type="button" class="chip" onclick={() => addId('VISA')}><Icon name="plus" /> Visa</button>
     </div>
-    <span class="t-hint">Waymark warns on a trip's Before you go list when one runs out too soon.</span>
   </fieldset>
   <div class="btn-row">
     <button type="button" class="btn btn-muted" onclick={onclose}>Cancel</button>
@@ -139,11 +127,6 @@
       ><Icon name="check" /> Save</button
     >
   </div>
-  {#if onremove}
-    <button type="button" class="btn btn-danger btn-block" onclick={onremove}>
-      <Icon name="trash" /> Remove from this trip
-    </button>
-  {/if}
 </form>
 
 <style>

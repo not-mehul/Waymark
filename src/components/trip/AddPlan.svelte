@@ -283,29 +283,3 @@
     <StepFooter onback={() => (step = 2)} label="Add" enabled={segment !== null} finishing onforward={add} />
   {/if}
 </div>
-
-<style>
-  .kind-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
-  }
-  .kind-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-height: 104px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--corner-md);
-    background: var(--chip-bg);
-    color: var(--text-body);
-    font: inherit;
-    transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
-  }
-  .kind-tile :global(svg) {
-    width: 28px;
-    height: 28px;
-  }
-</style>

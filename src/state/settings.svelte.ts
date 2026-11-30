@@ -10,6 +10,7 @@ import {
   type ReminderCategory
 } from '../domain/reminders';
 import { setNativeTheme } from '../platform/native';
+import { DEFAULT_PRICE_THRESHOLDS, type PriceThresholds } from '../domain/model';
 
 export type ThemeChoice = 'SYSTEM' | 'DUSK' | 'DAWN';
 /** How often trips are backed up, to Documents/Waymark or the folder chosen. */
@@ -44,6 +45,8 @@ export class Settings {
   syncFolder = $state<{ uri: string; name: string } | null>(null);
   lastSyncAt = $state<number | null>(null);
   backupEvery = $state<BackupEvery>('WEEKLY');
+  /** Where an idea's price stops being Cheap and starts being a Splurge. */
+  prices = $state<PriceThresholds>({ ...DEFAULT_PRICE_THRESHOLDS });
   /** What the system asks for, while the theme follows it. */
   systemDark = $state(true);
 
@@ -61,6 +64,9 @@ export class Settings {
     this.lastSyncAt = numberOr(this.read('sync.last'));
     const every = this.read('backup.every');
     if (BACKUP_EVERY.includes(every as BackupEvery)) this.backupEvery = every as BackupEvery;
+    const cheap = numberOr(this.read('prices.cheap'));
+    const splurge = numberOr(this.read('prices.splurge'));
+    if (cheap !== null && splurge !== null && cheap >= 0 && splurge > cheap) this.prices = { cheap, splurge };
     try {
       const folder = JSON.parse(this.read('sync.folder') ?? 'null') as {
         uri?: unknown;
@@ -98,6 +104,15 @@ export class Settings {
   setBackupEvery(every: BackupEvery): void {
     this.backupEvery = every;
     this.write('backup.every', every);
+  }
+
+  /** Cheap under [cheap], Splurge from [splurge]; the two never cross. */
+  setPrices(cheap: number, splurge: number): void {
+    const low = Math.max(0, Math.round(cheap));
+    const high = Math.max(low + 1, Math.round(splurge));
+    this.prices = { cheap: low, splurge: high };
+    this.write('prices.cheap', String(low));
+    this.write('prices.splurge', String(high));
   }
 
   markNotificationsAsked(): void {

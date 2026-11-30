@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { ideaSections, ideaTally, ideasThatFit, pickIdea, scheduleIdea } from '../../src/domain/ideas';
-import { idea as ideaOf, place, segmentStart, type IdeaKind, type IdeaStatus } from '../../src/domain/model';
+import {
+  ideaSections,
+  ideaTally,
+  ideasAsOf,
+  ideasThatFit,
+  pickIdea,
+  scheduleIdea
+} from '../../src/domain/ideas';
+import {
+  idea as ideaOf,
+  ideaBand,
+  place,
+  priceBandOf,
+  segmentStart,
+  type IdeaKind,
+  type IdeaStatus,
+  type Segment
+} from '../../src/domain/model';
 import { date, sample, t } from '../helpers';
 
 const bundle = sample();
@@ -122,5 +138,30 @@ describe('pickIdea', () => {
 
   it('has nothing to pick from a finished list', () => {
     expect(pickIdea([list[2]!])).toBeNull();
+  });
+});
+
+describe('prices and what has happened', () => {
+  const thresholds = { cheap: 20, splurge: 80 };
+  const eur = (whole: number) => ({ minor: whole * 100, currency: 'EUR' });
+
+  it('a price falls in its band by the thresholds, nothing being free', () => {
+    expect(priceBandOf(eur(0), thresholds)).toBe('FREE');
+    expect(priceBandOf(eur(19), thresholds)).toBe('LOW');
+    expect(priceBandOf(eur(20), thresholds)).toBe('MEDIUM');
+    expect(priceBandOf(eur(80), thresholds)).toBe('HIGH');
+  });
+
+  it('a band given without a price is kept', () => {
+    expect(ideaBand({ cost: null, priceBand: 'HIGH' }, thresholds)).toBe('HIGH');
+    expect(ideaBand({ cost: eur(5), priceBand: 'HIGH' }, thresholds)).toBe('LOW');
+  });
+
+  it('an idea on the timeline is done once its booking has ended', () => {
+    const base = { id: 'i', tripId: 't', title: 'Soane', kind: 'SEE' as const, city: 'London' };
+    const booked = ideaOf({ ...base, status: 'SCHEDULED', scheduledSegmentId: 'seg' });
+    const ends = { id: 'seg', endEpochMillis: 1000 } as Segment;
+    expect(ideasAsOf([booked], [ends], 999)[0]!.status).toBe('SCHEDULED');
+    expect(ideasAsOf([booked], [ends], 1000)[0]!.status).toBe('DONE');
   });
 });

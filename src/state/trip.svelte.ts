@@ -21,7 +21,7 @@ import {
 } from '../domain/model';
 import { newId } from '../db/trips';
 import { buildTimeline } from '../domain/timeline';
-import { ideaSections, ideaTally, ideasByCity, ideasByDay } from '../domain/ideas';
+import { ideaSections, ideaTally, ideasAsOf, ideasByCity, ideasByDay } from '../domain/ideas';
 import type { LocalDate, LocalTime } from '../domain/time';
 import { CostsModel } from './costs.svelte';
 import { ideaFields, ideaZone, tripCities, tripDays, type IdeaDraft } from './idea-plan';
@@ -80,19 +80,24 @@ export class TripModel {
 
   readonly cities = $derived(tripCities(this.dossier));
   readonly days = $derived(tripDays(this.dossier));
-  readonly ideaTally = $derived(ideaTally(this.ideas));
+  /** The list as it stands: what was on the timeline and has happened is done. */
+  readonly shownIdeas = $derived(ideasAsOf(this.ideas, this.dossier?.segments ?? [], this.now));
+  readonly ideaTally = $derived(ideaTally(this.shownIdeas));
   readonly ideaSections = $derived(
-    ideaSections(this.ideas, { travelerFilter: this.travelerFilter, includeDismissed: this.showDismissed })
+    ideaSections(this.shownIdeas, {
+      travelerFilter: this.travelerFilter,
+      includeDismissed: this.showDismissed
+    })
   );
   readonly ideasByCity = $derived(
-    ideasByCity(this.ideas, {
+    ideasByCity(this.shownIdeas, {
       cityOrder: this.cities,
       travelerFilter: this.travelerFilter,
       includeDismissed: this.showDismissed
     })
   );
   readonly dayPlan = $derived(
-    ideasByDay(this.ideas, { travelerFilter: this.travelerFilter, includeDismissed: this.showDismissed })
+    ideasByDay(this.shownIdeas, { travelerFilter: this.travelerFilter, includeDismissed: this.showDismissed })
   );
 
   /** The Costs tab's half, read as long as the trip is open. */
@@ -177,7 +182,7 @@ export class TripModel {
 
   async addIdea(draft: IdeaDraft): Promise<void> {
     if (draft.title.trim() === '') return;
-    await ideas.add(this.tripId, ideaFields(draft, this.dossier));
+    await ideas.add(this.tripId, ideaFields(draft, this.dossier, this.costs.settle));
   }
 
   setIdeaStatus(ideaId: string, status: IdeaStatus): Promise<void> {
@@ -197,6 +202,26 @@ export class TripModel {
     const removed = await ideas.delete(ideaId);
     if (!removed) return;
     ui.notify(`Removed “${removed.title}”.`, 'info', { label: 'Undo', run: () => void ideas.save(removed) });
+  }
+
+  /** A note about one person, for this trip only. Empty takes it away. */
+  async setPartyNote(travelerId: string, note: string): Promise<void> {
+    const t = this.dossier?.trip;
+    if (!t) return;
+    const notes = { ...(t.partyNotes ?? {}) };
+    if (note.trim() === '') delete notes[travelerId];
+    else notes[travelerId] = note.trim();
+    await trips.saveTrip({ ...t, partyNotes: notes });
+  }
+
+  /** Off the timeline and back on the list; Undo puts it back where it was. */
+  async unscheduleIdea(idea: Idea): Promise<void> {
+    const removed = await ideas.unschedule(idea.id);
+    if (!removed) return;
+    ui.notify(`“${idea.title}” is back on the list.`, 'info', {
+      label: 'Undo',
+      run: () => void ideas.reschedule(idea, removed)
+    });
   }
 
   /** Put an idea on the timeline, on the clock of the place it happens. */

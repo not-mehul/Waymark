@@ -92,6 +92,8 @@ export interface Trip {
   endEpochMillis: number;
   homeZoneId: string;
   archived: boolean;
+  /** What is worth knowing about someone on this trip only, by traveler id. */
+  partyNotes?: Record<string, string>;
 }
 
 export function trip(
@@ -149,7 +151,6 @@ export interface Traveler {
   fullName: string;
   nickname: string | null;
   seatPreference: SeatPreference;
-  mealPreference: string | null;
   /** Frequent-flyer and hotel programme numbers, as printed: "BA 12345678". */
   loyaltyRefs: string[];
   contactPhone: string | null;
@@ -171,7 +172,6 @@ export function traveler(fields: Partial<Traveler> & { id: string; fullName: str
   return {
     nickname: null,
     seatPreference: 'NONE',
-    mealPreference: null,
     loyaltyRefs: [],
     contactPhone: null,
     identityDocs: [],
@@ -526,6 +526,29 @@ export const IDEA_STATUSES: readonly IdeaStatus[] = ['SAVED', 'SCHEDULED', 'DONE
 export type PriceBand = 'FREE' | 'LOW' | 'MEDIUM' | 'HIGH';
 export const PRICE_BANDS: readonly PriceBand[] = ['FREE', 'LOW', 'MEDIUM', 'HIGH'];
 
+/**
+ * Where Cheap ends and Splurge begins, in whole units of whatever currency
+ * the price is in: under [cheap] is Cheap, [splurge] and over is Splurge.
+ */
+export interface PriceThresholds {
+  cheap: number;
+  splurge: number;
+}
+export const DEFAULT_PRICE_THRESHOLDS: PriceThresholds = { cheap: 20, splurge: 80 };
+
+/** A price's band: nothing is Free, and the thresholds split the rest. */
+export function priceBandOf(cost: Money, thresholds: PriceThresholds): PriceBand {
+  const amount = moneyAmount(cost);
+  if (amount <= 0) return 'FREE';
+  if (amount < thresholds.cheap) return 'LOW';
+  return amount >= thresholds.splurge ? 'HIGH' : 'MEDIUM';
+}
+
+/** An idea's band: from its price when it has one, or the band it was given. */
+export function ideaBand(i: Pick<Idea, 'cost' | 'priceBand'>, thresholds: PriceThresholds): PriceBand | null {
+  return i.cost ? priceBandOf(i.cost, thresholds) : i.priceBand;
+}
+
 /** Deliberately not currency: a band survives a change of country. */
 export const PRICE_BAND_LABEL: Record<PriceBand, string> = {
   FREE: 'Free',
@@ -546,7 +569,10 @@ export interface Idea {
   city: string;
   place: Place | null;
   note: string | null;
+  /** A band given without a price: ideas from before prices, or from a guide. */
   priceBand: PriceBand | null;
+  /** What it costs each, as typed. Its band comes from the thresholds in Settings. */
+  cost: Money | null;
   typicalMinutes: number | null;
   bestTime: string | null;
   /** A day without a time: "the market, Tuesday, sometime". */
@@ -562,6 +588,7 @@ export function idea(fields: Partial<Idea> & Pick<Idea, 'id' | 'tripId' | 'title
     place: null,
     note: null,
     priceBand: null,
+    cost: null,
     typicalMinutes: null,
     bestTime: null,
     plannedDate: null,
@@ -615,7 +642,7 @@ export function moneyAmountText(m: Money): string {
 }
 
 /** The amount in whole units, as a number (for charts and conversions, not sums). */
-function moneyAmount(m: Money): number {
+export function moneyAmount(m: Money): number {
   return m.minor / 10 ** currencyDigits(m.currency);
 }
 

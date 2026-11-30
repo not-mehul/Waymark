@@ -40,9 +40,17 @@ describe('the trip, as the Ideas tab reads it', () => {
 describe('ideaFields', () => {
   it('keeps a typed address unpinned, on its city’s clock', () => {
     const fields = ideaFields(
-      { ...newIdeaDraft(['Paris']), title: ' Rodin ', address: '77 Rue de Varenne', minutes: '90 min' },
-      dossier
+      {
+        ...newIdeaDraft(['Paris']),
+        title: ' Rodin ',
+        address: '77 Rue de Varenne',
+        minutes: '90 min',
+        price: '14'
+      },
+      dossier,
+      'EUR'
     );
+    expect(fields.cost).toEqual({ minor: 1400, currency: 'EUR' });
     expect(fields.title).toBe('Rodin');
     expect(fields.city).toBe('Paris');
     expect(fields.typicalMinutes).toBe(90);
@@ -55,7 +63,12 @@ describe('ideaFields', () => {
   });
 
   it('stores no place without an address, and no length that is not a number', () => {
-    const fields = ideaFields({ ...newIdeaDraft([]), title: 'Market', minutes: 'soon' }, dossier);
+    const fields = ideaFields(
+      { ...newIdeaDraft([]), title: 'Market', minutes: 'soon', price: '0' },
+      dossier,
+      'EUR'
+    );
+    expect(fields.cost).toEqual({ minor: 0, currency: 'EUR' });
     expect(fields.place).toBeNull();
     expect(fields.typicalMinutes).toBeNull();
     expect(fields.city).toBe(tripCities(dossier)[0]);

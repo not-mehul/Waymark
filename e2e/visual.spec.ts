@@ -107,10 +107,7 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Cancel' }).first().click();
       await back(page);
       await tab(page, 'Party');
-      await page
-        .getByRole('button', { name: /^Edit / })
-        .first()
-        .click();
+      await page.getByRole('tabpanel', { name: 'Party' }).locator('.traveler-card').first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await shot(page, `${theme}-phone-traveler`);
       await page.keyboard.press('Escape');

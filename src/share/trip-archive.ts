@@ -97,6 +97,8 @@ export interface ArchiveTrip {
   archived: boolean;
   /** Traveler ids, in the party's order. */
   party: string[];
+  /** Notes about someone on this trip only, by traveler id. */
+  partyNotes?: Record<string, string>;
   segments: ArchiveSegment[];
   ideas: ArchiveIdea[];
   costs: ArchiveCosts | null;
@@ -159,7 +161,6 @@ export interface ArchiveTraveler {
   fullName: string;
   nickname: string | null;
   seat: string;
-  meal: string | null;
   loyalty: string[];
   phone: string | null;
   ids: ArchiveIdentityDoc[];
@@ -237,6 +238,8 @@ export interface ArchiveIdea {
   place: ArchivePlace | null;
   note: string | null;
   price: string | null;
+  costMinor?: number | null;
+  costCurrency?: string | null;
   minutes: number | null;
   bestTime: string | null;
   plannedDay: string | null;
@@ -322,6 +325,8 @@ const IDEA: Schema = [
   nul('place', PLACE),
   nul('note', 'string'),
   nul('price', 'string'),
+  nul('costMinor', 'number'),
+  nul('costCurrency', 'string'),
   nul('minutes', 'number'),
   nul('bestTime', 'string'),
   nul('plannedDay', 'string'),
@@ -366,7 +371,6 @@ const TRAVELER: Schema = [
   req('fullName', 'string'),
   nul('nickname', 'string'),
   opt('seat', 'string', 'NONE'),
-  nul('meal', 'string'),
   opt('loyalty', 'strings', []),
   nul('phone', 'string'),
   opt('ids', { list: [req('kind', 'string'), opt('label', 'string', ''), req('expires', 'string')] }, [])
@@ -392,6 +396,7 @@ const TRIP: Schema = [
   req('homeZone', 'string'),
   opt('archived', 'boolean', false),
   opt('party', 'strings', []),
+  opt('partyNotes', 'map', {}),
   opt('segments', { list: SEGMENT }, []),
   opt('ideas', { list: IDEA }, []),
   nul('costs', COSTS),
@@ -518,6 +523,7 @@ export function archiveOf(
       homeZone: b.trip.homeZoneId,
       archived: b.trip.archived,
       party: b.travelers.map((t) => t.id),
+      partyNotes: { ...(b.trip.partyNotes ?? {}) },
       segments: b.segments.map(segmentToArchive),
       ideas: b.ideas.map(ideaToArchive),
       costs: b.costs ? costsToArchive(b.costs) : null,
@@ -605,7 +611,8 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
         startEpochMillis: t.start,
         endEpochMillis: t.end,
         homeZoneId: knownZoneOrUtc(t.homeZone),
-        archived: t.archived
+        archived: t.archived,
+        ...partyNotesOf(t)
       }),
       segments
     );
@@ -976,7 +983,6 @@ function travelerToArchive(t: Traveler): ArchiveTraveler {
     fullName: t.fullName,
     nickname: t.nickname,
     seat: t.seatPreference,
-    meal: t.mealPreference,
     loyalty: [...t.loyaltyRefs],
     phone: t.contactPhone,
     ids: t.identityDocs.map((d) => ({ kind: d.kind, label: d.label, expires: d.expires }))
@@ -991,7 +997,6 @@ function travelerFromArchive(t: ArchiveTraveler): Traveler {
     seatPreference: (SEAT_PREFERENCES as readonly string[]).includes(t.seat)
       ? (t.seat as Traveler['seatPreference'])
       : 'NONE',
-    mealPreference: t.meal,
     loyaltyRefs: [...t.loyalty],
     contactPhone: t.phone,
     identityDocs: t.ids
@@ -1155,6 +1160,14 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
   }
 }
 
+/** Notes kept only for people still on the trip, and only ones with words in them. */
+function partyNotesOf(t: ArchiveTrip): { partyNotes?: Record<string, string> } {
+  const notes = Object.entries(t.partyNotes ?? {}).filter(
+    ([id, note]) => t.party.includes(id) && typeof note === 'string' && note.trim() !== ''
+  );
+  return notes.length > 0 ? { partyNotes: Object.fromEntries(notes) } : {};
+}
+
 function ideaToArchive(i: Idea): ArchiveIdea {
   return {
     id: i.id,
@@ -1164,6 +1177,8 @@ function ideaToArchive(i: Idea): ArchiveIdea {
     place: i.place ? placeToArchive(i.place) : null,
     note: i.note,
     price: i.priceBand,
+    costMinor: i.cost?.minor ?? null,
+    costCurrency: i.cost?.currency ?? null,
     minutes: i.typicalMinutes,
     bestTime: i.bestTime,
     plannedDay: i.plannedDate?.toString() ?? null,
@@ -1187,6 +1202,13 @@ function ideaFromArchive(row: ArchiveIdea, tripId: string): Idea | null {
     priceBand: (PRICE_BANDS as readonly string[]).includes(row.price ?? '')
       ? (row.price as Idea['priceBand'])
       : null,
+    cost:
+      typeof row.costMinor === 'number' &&
+      typeof row.costCurrency === 'string' &&
+      Number.isInteger(row.costMinor) &&
+      row.costMinor >= 0
+        ? { minor: row.costMinor, currency: row.costCurrency }
+        : null,
     typicalMinutes: row.minutes,
     bestTime: row.bestTime,
     plannedDate: parseDate(row.plannedDay),

@@ -1,13 +1,19 @@
 <script lang="ts">
-  // Add something somebody heard about, one question at a time: what kind,
-  // what it is, a few optional details, and, only when the trip touches more
-  // than one city, where. The note rides along with the name because "the
-  // bookshop off Charing Cross Road" and "Anna said the upstairs room" are
-  // one thought.
-  import { IDEA_KIND_TEXT, IDEA_KINDS, PRICE_BAND_LABEL, PRICE_BANDS } from '../../domain/model';
-  import { newIdeaDraft, type IdeaDraft } from '../../state/idea-plan';
-  import ChoiceCard from '../ui/ChoiceCard.svelte';
+  // Add something somebody heard about in three short steps: what kind, its
+  // name (and city, when the trip has more than one), and whatever else is
+  // worth knowing. Only the first two are needed.
+  import { Select } from 'dusk-dawn';
+  import {
+    IDEA_KIND_TEXT,
+    IDEA_KINDS,
+    PRICE_BAND_LABEL,
+    priceBandOf,
+    type IdeaKind
+  } from '../../domain/model';
+  import { settings } from '../../state/app';
+  import { newIdeaDraft, priceOf, type IdeaDraft } from '../../state/idea-plan';
   import Field from '../ui/Field.svelte';
+  import Icon from '../ui/Icon.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
   import StepFooter from '../ui/StepFooter.svelte';
   import StepRail from '../ui/StepRail.svelte';
@@ -16,19 +22,21 @@
 
   const { model, close } = useTrip();
   const cities = model.cities;
-  const needsCity = cities.length > 1;
-  const STEPS = ['Kind', 'What', 'Details', ...(needsCity ? ['Where'] : [])];
+  const STEPS = ['Kind', 'What', 'Details'];
 
   let step = $state(0);
   let draft = $state.raw<IdeaDraft>(newIdeaDraft(cities));
   const set = (changes: Partial<IdeaDraft>) => (draft = { ...draft, ...changes });
   const named = $derived(draft.title.trim() !== '');
+  const currency = $derived(model.costs.settle);
+  const cost = $derived(priceOf(draft.price, currency));
+  const band = $derived(cost ? PRICE_BAND_LABEL[priceBandOf(cost, settings.prices)] : null);
 
-  const PLACEHOLDER = {
+  const PLACEHOLDER: Record<IdeaKind, string> = {
     SEE: "Sir John Soane's Museum",
     EAT: 'Cacio e pepe at Da Enzo',
-    DO: 'Cooking class in Trastevere',
-    SHOP: 'The paper shop near the Pantheon'
+    DO: 'Cooking class',
+    SHOP: 'The paper shop'
   };
 
   async function add() {
@@ -38,33 +46,27 @@
   }
 </script>
 
-<ModalHead eyebrow={STEPS[step]} title="Add to the list" />
+<ModalHead eyebrow={STEPS[step]} title="Add idea" />
 <StepRail steps={STEPS} index={step} onstep={(s) => (step = s)} />
 
 <div class="step-body">
   {#if step === 0}
-    <p class="step-question">What sort of thing is it?</p>
-    {#each IDEA_KINDS as kind (kind)}
-      <!-- Choosing is the answer; there is nothing else on this step to confirm. -->
-      <ChoiceCard
-        title={IDEA_KIND_TEXT[kind].label}
-        detail={IDEA_KIND_TEXT[kind].hint}
-        icon={IDEA_ICON[kind]}
-        selected={draft.kind === kind}
-        onclick={() => {
-          set({ kind });
-          step = 1;
-        }}
-      />
-    {/each}
+    <div class="kind-grid">
+      {#each IDEA_KINDS as kind (kind)}
+        <button
+          type="button"
+          class="kind-tile"
+          onclick={() => {
+            set({ kind });
+            step = 1;
+          }}
+        >
+          <Icon name={IDEA_ICON[kind]} />
+          <span>{IDEA_KIND_TEXT[kind].label}</span>
+        </button>
+      {/each}
+    </div>
   {:else if step === 1}
-    <p class="step-question">
-      {draft.kind === 'EAT'
-        ? 'What is it, and where did you hear about it?'
-        : draft.kind === 'SHOP'
-          ? 'What are you looking for?'
-          : 'What is it?'}
-    </p>
     <Field
       label="Name"
       id="idea-title"
@@ -72,42 +74,41 @@
       placeholder="e.g. {PLACEHOLDER[draft.kind]}"
       bind:value={() => draft.title, (v) => set({ title: v })}
     />
+    {#if cities.length > 1}
+      <div class="field">
+        <span class="t-field-label" id="idea-city-label">City</span>
+        <Select
+          labelledby="idea-city-label"
+          value={draft.city}
+          options={cities.map((city) => ({ value: city, label: city }))}
+          onchange={(city) => set({ city })}
+        />
+      </div>
+    {/if}
+    <StepFooter onback={() => (step = 0)} label="Next" enabled={named} onforward={() => (step = 2)} />
+  {:else}
     <Field
-      label="Note"
+      label="Notes"
       id="idea-note"
       rows={3}
-      placeholder="Anything worth remembering"
+      placeholder="Anything worth knowing"
       bind:value={() => draft.note, (v) => set({ note: v })}
     />
-    <StepFooter onback={() => (step = 0)} label="Next" enabled={named} onforward={() => (step = 2)} />
-  {:else if step === 2}
-    <p class="step-question">Anything else worth knowing?</p>
     <Field
       label="Address"
       id="idea-address"
       placeholder="e.g. 13 Lincoln's Inn Fields"
       bind:value={() => draft.address, (v) => set({ address: v })}
     />
-    <div class="field">
-      <span class="t-field-label">Price</span>
-      <div class="chip-row" role="group" aria-label="Price">
-        {#each PRICE_BANDS as band (band)}
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={draft.priceBand === band}
-            onclick={() => set({ priceBand: draft.priceBand === band ? null : band })}
-            >{PRICE_BAND_LABEL[band]}</button
-          >
-        {/each}
-      </div>
-    </div>
     <div class="field-row">
       <Field
-        label="Best time"
-        id="idea-best"
-        placeholder="e.g. Weekday mornings"
-        bind:value={() => draft.bestTime, (v) => set({ bestTime: v })}
+        label="Price ({currency})"
+        id="idea-price"
+        mono
+        inputmode="decimal"
+        placeholder="0 if free"
+        hint={band ?? undefined}
+        bind:value={() => draft.price, (v) => set({ price: v })}
       />
       <Field
         label="Minutes"
@@ -118,30 +119,12 @@
         bind:value={() => draft.minutes, (v) => set({ minutes: v })}
       />
     </div>
-    <StepFooter
-      onback={() => (step = 1)}
-      label={needsCity ? 'Next' : 'Add'}
-      enabled={named}
-      finishing={!needsCity}
-      onforward={() => (needsCity ? (step = 3) : add())}
+    <Field
+      label="Best time"
+      id="idea-best"
+      placeholder="e.g. Weekday mornings"
+      bind:value={() => draft.bestTime, (v) => set({ bestTime: v })}
     />
-  {:else}
-    <p class="step-question">Which city?</p>
-    {#each cities as city (city)}
-      <ChoiceCard
-        title={city}
-        detail=""
-        icon="mapPin"
-        selected={draft.city.toLowerCase() === city.toLowerCase()}
-        onclick={() => set({ city })}
-      />
-    {/each}
-    <StepFooter
-      onback={() => (step = 2)}
-      label="Add"
-      enabled={named && draft.city.trim() !== ''}
-      finishing
-      onforward={add}
-    />
+    <StepFooter onback={() => (step = 1)} label="Add" enabled={named} finishing onforward={add} />
   {/if}
 </div>
