@@ -9,10 +9,12 @@
     <color name="window_dawn">#EFE6D8</color>
     <color name="app_surface">@color/window_dawn</color>
 
-    <!-- The launcher mark, drawn by the system. -->
+    <!-- The launcher mark, drawn by the system: dusk behind it (also the disc
+         behind the splash icon, so the cream route shows on Dawn), the amber
+         sun, and the cream horizon, route and waymark. -->
     <color name="launcher_background">#14110E</color>
-    <color name="launcher_needle_lit">#D4A574</color>
-    <color name="launcher_needle_shade">#F5ECD9</color>
+    <color name="launcher_sun">#D4A574</color>
+    <color name="launcher_route">#F5ECD9</color>
 
     <!-- The home-screen widget, drawn by the launcher rather than the page. -->
     <color name="widget_surface">#F2EADC</color>

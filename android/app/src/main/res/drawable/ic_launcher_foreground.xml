@@ -1,27 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    A surveyor's north needle: two long triangles meeting on a vertical axis,
-    the figure at the centre of a compass rose.
-
-    Drawn as two filled halves rather than strokes so it stays solid at every
-    density, and sized to the 66dp safe zone of the 108dp adaptive canvas — the
-    previous foreground put its ring at y 0–52 and its chevron at y 34–78, so
-    the two halves of the mark never met.
+    Waymark's mark: a sun half-risen on the horizon (Dusk and Dawn), a dashed
+    great-circle route over it, and the waymark at the route's height. Drawn on
+    the 108dp adaptive canvas inside the 66dp safe zone, so no launcher mask
+    clips it; the background is ic_launcher_background.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- The lit half: tip, right wing, tail. -->
+    <!-- The sun, half-risen: dusk or dawn. -->
+    <path android:fillColor="@color/launcher_sun" android:pathData="M40,68 A14,14 0 0 1 68,68 Z" />
+    <!-- The horizon it sits on. -->
+    <path android:fillColor="@color/launcher_route" android:pathData="M25.6,67 L82.4,67 A1.6,1.6 0 0 1 82.4,70.2 L25.6,70.2 A1.6,1.6 0 0 1 25.6,67 Z" />
+    <!-- The route: a great circle over the sun, concentric with it, dashed as
+         the app draws a route, each dash its own arc (a vector has no dashes). -->
     <path
-        android:fillColor="@color/launcher_needle_lit"
-        android:pathData="M54,26 L75,64 L54,82 Z" />
-
-    <!-- The shaded half, in cream, so the needle reads as a solid with a
-         highlight rather than as a flat diamond. -->
-    <path
-        android:fillColor="@color/launcher_needle_shade"
-        android:pathData="M54,26 L33,64 L54,82 Z" />
+        android:pathData="M28,68 A26,26 0 0 1 28.79,61.64 M30.4,57.09 A26,26 0 0 1 33.79,51.65 M37.15,48.2 A26,26 0 0 1 42.51,44.68 M80,68 A26,26 0 0 0 79.21,61.64 M77.6,57.09 A26,26 0 0 0 74.21,51.65 M70.85,48.2 A26,26 0 0 0 65.49,44.68"
+        android:strokeColor="@color/launcher_route"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round" />
+    <!-- The waymark, at the route's height. -->
+    <path android:fillColor="@color/launcher_route" android:pathData="M54,35 L60.44,42 L54,49 L47.56,42 Z" />
 </vector>

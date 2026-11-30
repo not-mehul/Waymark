@@ -1,15 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The status-bar icon: the mark as one silhouette, the system masks it to a
+    single colour. Heavier than the launcher's so each dash still reads at 24dp.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:tint="#FFFFFF"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="#FFFFFF">
-    <!--
-        The Waymark needle as a flat silhouette. A status-bar icon is masked to
-        a single colour by the system, so the two-tone split of the launcher
-        cannot survive here: what is left is the outline both halves share.
-    -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M12,2.5 L18.5,16.5 L12,21.5 L5.5,16.5 Z" />
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group android:translateX="-22" android:translateY="-19.6">
+        <!-- The sun, half-risen: dusk or dawn. -->
+        <path android:fillColor="#FFFFFF" android:pathData="M41,68 A13,13 0 0 1 67,68 Z" />
+        <!-- The horizon it sits on. -->
+        <path android:fillColor="#FFFFFF" android:pathData="M26.3,66.3 L81.7,66.3 A2.3,2.3 0 0 1 81.7,70.9 L26.3,70.9 A2.3,2.3 0 0 1 26.3,66.3 Z" />
+        <!-- The route: a great circle over the sun, concentric with it, dashed as
+             the app draws a route, each dash its own arc (a vector has no dashes). -->
+        <path
+            android:pathData="M28,68 A26,26 0 0 1 29.58,59.08 M32.77,52.99 A26,26 0 0 1 39.2,46.62 M80,68 A26,26 0 0 0 78.42,59.08 M75.23,52.99 A26,26 0 0 0 68.8,46.62"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4.6"
+            android:strokeLineCap="round" />
+        <!-- The waymark, at the route's height. -->
+        <path android:fillColor="#FFFFFF" android:pathData="M54,33.4 L61.91,42 L54,50.6 L46.09,42 Z" />
+    </group>
 </vector>

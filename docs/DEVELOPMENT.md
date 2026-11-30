@@ -46,15 +46,25 @@ as a raw hex outside the token blocks would be.
 
 ### The mark
 
-A surveyor's north needle: two long triangles meeting on a vertical axis, the
-right half amber and the left half cream, with the axis running the full height
-of the glyph. It is the adaptive launcher foreground, two filled halves sized to
-the 66dp safe zone, with a monochrome layer that cuts the needle out of its own
-field so a themed-icon tint does not flatten it into a lozenge.
+A sun half-risen on the horizon, which is Dusk and Dawn at once; over it a
+dashed great-circle route, concentric with the sun and dashed as the app draws
+a route on the timeline; and at the route's height the waymark, a diamond.
+Amber sun, cream horizon, route and waymark, on a dusk background warmed
+behind the sun the way the page's own background warms behind its glows.
 
-It replaced a ring-and-chevron mark that was, on inspection, broken: the ring
-was centred at the top of the canvas and the chevron sat below it, so the two
-halves of the logo never met.
+Everything sits inside the 66dp safe zone of the 108dp adaptive canvas, so no
+launcher mask clips it. The route's dashes are whole dashes at both ends, each
+its own arc, since a vector drawable has no dash pattern. The parts are
+separate shapes with dark space between them, so the themed (monochrome)
+icon keeps them all under any tint; the status-bar icon is the same figure
+drawn heavier, so a dash still reads at 24dp. On Android 12 and later the
+splash shows the mark on a dusk disc, because on Dawn's light surface the
+cream route would otherwise vanish. `docs/icon.svg` is the launcher's view of
+the same geometry, for the README.
+
+It replaced a north needle: two triangles, amber and cream, which said
+"compass" but nothing about a trip, and whose cream half disappeared on the
+Dawn splash.
 
 ### Where styles live
 

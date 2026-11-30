@@ -13,10 +13,10 @@
 Waymark is a travel-logistics app for Android. Every flight, stay, transfer and booking for a trip, for one traveler or a party that splits up, sits on one timeline and one map. It calls no schedule service and no tracking API, so it works with the radio off: a booking is a record of something already arranged, kept where you can read it at a gate.
 
 <p align="center">
-  <img src="docs/screenshots/timeline.webp" width="200" alt="A trip's timeline: a flight from San Francisco to London, a train and a hotel, with a clock-change note">
-  <img src="docs/screenshots/globe.webp" width="200" alt="The globe view with the trip's legs from San Francisco to London and Paris">
-  <img src="docs/screenshots/numbers.webp" width="200" alt="The numbers screen: distance travelled, countries, clock changes and distance by mode">
-  <img src="docs/screenshots/shelf-dawn.webp" width="200" alt="The trip shelf in the light Dawn theme, with the next flight counting down">
+  <img src="docs/screenshots/timeline.webp" width="200" alt="A trip's timeline: the overview, then a flight from San Francisco to London that lands the next day, with the clock change called out">
+  <img src="docs/screenshots/globe.webp" width="200" alt="The globe, with the trip's route from San Francisco to London and Paris">
+  <img src="docs/screenshots/numbers.webp" width="200" alt="The numbers: distance travelled, countries, clock changes, the longest leg and distance by mode">
+  <img src="docs/screenshots/shelf-dawn.webp" width="200" alt="The trip shelf in the light Dawn theme, with the next flight up next">
 </p>
 
 ## Features
