@@ -33,6 +33,10 @@ const answers: Record<string, (params: Record<string, unknown>) => unknown> = {
   setBackHandler: () => true,
   setBright: () => true,
   requestNotifications: () => false,
+  notificationsAllowed: () => false,
+  openNotificationSettings: () => true,
+  // The page's own clipboard, where the browser allows it.
+  readClipboard: async () => (await navigator.clipboard?.readText?.().catch(() => null)) ?? null,
   schedule: () => true,
   updateWidget: () => true,
   // No Kotlin app was ever installed here.
@@ -64,7 +68,7 @@ export function devShell(): NativeShell {
         console.warn(`[dev shell] ${method}`, params);
         return { value: null };
       }
-      return { value: answer(params) ?? null };
+      return { value: (await answer(params)) ?? null };
     },
     on: () => undefined,
     setBarStyle: () => undefined

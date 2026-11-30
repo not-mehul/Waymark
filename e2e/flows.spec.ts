@@ -334,11 +334,11 @@ test('going again copies the party and an unticked list, and each person has a l
   await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
 });
 
-test('every trip, counted, from the shelf menu', async ({ page }) => {
+test('every trip, counted, from settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Load the worked example' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Every trip', exact: true }).click();
-  await page.getByRole('button', { name: 'Every trip, counted' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Stats' }).click();
   await expect(page.getByRole('heading', { name: 'Counted' })).toBeVisible();
   // The worked example has not begun yet.
   await expect(page.getByText(/1 trip still to come/)).toBeVisible();

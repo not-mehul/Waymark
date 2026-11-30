@@ -63,16 +63,22 @@ test('before you go: the list, and a passport that runs out', async ({ page }) =
   await holdsAtDoubleText(page);
 });
 
-test('finding a booking across trips', async ({ page }) => {
+test('settings: theme, backup and permissions', async ({ page }) => {
   await openExample(page);
   await page.getByRole('button', { name: 'Back to trips' }).click();
-  await page.getByRole('button', { name: 'Find a booking' }).click();
-  await page.getByLabel('A place, a booking, an idea, a cost or a person').fill('bloomsbury');
-  const result = page.getByRole('button', { name: /The Bloomsbury Rooms/ });
-  await expect(result).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.locator('#settings-title')).toBeVisible();
+  await expect(page.locator('#backup-folder')).toHaveText('Documents/Waymark');
+  await page.getByRole('radiogroup', { name: 'Back up' }).getByRole('radio', { name: 'Daily' }).click();
+  await expect(page.getByRole('radio', { name: 'Daily' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Dawn' }).click();
+  await expect(page.getByRole('button', { name: 'Allow all' })).toBeVisible();
   await noViolations(page);
-  await result.click();
-  await expect(page.locator('#segment-title')).toHaveText('The Bloomsbury Rooms');
+  await holdsAtDoubleText(page);
+  await page.getByRole('button', { name: 'People' }).click();
+  await expect(page.locator('#people-title')).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('#settings-title')).toBeVisible();
 });
 
 test('the timeline, every tab and the overview at 200% text', async ({ page }) => {

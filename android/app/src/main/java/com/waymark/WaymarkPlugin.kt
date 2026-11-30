@@ -1,9 +1,12 @@
 package com.waymark
 
 import android.Manifest
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
@@ -317,6 +320,39 @@ class WaymarkPlugin : Plugin() {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> respond(call) { false }
 
             else -> requestPermissionForAlias(NOTIFICATIONS, call, "onNotificationPermission")
+        }
+    }
+
+    /** Whether reminders may be posted, without asking. */
+    @PluginMethod
+    fun notificationsAllowed(call: PluginCall) = respond(call) { Notifications.granted(context) }
+
+    /**
+     * The app's notification settings: once reminders have been turned down,
+     * the system no longer asks, so this is the only way back.
+     */
+    @PluginMethod
+    fun openNotificationSettings(call: PluginCall) = respond(call) {
+        activity.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }
+
+    /**
+     * The clipboard's text, for a pasted booking email: the WebView cannot
+     * read the clipboard itself. Android shows its own "pasted" notice.
+     */
+    @PluginMethod
+    fun readClipboard(call: PluginCall) = respond(call) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            null
+        } else {
+            clip.getItemAt(0).coerceToText(context)?.toString()?.take(MAX_SHARED_CHARS)
         }
     }
 

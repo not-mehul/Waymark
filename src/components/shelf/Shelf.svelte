@@ -65,18 +65,10 @@
       <button
         type="button"
         class="btn-icon"
-        aria-label="Find a booking"
-        onclick={() => ui.open({ name: 'search' })}
+        aria-label="Settings"
+        onclick={() => ui.go({ name: 'settings' })}
       >
-        <Icon name="search" />
-      </button>
-      <button
-        type="button"
-        class="btn-icon"
-        aria-label="Every trip"
-        onclick={() => ui.open({ name: 'shelfMenu' })}
-      >
-        <Icon name="menu" />
+        <Icon name="settings" />
       </button>
     </div>
   </header>
@@ -120,10 +112,7 @@
         <div class="empty-state">
           <Icon name="compass" />
           <p class="empty-title">No trips yet</p>
-          <p class="empty-text">
-            Every flight, stay and transfer for a trip, on one timeline that works offline. Start one with +,
-            or look round the worked example first.
-          </p>
+          <p class="empty-text">Start one with +.</p>
           <button type="button" class="btn btn-secondary" onclick={loadExample}
             >Load the worked example</button
           >
@@ -167,7 +156,7 @@
   {/if}
 
   <button type="button" class="version-line t-data-small" onclick={() => ui.open({ name: 'about' })}>
-    Waymark {APP_VERSION} · offline
+    Waymark {APP_VERSION}
   </button>
   <Fab label="New trip" onclick={() => ui.open({ name: 'newTrip' })} />
 </section>

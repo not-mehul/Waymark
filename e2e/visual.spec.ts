@@ -50,9 +50,9 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Back to trips' }).click();
       await expect(page.locator('.trip-card')).toBeVisible();
       await shot(page, `${theme}-phone-shelf`);
-      await page.getByRole('button', { name: 'Every trip' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await shot(page, `${theme}-phone-shelf-menu`);
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await expect(page.locator('#settings-title')).toBeVisible();
+      await shot(page, `${theme}-phone-settings`, true);
     });
 
     test('a trip: its tabs and its menu', async ({ page }) => {
