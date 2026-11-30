@@ -43,6 +43,15 @@ object Exports {
         activity.startActivity(Intent.createChooser(send, activity.getString(R.string.share_chooser_title)))
     }
 
+    /** Words, not a file: the trip's hero card as a message. */
+    fun shareText(activity: Activity, text: String, title: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+            .putExtra(Intent.EXTRA_SUBJECT, title)
+        activity.startActivity(Intent.createChooser(send, activity.getString(R.string.share_chooser_title)))
+    }
+
     /**
      * The page as it is laid out for print (its `@media print` rules) through
      * Android's print dialog, on A4. [onFinish] runs once the dialog has

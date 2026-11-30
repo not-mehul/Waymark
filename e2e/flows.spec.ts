@@ -27,7 +27,7 @@ async function pickDay(page: Page, field: string, day: string, nextMonth = false
 }
 
 async function newTrip(page: Page) {
-  await page.getByRole('button', { name: 'New trip' }).click();
+  await page.getByRole('button', { name: 'Add trip' }).click();
   await page.getByLabel('Name').fill('Lisbon long weekend');
   await page.getByLabel('Destinations').fill('Lisbon');
   await pickDay(page, '#trip-start', 'Fri 11 Dec', true);
@@ -37,7 +37,7 @@ async function newTrip(page: Page) {
 }
 
 test('a new trip, its dates from the app calendar, kept after a reload', async ({ page }) => {
-  await page.getByRole('button', { name: 'New trip' }).click();
+  await page.getByRole('button', { name: 'Add trip' }).click();
   const form = page.getByRole('dialog', { name: 'New trip' });
   await expect(form.locator('#trip-start')).toContainText('Sat 28 Nov');
   await expect(page.getByRole('button', { name: 'Create' })).toBeDisabled();

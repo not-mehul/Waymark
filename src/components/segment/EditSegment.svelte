@@ -200,7 +200,7 @@
       />
     {:else if original.kind === 'GROUND'}
       <SectionHeader label="How" />
-      <div class="chip-row wrap" role="group" aria-label="How">
+      <div class="mode-grid" role="group" aria-label="How">
         {#each GROUND_MODES as mode (mode)}
           <button
             type="button"

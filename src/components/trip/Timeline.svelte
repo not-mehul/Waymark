@@ -21,6 +21,7 @@
   import { clock, dateRange, dayCompact, duration, durationBetween } from '../../domain/time-text';
   import { transitSummary } from '../../domain/transit';
   import type { IconName } from '../../util/icons';
+  import { Select } from 'dusk-dawn';
   import Icon from '../ui/Icon.svelte';
   import { useTrip } from './context';
   import TripOverview from './TripOverview.svelte';
@@ -161,41 +162,35 @@
       ?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
   }
 
-  // Whose trip the timeline shows: everyone, or one person's. Names while
-  // they fit, initials past three or at large text (each still named for TalkBack).
+  // Whose trip the timeline shows: everyone, or one person's.
   const filtered = $derived(party.find((t) => t.id === model.travelerFilter) ?? null);
+  const EVERYONE = '';
   const whose = $derived([
-    { id: null, short: 'Everyone', tiny: 'All', name: 'Everyone' },
-    ...party.map((t) => ({
-      id: t.id,
-      short: party.length > 3 ? initials(t) : displayName(t),
-      tiny: initials(t),
-      name: displayName(t)
-    }))
+    { value: EVERYONE, label: 'Everyone' },
+    ...party.map((t) => ({ value: t.id, label: displayName(t) }))
   ]);
 </script>
 
 <div class="timeline">
   <TripOverview />
-  {#if party.length >= 2}
-    <div class="segmented full whose" role="radiogroup" aria-label="Whose timeline">
-      {#each whose as option (option.id ?? '')}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={model.travelerFilter === option.id}
-          aria-label={option.name}
-          onclick={() => model.showOnly(option.id)}
-          ><span class="name">{option.short}</span><span class="initials">{option.tiny}</span></button
-        >
-      {/each}
-    </div>
-  {/if}
-  {#if showJump && !filtered}
+  {#if party.length >= 2 || (showJump && !filtered)}
     <div class="tl-tools">
-      <button type="button" class="filter-hint t-hint" onclick={jumpToNow}>
-        <Icon name="arrowDown" /> Jump to now
-      </button>
+      {#if party.length >= 2}
+        <span class="whose">
+          <Icon name="users" />
+          <Select
+            label="Whose timeline"
+            value={model.travelerFilter ?? EVERYONE}
+            options={whose}
+            onchange={(id) => model.showOnly(id === EVERYONE ? null : id)}
+          />
+        </span>
+      {/if}
+      {#if showJump && !filtered}
+        <button type="button" class="filter-hint t-hint" onclick={jumpToNow}>
+          <Icon name="arrowDown" /> Now
+        </button>
+      {/if}
     </div>
   {/if}
 
@@ -388,17 +383,15 @@
 </div>
 
 <style>
-  /* Whose timeline: names while they fit, initials once the text is large. */
-  .whose .initials {
-    display: none;
+  .whose {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    color: var(--text-muted);
   }
-  @container timeline (max-width: 20em) {
-    .whose .name {
-      display: none;
-    }
-    .whose .initials {
-      display: inline;
-    }
+  .whose :global(.select) {
+    min-width: 10rem;
   }
   .timeline {
     /* In rem, so the time column grows with the phone's text size: at 200% a

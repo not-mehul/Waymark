@@ -14,13 +14,14 @@
   import { useTrip } from './context';
   import { IDEA_ICON } from './idea-icons';
 
-  let { idea, picked = false }: { idea: Idea; picked?: boolean } = $props();
+  // One card open at a time: the list says which, and hears when one is tapped.
+  let {
+    idea,
+    picked = false,
+    expanded = false,
+    ontoggle
+  }: { idea: Idea; picked?: boolean; expanded?: boolean; ontoggle: () => void } = $props();
   const { model, open } = useTrip();
-  let expanded = $state(false);
-  // Chosen by "Pick one": opened, so what to do with it is one tap away.
-  $effect(() => {
-    if (picked) expanded = true;
-  });
 
   const done = $derived(idea.status === 'DONE');
   const scheduled = $derived(idea.status === 'SCHEDULED');
@@ -44,7 +45,7 @@
 </script>
 
 <div class="panel idea-card" id="idea-{idea.id}" class:done class:set-aside={setAside} class:picked>
-  <button type="button" class="idea-head" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+  <button type="button" class="idea-head" aria-expanded={expanded} onclick={ontoggle}>
     <span class="idea-icon" class:sage={scheduled} class:faint={done}
       ><Icon name={IDEA_ICON[idea.kind]} /></span
     >
@@ -97,21 +98,21 @@
       {#if setAside}
         <button
           type="button"
-          class="btn-icon"
+          class="idea-action"
           aria-label="Bring back {idea.title}"
           onclick={() => model.setIdeaStatus(idea.id, 'SAVED')}><Icon name="plus" /></button
         >
       {:else if scheduled}
         <button
           type="button"
-          class="btn-icon"
+          class="idea-action"
           aria-label="Unschedule {idea.title}"
           onclick={() => model.unscheduleIdea(idea)}><Icon name="calendarMinus" /></button
         >
       {:else if !done}
         <button
           type="button"
-          class="btn-icon"
+          class="idea-action"
           aria-label="Schedule {idea.title}"
           onclick={() => open({ name: 'scheduleIdea', idea })}><Icon name="calendarPlus" /></button
         >
@@ -119,7 +120,7 @@
       <!-- Removed at once, with Undo in the toast. -->
       <button
         type="button"
-        class="btn-icon"
+        class="idea-action danger"
         aria-label="Delete {idea.title}"
         onclick={() => model.deleteIdea(idea.id)}><Icon name="trash" /></button
       >
@@ -175,8 +176,25 @@
   }
   .idea-actions {
     display: flex;
+    gap: var(--space-2);
+  }
+  .idea-action {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
     justify-content: center;
-    gap: var(--space-4);
+    min-height: 44px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--corner-md);
+    background: var(--chip-bg);
+    color: var(--text-body);
+    transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
+  }
+  .idea-action:hover {
+    background: var(--chip-bg-hover);
+  }
+  .idea-action.danger {
+    color: var(--danger);
   }
   .idea-state {
     display: inline-flex;

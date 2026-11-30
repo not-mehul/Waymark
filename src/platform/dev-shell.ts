@@ -44,6 +44,12 @@ const answers: Record<string, (params: Record<string, unknown>) => unknown> = {
   removeHandover: () => true,
   handoverStranded: () => false,
   // Files the app hands over go where downloads go.
+  // At a desk the words go to the clipboard, where they can be pasted into anything.
+  shareText: async (p) => {
+    await navigator.clipboard?.writeText?.(String(p.text)).catch(() => undefined);
+    console.warn('[dev shell] would share', p.text);
+    return true;
+  },
   shareFile: (p) => (download(String(p.name), String(p.text), String(p.type)), true),
   shareBytes: (p) => (
     download(

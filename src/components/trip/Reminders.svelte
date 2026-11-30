@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Select } from 'dusk-dawn';
   // One row per kind of reminder: a switch, and while it is on, how long
   // before. Switching one on brings back its usual lead.
   import {
@@ -42,18 +43,13 @@
       <Icon name={ICON[category]} />
       <span class="reminder-label">{info.label}</span>
       {#if on}
-        <span class="select-wrap">
-          <select
-            class="lead"
-            aria-label="{info.label}: how long before"
+        <span class="lead">
+          <Select
+            label="{info.label}: how long before"
             value={lead}
-            onchange={(ev) => settings.setLead(category, Number(ev.currentTarget.value))}
-          >
-            {#each info.choices.filter(isOn) as choice (choice)}
-              <option value={choice}>{duration(choice)}</option>
-            {/each}
-          </select>
-          <Icon name="chevronDown" />
+            options={info.choices.filter(isOn).map((choice) => ({ value: choice, label: duration(choice) }))}
+            onchange={(choice) => settings.setLead(category, choice)}
+          />
         </span>
       {/if}
       <button
@@ -94,28 +90,9 @@
     flex: 1;
     min-width: 0;
   }
-  .select-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
   .lead {
-    min-height: 36px;
-    padding: 0 var(--space-6) 0 var(--space-3);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-round);
-    background: var(--chip-bg);
-    color: var(--text-heading);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    appearance: none;
-  }
-  .select-wrap :global(svg) {
-    position: absolute;
-    right: var(--space-2);
-    width: 14px;
-    height: 14px;
-    pointer-events: none;
+    width: 7.5rem;
+    flex: none;
   }
   .reminder-switch {
     width: auto;

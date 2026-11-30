@@ -25,11 +25,14 @@
 
   // For the evening nobody can decide: one open idea, brought into view and opened.
   let picked = $state<string | null>(null);
+  // The one card open; picking one opens it and closes the rest.
+  let openId = $state<string | null>(null);
   const canPick = $derived(model.ideas.filter((i) => i.status === 'SAVED').length > 1);
   function pickOne() {
     const choice = pickIdea(model.ideas, picked);
     if (!choice) return;
     picked = choice.id;
+    openId = choice.id;
     requestAnimationFrame(() => {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       document
@@ -74,12 +77,22 @@
   {#if grouping === 'KIND'}
     {#each model.ideaSections as section (section.kind)}
       <SectionHeader label={IDEA_KIND_TEXT[section.kind].heading} />
-      {#each section.ideas as idea (idea.id)}<IdeaCard {idea} picked={picked === idea.id} />{/each}
+      {#each section.ideas as idea (idea.id)}<IdeaCard
+          {idea}
+          picked={picked === idea.id}
+          expanded={openId === idea.id}
+          ontoggle={() => (openId = openId === idea.id ? null : idea.id)}
+        />{/each}
     {/each}
   {:else if grouping === 'PLACE'}
     {#each model.ideasByCity as group (group.city)}
       <SectionHeader label={group.city} trailing="{outstanding(group)} open" />
-      {#each group.ideas as idea (idea.id)}<IdeaCard {idea} picked={picked === idea.id} />{/each}
+      {#each group.ideas as idea (idea.id)}<IdeaCard
+          {idea}
+          picked={picked === idea.id}
+          expanded={openId === idea.id}
+          ontoggle={() => (openId = openId === idea.id ? null : idea.id)}
+        />{/each}
     {/each}
   {:else}
     {#each model.dayPlan.days as day (day.date.toString())}
@@ -89,11 +102,21 @@
         trailing={duration(minutes)}
         critical={minutes > FULL_DAY_MINUTES}
       />
-      {#each day.ideas as idea (idea.id)}<IdeaCard {idea} picked={picked === idea.id} />{/each}
+      {#each day.ideas as idea (idea.id)}<IdeaCard
+          {idea}
+          picked={picked === idea.id}
+          expanded={openId === idea.id}
+          ontoggle={() => (openId = openId === idea.id ? null : idea.id)}
+        />{/each}
     {/each}
     {#if model.dayPlan.undated.length > 0}
       <SectionHeader label="No day yet" />
-      {#each model.dayPlan.undated as idea (idea.id)}<IdeaCard {idea} picked={picked === idea.id} />{/each}
+      {#each model.dayPlan.undated as idea (idea.id)}<IdeaCard
+          {idea}
+          picked={picked === idea.id}
+          expanded={openId === idea.id}
+          ontoggle={() => (openId = openId === idea.id ? null : idea.id)}
+        />{/each}
     {/if}
   {/if}
 
@@ -112,12 +135,18 @@
 </div>
 
 <style>
+  /* Three equal columns, so each number sits over the middle of its label. */
   .stats.centered {
-    justify-content: space-around;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-block: 1px solid var(--border-faint);
     text-align: center;
   }
   .stats.centered > div {
     align-items: center;
+    gap: var(--space-1);
   }
   .pick {
     align-self: center;

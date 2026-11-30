@@ -141,7 +141,7 @@
       bind:value={() => draft.title, (v) => set({ title: v })}
     />
     {#if draft.kind === 'GROUND'}
-      <div class="chip-row wrap" role="group" aria-label="How">
+      <div class="mode-grid" role="group" aria-label="How">
         {#each MODES as option (option.mode)}
           <button
             type="button"

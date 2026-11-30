@@ -86,12 +86,15 @@ test('the trip menu fits a phone screen', async ({ page }) => {
 
 test('the timeline can be one person’s', async ({ page }) => {
   await openExample(page);
-  const whose = page.getByRole('radiogroup', { name: 'Whose timeline' });
+  const whose = page.getByRole('combobox', { name: 'Whose timeline' });
+  await expect(whose).toContainText('Everyone');
   await expect(page.locator('.tl-card').last()).toBeVisible();
   const all = await page.locator('.tl-card').count();
-  await whose.getByRole('radio').nth(2).click();
-  await expect(whose.getByRole('radio').nth(2)).toHaveAttribute('aria-checked', 'true');
+  await whose.click();
+  await page.getByRole('option', { name: 'Julian' }).click();
+  await expect(whose).toContainText('Julian');
   await expect.poll(() => page.locator('.tl-card').count()).toBeLessThan(all);
-  await whose.getByRole('radio', { name: 'Everyone' }).click();
+  await whose.click();
+  await page.getByRole('option', { name: 'Everyone' }).click();
   await expect(page.locator('.tl-card')).toHaveCount(all);
 });
