@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { place } from '../../src/domain/model';
-import { mapsUrl, phoneUrl, placeWords, websiteLabel, websiteUrl } from '../../src/domain/contact';
+import {
+  flightStatusUrl,
+  mapsUrl,
+  phoneUrl,
+  placeWords,
+  websiteLabel,
+  websiteUrl
+} from '../../src/domain/contact';
 
 const hotel = place({
   name: 'The Bloomsbury Rooms',
@@ -43,5 +50,13 @@ describe('Handing a booking to the phone’s own apps', () => {
     expect(websiteUrl('intent://scan#Intent;end')).toBeNull();
     expect(websiteUrl('two words')).toBeNull();
     expect(websiteLabel('https://hotel.example/manage/')).toBe('hotel.example/manage');
+  });
+});
+
+describe('Flight status', () => {
+  it('is FlightAware’s page for the airline code and number, and nothing for a typo', () => {
+    expect(flightStatusUrl('BA', '286')).toBe('https://www.flightaware.com/live/flight/BA286');
+    expect(flightStatusUrl('u2', '8003a')).toBe('https://www.flightaware.com/live/flight/U28003A');
+    expect(flightStatusUrl('B', 'x')).toBeNull();
   });
 });

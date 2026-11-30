@@ -124,6 +124,8 @@ export interface ArchiveCheck {
   id: string;
   text: string;
   done: boolean;
+  /** Whose line it is; absent for the shared list. */
+  traveler?: string | null;
 }
 
 export interface ArchiveCosts {
@@ -390,7 +392,12 @@ const DOCUMENT: Schema = [
   opt('added', 'number', 0)
 ];
 
-const CHECK: Schema = [req('id', 'string'), req('text', 'string'), opt('done', 'boolean', false)];
+const CHECK: Schema = [
+  req('id', 'string'),
+  req('text', 'string'),
+  opt('done', 'boolean', false),
+  nul('traveler', 'string')
+];
 
 const TRIP: Schema = [
   req('id', 'string'),
@@ -542,7 +549,9 @@ export function archiveOf(
           code: d.code,
           added: d.addedAtMillis
         })) ?? null,
-      checklist: b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done })) ?? null
+      checklist:
+        b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done, traveler: c.travelerId ?? null })) ??
+        null
     }))
   };
 }
@@ -647,7 +656,8 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
           tripId: t.id,
           text: c.text,
           done: c.done,
-          position
+          position,
+          travelerId: c.traveler ?? null
         })) ?? null
     });
   }

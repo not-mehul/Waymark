@@ -82,6 +82,18 @@ export function zoneTitle(zoneId: string, atMillis: number = Date.now()): string
   return `${city} time, ${zoneLabel(zonedAt(atMillis, zoneOrUtc(zoneId)))}`;
 }
 
+/**
+ * The same moment on the clock at home: "At home 08:20", with the day when it
+ * is another one there ("At home 00:20 · Fri 15 May"). Null when home keeps
+ * the same time at that moment, so there is nothing to add.
+ */
+export function homeClock(time: ZonedDateTime, homeZoneId: string): string | null {
+  const home = time.withTimeZone(zoneOrUtc(homeZoneId));
+  if (home.offsetNanoseconds === time.offsetNanoseconds) return null;
+  const day = home.toPlainDate().equals(time.toPlainDate()) ? '' : ` · ${dayCompact(home.toPlainDate())}`;
+  return `At home ${clock(home)}${day}`;
+}
+
 export function dateRange(start: LocalDate, end: LocalDate): string {
   if (start.equals(end)) return dayCompact(start);
   if (start.year === end.year && start.month === end.month) {

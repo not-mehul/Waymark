@@ -56,3 +56,13 @@ export function websiteUrl(text: string | null): string | null {
 export function websiteLabel(url: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 }
+
+/**
+ * The flight's live status page, opened in the browser: Waymark fetches no
+ * status itself. FlightAware takes the airline's two-letter code and number
+ * ("BA286") and finds the day's flight.
+ */
+export function flightStatusUrl(carrierCode: string, flightNumber: string): string | null {
+  const id = `${carrierCode}${flightNumber}`.replace(/\s+/g, '').toUpperCase();
+  return /^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(id) ? `https://www.flightaware.com/live/flight/${id}` : null;
+}

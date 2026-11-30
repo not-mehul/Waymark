@@ -16,18 +16,23 @@ import {
   type Incoming
 } from '../share/files';
 import { readIncomingBytes, type FileReading } from '../share/incoming-file';
+import { lockText } from '../share/locked';
 import { readCode } from '../share/read-code';
 import { seedSample } from '../db/seed';
 import type { TripBundle } from '../share/trip-archive';
 import { trips } from './app';
 import { ui } from './ui.svelte';
 
-/** Every trip, in one file the traveler keeps. */
-export async function backUpEveryTrip(): Promise<void> {
+/** Every trip, in one file the traveler keeps; locked, when a passphrase is given. */
+export async function backUpEveryTrip(passphrase: string | null = null): Promise<void> {
   try {
     const bundles = await trips.bundles();
-    saveFile(backupFileName(), encodeArchive(archiveOf(bundles, Date.now(), { backup: true })), MIME);
-    ui.notify(bundles.length === 1 ? 'One trip backed up.' : `${bundles.length} trips backed up.`, 'success');
+    const text = encodeArchive(archiveOf(bundles, Date.now(), { backup: true }));
+    if (passphrase === null) saveFile(backupFileName(), text, MIME);
+    else
+      saveFile(backupFileName().replace(/\.json$/, '.locked.json'), await lockText(text, passphrase), MIME);
+    const counted = bundles.length === 1 ? 'One trip backed up' : `${bundles.length} trips backed up`;
+    ui.notify(passphrase === null ? `${counted}.` : `${counted}, locked.`, 'success');
   } catch (error) {
     console.error('Backup failed', error);
     ui.notify('The backup could not be written there.', 'error');
@@ -65,6 +70,9 @@ export async function showFileReading(read: FileReading, tripId?: string): Promi
       return;
     case 'problem':
       ui.open({ name: 'problem', title: read.title, detail: read.detail });
+      return;
+    case 'locked':
+      ui.open({ name: 'unlock', text: read.text });
       return;
     case 'bookings':
       ui.open({ name: 'sharedBookings', reading: read.reading, tripId });

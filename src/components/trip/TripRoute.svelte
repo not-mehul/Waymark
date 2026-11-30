@@ -32,6 +32,7 @@
   import RemoveTraveler from './RemoveTraveler.svelte';
   import DeleteTrip from './DeleteTrip.svelte';
   import EditTrip from './EditTrip.svelte';
+  import CopyTrip from './CopyTrip.svelte';
   import OnlineExtras from './OnlineExtras.svelte';
   import Reminders from './Reminders.svelte';
   import TripMenu from './TripMenu.svelte';
@@ -136,6 +137,8 @@
         <TripMenu />
       {:else if current.name === 'edit'}
         <EditTrip />
+      {:else if current.name === 'copy'}
+        <CopyTrip />
       {:else if current.name === 'reminders'}
         <Reminders />
       {:else if current.name === 'online'}

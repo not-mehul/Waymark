@@ -1,5 +1,5 @@
 // What a file opened in Waymark turns out to be: trips (a backup or a shared
-// trip), or bookings to add to one (a calendar file, a wallet pass). Read by
+// trip, locked with a passphrase or not), or bookings to add to one (a calendar file, a wallet pass). Read by
 // what is inside it, not by its name, which a mail app may have changed.
 
 import type { LocalDate } from '../domain/time';
@@ -7,6 +7,7 @@ import { foundCount, type BookingReading } from './booking-text';
 import { parseBoardingPass } from './bcbp';
 import { calendarBookings, isCalendar, parseCalendar } from './calendar-read';
 import { readTripText, type Incoming } from './files';
+import { isLocked } from './locked';
 import { isZip, passFlights, readWalletPass } from './wallet-pass';
 
 export type FileReading =
@@ -17,6 +18,8 @@ export type FileReading =
       /** Events with nothing to book: a holiday, a birthday. */
       skipped: number;
     }
+  /** A backup locked with a passphrase: asked for before anything is read. */
+  | { kind: 'locked'; text: string }
   | { kind: 'problem'; title: string; detail: string };
 
 const EMPTY = { flights: [], stays: [], trains: [], reference: null };
@@ -56,6 +59,7 @@ export function readIncomingBytes(bytes: Uint8Array, zoneId: string, today: Loca
 }
 
 export function readIncomingText(text: string, zoneId: string): FileReading {
+  if (isLocked(text)) return { kind: 'locked', text };
   if (isCalendar(text)) {
     const { bookings, skipped } = calendarBookings(parseCalendar(text, zoneId), zoneId);
     const reading = { ...EMPTY, ready: bookings };
