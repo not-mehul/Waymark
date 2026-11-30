@@ -8,7 +8,7 @@ import { loadCatalog } from '../catalog/load';
 import { segmentTitle, type Segment } from '../domain/model';
 import { MAX_FILE_BYTES, readTripCode, readTripFile, type Incoming } from '../share/files';
 import { readIncomingBytes, type FileReading } from '../share/incoming-file';
-import { readCode } from '../share/read-code';
+import { looksLikePicture, readCode } from '../share/read-code';
 import { seedSample } from '../db/seed';
 import type { TripBundle } from '../share/trip-archive';
 import { trips } from './app';
@@ -19,7 +19,8 @@ import { ui } from './ui.svelte';
  * a wallet pass: shown before anything changes.
  */
 export async function openTripFile(file: File): Promise<void> {
-  if (file.type.startsWith('image/')) {
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (file.type.startsWith('image/') || looksLikePicture(head)) {
     await showIncoming(await readCodePicture(file));
     return;
   }

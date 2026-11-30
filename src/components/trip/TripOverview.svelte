@@ -1,16 +1,10 @@
 <script lang="ts">
   // The top of a trip, and the one thing to read at a glance: how far off it
   // is or which day of it this is, where it goes, and what comes next.
-  import {
-    daysUntilStart,
-    segmentStart,
-    segmentTitle,
-    tripEndDate,
-    tripStartDate,
-    tripStatus
-  } from '../../domain/model';
   import { clock, dateRange, dayCompact, relative } from '../../domain/time-text';
-  import { tripProgress } from '../../state/shelf';
+  import { segmentStart, segmentTitle, tripEndDate, tripStartDate } from '../../domain/model';
+  import { callNative } from '../../platform/native';
+  import { heroOf, heroText } from '../../state/trip-hero';
   import { ui } from '../../state/ui.svelte';
   import { segmentIcon } from '../../util/segment-icon';
   import Icon from '../ui/Icon.svelte';
@@ -19,31 +13,26 @@
   const { model } = useTrip();
   const trip = $derived(model.dossier?.trip);
   const now = $derived(model.now);
-  const status = $derived(trip ? tripStatus(trip, now) : null);
-  const progress = $derived(trip ? tripProgress(trip, now) : null);
-  const until = $derived(trip && status === 'UPCOMING' ? daysUntilStart(trip, now) : null);
+  const hero = $derived(model.dossier ? heroOf(model.dossier, now) : null);
+  const status = $derived(hero?.status ?? null);
+  const progress = $derived(hero?.progress ?? null);
+  const figure = $derived(hero?.figure ?? { big: '', lead: null, small: null });
+  const next = $derived(hero?.next ?? null);
 
-  /** The figure, and the words beside it: "6 · days to go", "3 · of 9", "Done". */
-  const figure = $derived.by(() => {
-    if (progress) return { big: String(progress.day), lead: 'Day', small: `of ${progress.of}` };
-    if (until === 0) return { big: 'Today', lead: null, small: null };
-    if (until === 1) return { big: 'Tomorrow', lead: null, small: null };
-    if (until !== null) return { big: String(until), lead: null, small: 'days to go' };
-    return { big: 'Done', lead: null, small: null };
-  });
-
-  const next = $derived.by(() => {
-    if (!model.dossier) return null;
-    const ahead = model.dossier.segments.filter((s) => s.startEpochMillis > now);
-    return ahead.reduce<(typeof ahead)[number] | null>(
-      (soonest, s) => (soonest === null || s.startEpochMillis < soonest.startEpochMillis ? s : soonest),
-      null
-    );
-  });
+  /** What the card says, as a message to whoever is waiting at the other end. */
+  async function share() {
+    if (!model.dossier || !trip) return;
+    const text = heroText(model.dossier, now);
+    const shared = await callNative<boolean>('shareText', { text, title: trip.name }).catch(() => false);
+    if (!shared) ui.notify('Could not open the share sheet.', 'error');
+  }
 </script>
 
 {#if trip && status}
   <section class="trip-hero tone-{status.toLowerCase()}" aria-label="This trip at a glance">
+    <button type="button" class="btn-icon hero-share" aria-label="Share this" onclick={share}>
+      <Icon name="share" />
+    </button>
     <div class="hero-figure">
       {#if figure.lead}<span class="hero-lead">{figure.lead}</span>{/if}
       <span class="hero-big" class:word={!/^\d+$/.test(figure.big)}>{figure.big}</span>
@@ -81,9 +70,16 @@
 {/if}
 
 <style>
+  .hero-share {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    color: var(--text-muted);
+  }
   /* The trip's hero: a figure large enough to read across a room, the places
      and dates under it, and the next booking as one tap. */
   .trip-hero {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

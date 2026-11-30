@@ -31,8 +31,7 @@
 
   const stats = $derived([
     { value: entry?.flightCount ?? 0, label: 'Flights' },
-    { value: entry?.segmentCount ?? 0, label: 'Plans' },
-    { value: entry?.hasLodging ? '✓' : '—', label: 'Stay' }
+    { value: entry?.segmentCount ?? 0, label: 'Plans' }
   ]);
 </script>
 
@@ -130,7 +129,8 @@
     font-size: 1.75rem;
   }
   .person-stats {
-    justify-content: space-around;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     margin-top: var(--space-3);
   }

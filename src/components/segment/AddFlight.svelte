@@ -12,7 +12,7 @@
   import { foundCount, readBookingText } from '../../share/booking-text';
   import { LoadingIndicator } from 'dusk-dawn';
   import { callNative } from '../../platform/native';
-  import { readCode } from '../../share/read-code';
+  import { looksLikePicture, readCode } from '../../share/read-code';
   import { readIncomingBytes } from '../../share/incoming-file';
   import { showFileReading } from '../../state/actions';
   import { keepFile } from '../../state/documents';
@@ -137,16 +137,25 @@
   let pass = $state.raw<{ file: File; code: string } | null>(null);
   async function readPass(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      await readPassFile(file);
-      return;
-    }
     reading = true;
+    try {
+      // The picker's type can be empty: the bytes say whether it is a picture.
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (!file.type.startsWith('image/') && !looksLikePicture(head)) {
+        await readPassFile(file);
+        return;
+      }
+      await readPassPicture(file);
+    } finally {
+      reading = false;
+    }
+  }
+
+  async function readPassPicture(file: File) {
     const code = await readCode(file);
-    reading = false;
     const read = code.kind === 'read' ? fromBoardingPass(entry, code.text, today) : null;
     if (!read) {
-      notice = 'No pass code found.';
+      notice = code.kind === 'read' ? 'A code, but not a boarding pass.' : 'No pass code found.';
       return;
     }
     entry = read.entry;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { liveQuery } from 'dexie';
-  import { APP_VERSION, trips } from '../../state/app';
+  import { trips } from '../../state/app';
   import { loadExample } from '../../state/actions';
   import { arrangeShelf } from '../../state/shelf';
   import { segmentStart, segmentTitle } from '../../domain/model';
@@ -155,10 +155,7 @@
     <Waiting label="Reading the shelf" />
   {/if}
 
-  <button type="button" class="version-line t-data-small" onclick={() => ui.open({ name: 'about' })}>
-    Waymark {APP_VERSION}
-  </button>
-  <Fab label="New trip" onclick={() => ui.open({ name: 'newTrip' })} />
+  <Fab label="Add trip" wide onclick={() => ui.open({ name: 'newTrip' })} />
 </section>
 
 <style>
@@ -179,14 +176,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-  }
-  .version-line {
-    align-self: center;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius);
-  }
-  .version-line:hover {
-    background: var(--hover-bg);
   }
   .shelf-eyebrow {
     display: block;
@@ -233,9 +222,6 @@
   }
   .up-next-when {
     flex-shrink: 0;
-  }
-  .version-line {
-    color: var(--text-dim);
   }
   /* The title that spins when you find where you are (an easter egg). */
   .title-word {

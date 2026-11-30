@@ -37,14 +37,70 @@ function base64Of(file: Blob): Promise<string> {
   });
 }
 
-/** Read the first code in a picture. */
-export async function readCode(file: Blob): Promise<CodeReading> {
+/** A boarding pass's text starts like this (IATA BCBP): format M, then how many legs. */
+const BOARDING_PASS = /M[1-9][^\n\r]{20}/;
+
+/**
+ * Whether [bytes] open like a picture: PNG, JPEG, GIF, WebP or HEIC/AVIF.
+ * A picked file's type can come back empty from Android's picker, so the
+ * bytes decide, not the label.
+ */
+export function looksLikePicture(bytes: Uint8Array): boolean {
+  const at = (i: number, ...want: number[]) => want.every((b, j) => bytes[i + j] === b);
+  const ascii = (i: number, text: string) => at(i, ...[...text].map((c) => c.charCodeAt(0)));
+  return (
+    at(0, 0x89, 0x50, 0x4e, 0x47) ||
+    at(0, 0xff, 0xd8, 0xff) ||
+    ascii(0, 'GIF8') ||
+    (ascii(0, 'RIFF') && ascii(8, 'WEBP')) ||
+    (ascii(4, 'ftyp') && ['heic', 'heix', 'hevc', 'mif1', 'msf1', 'avif'].some((brand) => ascii(8, brand)))
+  );
+}
+
+interface DetectedCode {
+  rawValue: string;
+}
+interface CodeDetector {
+  detect(image: ImageBitmapSource): Promise<DetectedCode[]>;
+}
+type CodeDetectorClass = (new (options: { formats: string[] }) => CodeDetector) & {
+  getSupportedFormats?: () => Promise<string[]>;
+};
+
+/** The phone's own barcode reader, where the WebView offers one: it reads more than ZXing does. */
+async function detected(file: Blob): Promise<string[]> {
+  const Detector = (globalThis as { BarcodeDetector?: CodeDetectorClass }).BarcodeDetector;
+  if (!Detector || typeof createImageBitmap !== 'function') return [];
   try {
-    const text = await callNative<string | null>('readCode', { image: await base64Of(await shrunk(file)) });
-    return text ? { kind: 'read', text } : { kind: 'none' };
+    const wanted = ['qr_code', 'aztec', 'pdf417', 'data_matrix'];
+    const supported = (await Detector.getSupportedFormats?.()) ?? wanted;
+    const formats = wanted.filter((f) => supported.includes(f));
+    if (formats.length === 0) return [];
+    const bitmap = await createImageBitmap(file);
+    try {
+      return (await new Detector({ formats }).detect(bitmap)).map((c) => c.rawValue).filter((t) => t !== '');
+    } finally {
+      bitmap.close();
+    }
+  } catch (err) {
+    console.warn('The phone could not read the code', err);
+    return [];
+  }
+}
+
+/** Read the code in a picture, a boarding pass before anything else in it. */
+export async function readCode(file: Blob): Promise<CodeReading> {
+  const own = await detected(file);
+  const pass = own.find((t) => BOARDING_PASS.test(t));
+  if (pass) return { kind: 'read', text: pass };
+  try {
+    // A picture the WebView cannot open (HEIC, say) still goes to the shell whole.
+    const small = await shrunk(file).catch(() => file);
+    const text = await callNative<string | null>('readCode', { image: await base64Of(small) });
+    if (text) return { kind: 'read', text };
   } catch (err) {
     // A picture the shell could not decode at all reads as one with no code in it.
     console.warn('The app could not read the code', err);
-    return { kind: 'none' };
   }
+  return own[0] ? { kind: 'read', text: own[0] } : { kind: 'none' };
 }

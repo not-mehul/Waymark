@@ -260,6 +260,13 @@ class WaymarkPlugin : Plugin() {
         true
     }
 
+    /** Plain words to the share sheet: a message, not a file. */
+    @PluginMethod
+    fun shareText(call: PluginCall) = respond(call) {
+        Exports.shareText(activity, call.require("text"), call.getString("title") ?: "Waymark")
+        true
+    }
+
     /** A file made on the page as bytes (base64), to the share sheet. */
     @PluginMethod
     fun shareBytes(call: PluginCall) = respond(call) {

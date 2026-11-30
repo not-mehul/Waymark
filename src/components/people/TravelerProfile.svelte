@@ -137,13 +137,16 @@
     padding: 0;
     border: 0;
   }
+  /* Its name across the row, then the day it runs out and the bin under it. */
   .id-doc-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
     gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-faint);
   }
-  .id-doc-row .field {
-    flex: 1 1 9rem;
+  .id-doc-row > .field:first-child {
+    grid-column: 1 / -1;
   }
 </style>
