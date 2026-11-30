@@ -19,7 +19,9 @@ import {
   type Segment,
   type Traveler,
   type Trip,
-  type TripDocument
+  type TripBudget,
+  type TripDocument,
+  withCommonDefaults
 } from '../domain/model';
 import { parseDate } from '../domain/time';
 
@@ -38,6 +40,8 @@ export type RateRow = Omit<ExchangeRate, 'asOf'> & { tripId: string; asOf: strin
 export interface CostSettingsRow {
   tripId: string;
   settleCurrency: string;
+  /** In [settleCurrency]; absent on a row from before budgets, and cleared with the currency. */
+  budget?: TripBudget;
 }
 
 /** One day's weather at one place, cached so the forecast reads offline. */
@@ -112,7 +116,12 @@ const KNOWN_KINDS: ReadonlySet<string> = new Set(SEGMENT_KINDS);
 
 /** A booking of a kind this build does not know is skipped, not a crash. */
 export function segmentOf(row: Segment): Segment | null {
-  return KNOWN_KINDS.has(row.kind) ? row : null;
+  return KNOWN_KINDS.has(row.kind) ? withCommonDefaults(row) : null;
+}
+
+/** A document stored before receipts, with the field a new one would have. */
+export function documentOf(row: TripDocument): TripDocument {
+  return { ...row, expenseId: row.expenseId ?? null };
 }
 
 export function ideaRow(idea: Idea): IdeaRow {
@@ -130,7 +139,10 @@ export function expenseRow(expense: Expense): ExpenseRow {
 /** Null for a row whose date cannot be read: better left out than shown on the wrong day. */
 export function expenseOf(row: ExpenseRow): Expense | null {
   const spentOn = parseDate(row.spentOn);
-  return spentOn === null ? null : { ...row, spentOn };
+  // An expense stored before uneven splits and booking costs is even, and from no booking.
+  return spentOn === null
+    ? null
+    : { ...row, split: row.split ?? null, segmentId: row.segmentId ?? null, spentOn };
 }
 
 export function rateRow(tripId: string, rate: ExchangeRate): RateRow {

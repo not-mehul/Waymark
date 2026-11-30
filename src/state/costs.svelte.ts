@@ -3,20 +3,22 @@
 // counterpart of CostsModel.kt; it lives as long as the trip is open.
 
 import { liveQuery, type Subscription } from 'dexie';
-import { summarizeCosts } from '../domain/costs';
+import { budgetLines, summarizeCosts, type Transfer } from '../domain/costs';
 import {
   displayName,
   EMPTY_COSTS,
   type Expense,
+  type TripBudget,
   type Traveler,
   type TripCosts,
   type TripDossier
 } from '../domain/model';
-import { systemZone, todayIn } from '../domain/time';
+import { systemZone, todayIn, type LocalDate } from '../domain/time';
 import { newId } from '../db/trips';
 import { refreshLiveRates, type FetchText, fetchText } from '../online/rates';
-import { costs as repository, settings } from './app';
+import { costs as repository, documents, settings } from './app';
 import {
+  bookedNotLogged,
   expenseFrom,
   foreignCurrencies,
   ratesAreStale,
@@ -51,6 +53,17 @@ export class CostsModel {
     )
   );
   readonly foreign = $derived(foreignCurrencies(this.data, this.settle));
+  /** Payments back, newest first: listed apart from the spending. */
+  readonly repayments = $derived(this.expenses.filter((e) => e.category === 'REPAYMENT'));
+  readonly spending = $derived(this.expenses.filter((e) => e.category !== 'REPAYMENT'));
+  /**
+   * Prices on bookings not yet among the expenses, by kind, in the settling
+   * currency: what is committed but not logged. A price with no rate is left out.
+   */
+  readonly booked = $derived.by(() =>
+    bookedNotLogged(this.dossier()?.segments ?? [], this.data.expenses, this.data.rates, this.settle)
+  );
+  readonly budgetLines = $derived(budgetLines(this.summary, this.data.budget, this.booked));
 
   private readonly subscription: Subscription;
 
@@ -80,10 +93,11 @@ export class CostsModel {
     return t ? displayName(t) : 'Someone no longer on the trip';
   }
 
-  async save(draft: ExpenseDraft, existing: Expense | null): Promise<void> {
+  /** Saves an expense; [id] is the one a new expense takes, when its receipt was kept before it. */
+  async save(draft: ExpenseDraft, existing: Expense | null, id: string = newId('exp')): Promise<Expense> {
     const expense = expenseFrom(
       draft,
-      newId('exp'),
+      id,
       this.tripId,
       this.party.map((t) => t.id),
       existing,
@@ -94,10 +108,44 @@ export class CostsModel {
     if (!this.settleChosen) await repository.setSettleCurrency(this.tripId, this.settle);
     await repository.save(expense);
     if (expense.amount.currency !== this.settle) await this.refreshRates();
+    return expense;
   }
 
-  delete(expenseId: string): Promise<void> {
-    return repository.delete(expenseId);
+  /** An expense goes with its receipts. */
+  async delete(expenseId: string): Promise<void> {
+    await repository.delete(expenseId);
+    await this.dropReceipts(expenseId);
+  }
+
+  /** Receipts kept for an expense that was never saved, or is gone. */
+  async dropReceipts(expenseId: string): Promise<void> {
+    for (const receipt of await documents.forExpense(this.tripId, expenseId))
+      await documents.remove(receipt.id);
+  }
+
+  /**
+   * [transfer] paid: kept as an expense paid by the one who owed and shared
+   * by the one owed, which squares the two. Removing it undoes it.
+   */
+  async markPaid(transfer: Transfer, on: LocalDate): Promise<Expense> {
+    const amount = { minor: transfer.amount, currency: this.settle };
+    return this.save(
+      {
+        description: `${this.nameOf(transfer.from)} paid ${this.nameOf(transfer.to)} back`,
+        amount,
+        paidBy: transfer.from,
+        among: [transfer.to],
+        spentOn: on,
+        category: 'REPAYMENT'
+      },
+      null
+    );
+  }
+
+  /** The trip's budget, in the currency it settles in, which this fixes. */
+  async setBudget(budget: TripBudget): Promise<void> {
+    if (!this.settleChosen) await repository.setSettleCurrency(this.tripId, this.settle);
+    await repository.setBudget(this.tripId, this.settle, budget);
   }
 
   async settleIn(currency: string): Promise<void> {

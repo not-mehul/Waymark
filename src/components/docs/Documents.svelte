@@ -13,15 +13,29 @@
 
   let {
     segmentId,
+    expenseId = null,
     label = 'Tickets and documents',
-    hint = 'A boarding pass, an e-ticket, a voucher: kept on the phone, to show with the radio off.'
-  }: { segmentId: string | null; label?: string; hint?: string } = $props();
+    hint = 'A boarding pass, an e-ticket, a voucher: kept on the phone, to show with the radio off.',
+    action = 'Add a ticket or document'
+  }: {
+    segmentId: string | null;
+    /** An expense's receipts, in place of a booking's tickets. */
+    expenseId?: string | null;
+    label?: string;
+    hint?: string;
+    action?: string;
+  } = $props();
 
   const { model, open } = useTrip();
+  // A receipt belongs to its expense, not to the trip's own documents.
   const kept = liveQuery(() =>
-    segmentId
-      ? documents.forSegment(segmentId)
-      : documents.forTrip(model.tripId).then((all) => all.filter((d) => d.segmentId === null))
+    expenseId
+      ? documents.forExpense(model.tripId, expenseId)
+      : segmentId
+        ? documents.forSegment(segmentId)
+        : documents
+            .forTrip(model.tripId)
+            .then((all) => all.filter((d) => d.segmentId === null && d.expenseId === null))
   );
 
   let picker = $state<HTMLInputElement | null>(null);
@@ -32,8 +46,9 @@
     adding = true;
     try {
       let added = 0;
-      for (const file of files) if (await keepFile(file, model.tripId, segmentId)) added++;
-      if (added > 0) ui.notify(added === 1 ? 'Kept with this booking.' : `${added} files kept.`, 'success');
+      for (const file of files) if (await keepFile(file, model.tripId, segmentId, null, expenseId)) added++;
+      const where = expenseId ? 'this expense' : segmentId ? 'this booking' : 'the trip';
+      if (added > 0) ui.notify(added === 1 ? `Kept with ${where}.` : `${added} files kept.`, 'success');
     } catch (err) {
       console.error('Keeping a document', err);
       ui.notify('That file could not be kept.', 'error');
@@ -77,7 +92,7 @@
   {#if ($kept ?? []).length === 0}<p class="t-hint">{hint}</p>{/if}
   <button type="button" class="btn btn-secondary" disabled={adding} onclick={() => picker?.click()}>
     <Icon name="paperclip" />
-    {adding ? 'Keeping…' : 'Add a ticket or document'}
+    {adding ? 'Keeping…' : action}
   </button>
 </div>
 <input

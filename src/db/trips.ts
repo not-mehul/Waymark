@@ -6,7 +6,10 @@
 // the party but left on their bookings, is a state the traveler would act on.
 
 import {
+  checklistItemOf,
   copyCommon,
+  hasBudget,
+  NO_BUDGET,
   normaliseParty,
   tripWithSaneTimes,
   withSaneTimes,
@@ -26,6 +29,7 @@ import {
   present,
   rateOf,
   rateRow,
+  documentOf,
   segmentOf,
   type WaymarkDb
 } from './database';
@@ -158,6 +162,75 @@ export class TripRepository {
     };
     await this.db.trips.put(trip);
     return trip.id;
+  }
+
+  /**
+   * A new trip from an old one, for going again: the same party, the
+   * packing list with nothing ticked, and every idea back to saved, with no
+   * day or booking (one done last time may be worth doing again, and one
+   * set aside may suit this trip). No bookings and no costs: those
+   * belong to the trip that happened.
+   */
+  async copyTrip(
+    tripId: string,
+    copy: {
+      name: string;
+      startEpochMillis: number;
+      endEpochMillis: number;
+      party: boolean;
+      checklist: boolean;
+      ideas: boolean;
+    }
+  ): Promise<string | null> {
+    const { db } = this;
+    return db.transaction('rw', [db.trips, db.members, db.checklist, db.ideas], async () => {
+      const from = await db.trips.get(tripId);
+      if (!from) return null;
+      const id = newId('trip');
+      await db.trips.put({
+        ...from,
+        id,
+        name: copy.name,
+        startEpochMillis: copy.startEpochMillis,
+        endEpochMillis: copy.endEpochMillis,
+        archived: false
+      });
+      const members = copy.party ? await db.members.where('tripId').equals(tripId).sortBy('position') : [];
+      await db.members.bulkPut(members.map((m) => ({ ...m, tripId: id })));
+      const kept = new Set(members.map((m) => m.travelerId));
+      if (copy.checklist) {
+        const lines = await db.checklist.where('tripId').equals(tripId).sortBy('position');
+        await db.checklist.bulkPut(
+          lines.map((line) => {
+            const item = checklistItemOf(line);
+            return {
+              ...item,
+              id: newId('chk'),
+              tripId: id,
+              done: false,
+              travelerId: item.travelerId && kept.has(item.travelerId) ? item.travelerId : null
+            };
+          })
+        );
+      }
+      if (copy.ideas) {
+        const ideas = (await db.ideas.where('tripId').equals(tripId).sortBy('addedAtMillis')).map(ideaOf);
+        await db.ideas.bulkPut(
+          ideas.map((i) =>
+            ideaRow({
+              ...i,
+              id: newId('idea'),
+              tripId: id,
+              status: 'SAVED',
+              plannedDate: null,
+              scheduledSegmentId: null,
+              interestedTravelerIds: i.interestedTravelerIds.filter((t) => kept.has(t))
+            })
+          )
+        );
+      }
+      return id;
+    });
   }
 
   saveSegment(segment: Segment): Promise<void> {
@@ -301,6 +374,13 @@ export class TripRepository {
         .modify((idea) => {
           idea.interestedTravelerIds = idea.interestedTravelerIds.filter((id) => id !== travelerId);
         });
+      // Their lines stay, on the shared list.
+      await db.checklist
+        .where('tripId')
+        .equals(tripId)
+        .modify((item) => {
+          if (item.travelerId === travelerId) item.travelerId = null;
+        });
       await db.members.delete([tripId, travelerId]);
       if ((await db.members.where('travelerId').equals(travelerId).count()) === 0) {
         await db.travelers.delete(travelerId);
@@ -426,8 +506,12 @@ export class TripRepository {
           segments: await this.segments(trip.id),
           ideas: (await db.ideas.where('tripId').equals(trip.id).sortBy('addedAtMillis')).map(ideaOf),
           costs: await this.costs(trip.id),
-          documents: await db.documents.where('tripId').equals(trip.id).sortBy('addedAtMillis'),
-          checklist: await db.checklist.where('tripId').equals(trip.id).sortBy('position')
+          documents: (await db.documents.where('tripId').equals(trip.id).sortBy('addedAtMillis')).map(
+            documentOf
+          ),
+          checklist: (await db.checklist.where('tripId').equals(trip.id).sortBy('position')).map(
+            checklistItemOf
+          )
         });
       }
       return out;
@@ -495,7 +579,14 @@ export class TripRepository {
         }
         if (bundle.checklist) {
           await db.checklist.where('tripId').equals(tripId).delete();
-          await db.checklist.bulkPut(bundle.checklist.map((c, position) => ({ ...c, tripId, position })));
+          await db.checklist.bulkPut(
+            bundle.checklist.map((c, position) => ({
+              ...c,
+              tripId,
+              position,
+              travelerId: c.travelerId && party.includes(c.travelerId) ? c.travelerId : null
+            }))
+          );
         }
       }
       await this.pruneAlerts();
@@ -546,7 +637,13 @@ export class TripRepository {
       .map(rateOf)
       .filter(present)
       .sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0));
-    return { settleCurrency: (await db.costSettings.get(tripId))?.settleCurrency ?? null, expenses, rates };
+    const settings = await db.costSettings.get(tripId);
+    return {
+      settleCurrency: settings?.settleCurrency ?? null,
+      expenses,
+      rates,
+      budget: settings?.budget ?? NO_BUDGET
+    };
   }
 
   private async replaceCosts(tripId: string, incoming: TripCosts): Promise<void> {
@@ -554,7 +651,11 @@ export class TripRepository {
     await db.expenses.where('tripId').equals(tripId).delete();
     await db.expenses.bulkPut(incoming.expenses.map((e) => expenseRow({ ...e, tripId })));
     if (incoming.settleCurrency)
-      await db.costSettings.put({ tripId, settleCurrency: incoming.settleCurrency });
+      await db.costSettings.put({
+        tripId,
+        settleCurrency: incoming.settleCurrency,
+        ...(hasBudget(incoming.budget) ? { budget: incoming.budget } : {})
+      });
     await db.rates.where('tripId').equals(tripId).delete();
     await db.rates.bulkPut(incoming.rates.map((r) => rateRow(tripId, r)));
   }

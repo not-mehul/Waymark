@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fold, searchTrips } from '../../src/domain/search';
-import { sample } from '../helpers';
+import { expense, tripCosts } from '../../src/domain/model';
+import { date, sample } from '../helpers';
 
 const bundle = sample();
 
@@ -27,6 +28,34 @@ describe('searchTrips', () => {
     const named = { ...bundle, trip: { ...bundle.trip, name: 'Zebra weekend' } };
     expect(searchTrips([named], 'zebra')).toEqual([expect.objectContaining({ segmentId: null })]);
     expect(searchTrips([named], 'z')).toEqual([]);
+  });
+
+  it('finds ideas and costs by their own words, and a traveler by a loyalty number', () => {
+    const lunch = expense({
+      id: 'exp-lunch',
+      tripId: bundle.trip.id,
+      description: 'Borough Market lunch',
+      amount: { minor: 2400, currency: 'GBP' },
+      paidBy: bundle.travelers[0]!.id,
+      spentOn: date(2026, 5, 16),
+      category: 'FOOD'
+    });
+    const mara = { ...bundle.travelers[0]!, loyaltyRefs: ['BA 12345678'] };
+    const full = {
+      ...bundle,
+      travelers: [mara, ...bundle.travelers.slice(1)],
+      costs: tripCosts({ expenses: [lunch] })
+    };
+    const market = searchTrips([full], 'borough market');
+    expect(market.map((h) => h.kind)).toContain('EXPENSE');
+    expect(market.find((h) => h.kind === 'EXPENSE')!.about).toBe('£24.00 · Food and drink');
+
+    const idea = bundle.ideas[0]!;
+    const ideaHits = searchTrips([full], idea.title);
+    expect(ideaHits).toContainEqual(expect.objectContaining({ kind: 'IDEA', itemId: idea.id }));
+
+    const person = searchTrips([full, { ...full, trip: { ...full.trip, id: 'other' } }], '12345678');
+    expect(person).toEqual([expect.objectContaining({ kind: 'TRAVELER', itemId: mara.id })]);
   });
 
   it('folds accents and case', () => {

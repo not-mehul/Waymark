@@ -3,7 +3,7 @@
 // open at the gate with the radio off.
 
 import type { TripDocument } from '../domain/model';
-import type { WaymarkDb } from './database';
+import { documentOf, type WaymarkDb } from './database';
 import { newId } from './trips';
 
 /** Bigger than any boarding pass or e-ticket; a file this size is something else. */
@@ -13,21 +13,30 @@ export class DocumentRepository {
   constructor(private readonly db: WaymarkDb) {}
 
   async forTrip(tripId: string): Promise<TripDocument[]> {
-    return this.db.documents.where('tripId').equals(tripId).sortBy('addedAtMillis');
+    return (await this.db.documents.where('tripId').equals(tripId).sortBy('addedAtMillis')).map(documentOf);
   }
 
   async forSegment(segmentId: string): Promise<TripDocument[]> {
-    return this.db.documents.where('segmentId').equals(segmentId).sortBy('addedAtMillis');
+    return (await this.db.documents.where('segmentId').equals(segmentId).sortBy('addedAtMillis')).map(
+      documentOf
+    );
+  }
+
+  /** The receipts kept with an expense. */
+  async forExpense(tripId: string, expenseId: string): Promise<TripDocument[]> {
+    return (await this.forTrip(tripId)).filter((d) => d.expenseId === expenseId);
   }
 
   async get(id: string): Promise<TripDocument | null> {
-    return (await this.db.documents.get(id)) ?? null;
+    const row = await this.db.documents.get(id);
+    return row ? documentOf(row) : null;
   }
 
   async add(
     fields: Omit<TripDocument, 'id' | 'addedAtMillis'> & Partial<Pick<TripDocument, 'addedAtMillis'>>
   ): Promise<TripDocument> {
     const document: TripDocument = { id: newId('doc'), addedAtMillis: Date.now(), ...fields };
+    // Indexed by booking, so a receipt (no booking) is found through its trip.
     await this.db.documents.put(document);
     return document;
   }

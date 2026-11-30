@@ -254,6 +254,14 @@ interface SegmentCommon {
   note: string | null;
   /** Where this segment begins — an airport, a hotel, a trailhead. */
   origin: Place;
+  /** The booking's own number: the hotel's desk, the restaurant, the airline's line. */
+  phone: string | null;
+  /** Where the booking is managed, or the place's own site. */
+  website: string | null;
+  /** What it cost as booked, in the currency it was booked in. */
+  price: Money | null;
+  /** Until when it can be cancelled free of charge. Null when it can't be, or nobody noted it. */
+  freeCancellationUntil: number | null;
 }
 
 export interface Flight extends SegmentCommon {
@@ -297,11 +305,43 @@ export interface Experience extends SegmentCommon {
 
 export type Segment = Flight | Lodging | Ground | Experience;
 
-type CommonDefaults = 'travelerIds' | 'confirmationCode' | 'bookedWith' | 'note';
+type CommonDefaults =
+  | 'travelerIds'
+  | 'confirmationCode'
+  | 'bookedWith'
+  | 'note'
+  | 'phone'
+  | 'website'
+  | 'price'
+  | 'freeCancellationUntil';
 type Init<T extends Segment, Defaults extends keyof T> = Omit<T, 'kind' | Defaults> &
   Partial<Pick<T, Defaults>>;
 
-const COMMON_DEFAULTS = { travelerIds: [], confirmationCode: null, bookedWith: null, note: null };
+const COMMON_DEFAULTS = {
+  travelerIds: [],
+  confirmationCode: null,
+  bookedWith: null,
+  note: null,
+  phone: null,
+  website: null,
+  price: null,
+  freeCancellationUntil: null
+};
+
+/**
+ * A booking stored before a field existed, with that field filled as a new
+ * booking would have it: a row is the object as it was saved, so an older
+ * one simply lacks the newer keys.
+ */
+export function withCommonDefaults<T extends Segment>(s: T): T {
+  return {
+    ...s,
+    phone: s.phone ?? null,
+    website: s.website ?? null,
+    price: s.price ?? null,
+    freeCancellationUntil: s.freeCancellationUntil ?? null
+  };
+}
 
 export function flight(
   fields: Init<
@@ -673,23 +713,59 @@ export function localCurrency(
   }
 }
 
-export type ExpenseCategory = 'TRAVEL' | 'STAY' | 'FOOD' | 'ACTIVITY' | 'SHOPPING' | 'OTHER';
+/**
+ * What an expense was spent on. REPAYMENT is not spending: it is one
+ * traveler paying another back, kept as an expense paid by one and shared
+ * by the other, so it squares their balances and is left out of the totals.
+ */
+export type ExpenseCategory = 'TRAVEL' | 'STAY' | 'FOOD' | 'ACTIVITY' | 'SHOPPING' | 'OTHER' | 'REPAYMENT';
+/** Every category a stored expense can have, the file format's list. */
 export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   'TRAVEL',
   'STAY',
   'FOOD',
   'ACTIVITY',
   'SHOPPING',
-  'OTHER'
+  'OTHER',
+  'REPAYMENT'
 ];
+/** What was spent on: the kinds an expense is chosen from, and the totals are read by. */
+export const SPENDING_CATEGORIES: readonly ExpenseCategory[] = EXPENSE_CATEGORIES.filter(
+  (c) => c !== 'REPAYMENT'
+);
 export const EXPENSE_CATEGORY_LABEL: Record<ExpenseCategory, string> = {
   TRAVEL: 'Travel',
   STAY: 'Stays',
   FOOD: 'Food and drink',
   ACTIVITY: 'Things to do',
   SHOPPING: 'Shopping',
-  OTHER: 'Other'
+  OTHER: 'Other',
+  REPAYMENT: 'Paid back'
 };
+
+/** The category a booking's cost belongs under. */
+export function categoryOfBooking(kind: SegmentKind): ExpenseCategory {
+  switch (kind) {
+    case 'FLIGHT':
+    case 'GROUND':
+      return 'TRAVEL';
+    case 'LODGING':
+      return 'STAY';
+    case 'EXPERIENCE':
+      return 'ACTIVITY';
+  }
+}
+
+/**
+ * How an expense is shared when it is not evenly. SHARES: each person's
+ * part in proportion to their number (2 for the double room, 1 for the
+ * single). AMOUNTS: each person's part in the expense's own minor units,
+ * adding up to the whole.
+ */
+export interface ExpenseSplit {
+  by: 'SHARES' | 'AMOUNTS';
+  parts: Record<string, number>;
+}
 
 /**
  * Something one traveler paid for and the party shares. [splitAmong] names
@@ -702,15 +778,33 @@ export interface Expense {
   amount: Money;
   paidBy: string;
   splitAmong: string[];
+  /** Null: evenly among [splitAmong]. */
+  split: ExpenseSplit | null;
   spentOn: LocalDate;
   category: ExpenseCategory;
+  /** The booking this pays for, when it was added from one. */
+  segmentId: string | null;
   addedAtMillis: number;
 }
 
 export function expense(
   fields: Partial<Expense> & Pick<Expense, 'id' | 'tripId' | 'description' | 'amount' | 'paidBy' | 'spentOn'>
 ): Expense {
-  return { splitAmong: [], category: 'OTHER', addedAtMillis: 0, ...fields };
+  return { splitAmong: [], split: null, category: 'OTHER', segmentId: null, addedAtMillis: 0, ...fields };
+}
+
+/** A spending limit for a trip, in the minor units of the currency it settles in. */
+export interface TripBudget {
+  /** For the whole trip; null for none. */
+  total: number | null;
+  /** For a kind of spending; a kind with no limit is absent. */
+  byCategory: Partial<Record<ExpenseCategory, number>>;
+}
+
+export const NO_BUDGET: TripBudget = Object.freeze({ total: null, byCategory: Object.freeze({}) });
+
+export function hasBudget(b: TripBudget): boolean {
+  return b.total !== null || Object.keys(b.byCategory).length > 0;
 }
 
 /** How many units of the trip's settling currency one unit of [currency] is worth. */
@@ -728,12 +822,19 @@ export interface TripCosts {
   settleCurrency: string | null;
   expenses: Expense[];
   rates: ExchangeRate[];
+  /** In the settling currency; changing that currency clears it, as it clears the rates. */
+  budget: TripBudget;
 }
 
-export const EMPTY_COSTS: TripCosts = Object.freeze({ settleCurrency: null, expenses: [], rates: [] });
+export const EMPTY_COSTS: TripCosts = Object.freeze({
+  settleCurrency: null,
+  expenses: [],
+  rates: [],
+  budget: NO_BUDGET
+});
 
 export function tripCosts(fields: Partial<TripCosts> = {}): TripCosts {
-  return { settleCurrency: null, expenses: [], rates: [], ...fields };
+  return { settleCurrency: null, expenses: [], rates: [], budget: NO_BUDGET, ...fields };
 }
 
 // — Weather, reminders, theme ———————————————————————————————————————————
@@ -786,6 +887,8 @@ export interface TripDocument {
   tripId: string;
   /** The booking it belongs to; null for one that belongs to the whole trip. */
   segmentId: string | null;
+  /** The expense it is the receipt for; null for anything else. */
+  expenseId: string | null;
   name: string;
   mime: string;
   dataBase64: string;
@@ -805,4 +908,11 @@ export interface ChecklistItem {
   text: string;
   done: boolean;
   position: number;
+  /** Whose it is to pack or do; null for the party's shared list. */
+  travelerId: string | null;
+}
+
+/** A line saved before lines had owners is the shared list's. */
+export function checklistItemOf(row: ChecklistItem): ChecklistItem {
+  return { ...row, travelerId: row.travelerId ?? null };
 }

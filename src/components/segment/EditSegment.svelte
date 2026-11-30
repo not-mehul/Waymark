@@ -276,6 +276,69 @@
       {/each}
     {/if}
 
+    <SectionHeader label="Contact" />
+    <div class="field-row">
+      <Field
+        label="Phone"
+        id="edit-phone"
+        placeholder="e.g. +44 20 7946 0000"
+        inputmode="tel"
+        bind:value={form.phone}
+      />
+      <Field
+        label="Website"
+        id="edit-website"
+        placeholder="Where it is managed"
+        inputmode="url"
+        bind:value={form.website}
+      />
+    </div>
+
+    <SectionHeader label="Price" />
+    <div class="field-row price-row">
+      <Field
+        label="What it cost"
+        id="edit-price"
+        placeholder="As booked"
+        mono
+        inputmode="decimal"
+        bind:value={form.price}
+      />
+      <Field
+        label="Currency"
+        id="edit-price-currency"
+        placeholder="e.g. EUR"
+        mono
+        bind:value={() => form.priceCurrency, (v) => (form.priceCurrency = v.toUpperCase().slice(0, 3))}
+      />
+    </div>
+    {#if form.cancelDate}
+      <div class="field-row">
+        <DateField
+          label="Free cancellation until"
+          id="edit-cancel-date"
+          value={form.cancelDate}
+          onchange={(d) => (form.cancelDate = d)}
+        />
+        <TimeField
+          label={zoneLabel(segmentStart(shown))}
+          id="edit-cancel-time"
+          value={form.cancelTime}
+          onchange={(t) => (form.cancelTime = t)}
+        />
+      </div>
+      <button type="button" class="link-button accent cancel-off" onclick={() => (form.cancelDate = null)}
+        >It can't be cancelled for free</button
+      >
+    {:else}
+      <button
+        type="button"
+        class="link-button accent cancel-off"
+        onclick={() => (form.cancelDate = form.startDate.subtract({ days: 1 }))}
+        ><Icon name="plus" /> Free cancellation until a date</button
+      >
+    {/if}
+
     <Field
       label="Note"
       id="edit-note"
@@ -293,3 +356,14 @@
     </div>
   </form>
 </section>
+
+<style>
+  /* The amount takes the room; a currency code is three letters. */
+  .price-row > :global(:first-child) {
+    flex: 2;
+  }
+  .cancel-off {
+    align-self: flex-start;
+    margin-left: calc(-1 * var(--space-3));
+  }
+</style>

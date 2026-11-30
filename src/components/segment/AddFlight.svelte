@@ -9,8 +9,10 @@
   import { displayName, initials } from '../../domain/model';
   import { systemZone, todayIn } from '../../domain/time';
   import { dayOffsetSuffix, duration } from '../../domain/time-text';
-  import { readBookingText } from '../../share/booking-text';
+  import { foundCount, readBookingText } from '../../share/booking-text';
   import { readCode } from '../../share/read-code';
+  import { readIncomingBytes } from '../../share/incoming-file';
+  import { showFileReading } from '../../state/actions';
   import { keepFile } from '../../state/documents';
   import {
     canSave,
@@ -22,6 +24,7 @@
     prefill,
     stationHint,
     timeProblem,
+    type FlightDraft,
     type FlightEntry
   } from '../../state/add-flight';
   import { ui } from '../../state/ui.svelte';
@@ -33,20 +36,24 @@
   import TimeField from '../ui/TimeField.svelte';
   import { useTrip } from '../trip/context';
 
+  let { draft }: { draft?: FlightDraft } = $props();
   const { model } = useTrip();
   const party = model.party;
   const today = todayIn(systemZone());
 
-  let entry = $state.raw<FlightEntry>(
-    newFlightEntry(
-      model.dossier ? defaultFlightDate(model.dossier.trip, today) : today,
-      party.map((t) => t.id)
-    )
+  const started = newFlightEntry(
+    model.dossier ? defaultFlightDate(model.dossier.trip, today) : today,
+    party.map((t) => t.id)
   );
+  // svelte-ignore state_referenced_locally
+  let entry = $state.raw<FlightEntry>(draft ? prefill(started, draft) : started);
   const set = (changes: Partial<FlightEntry>) => (entry = { ...entry, ...changes });
 
   let showDetail = $state(false);
-  let notice = $state<string | null>(null);
+  // svelte-ignore state_referenced_locally
+  let notice = $state<string | null>(
+    draft ? 'Filled in from what was read — add what is missing, and check it.' : null
+  );
   let saving = $state(false);
 
   const leg = $derived(entryLeg(entry));
@@ -84,6 +91,12 @@
     }
     const reading = readBookingText(text);
     const found = reading.flights[0];
+    // More than one flight, or a hotel or a train with it: the list to tick, for this trip.
+    if (foundCount(reading) > 1 || (!found && foundCount(reading) > 0)) {
+      ui.back();
+      ui.open({ name: 'sharedBookings', reading, tripId: model.tripId });
+      return;
+    }
     if (!found) {
       notice =
         'Nothing on the clipboard reads as a flight. Copy the part of the email with the flight number in it.';
@@ -96,13 +109,11 @@
       destination: found.destination,
       departs: found.departs,
       arrives: found.arrives,
-      confirmationCode: reading.reference
+      confirmationCode: reading.reference,
+      cabin: found.cabin,
+      seat: found.seat
     });
-    notice =
-      'Filled in from the clipboard — check it before saving.' +
-      (reading.flights.length > 1
-        ? ` It mentions ${reading.flights.length} flights; this is the first.`
-        : '');
+    notice = 'Filled in from the clipboard — check it before saving.';
   }
 
   // A picture, not the camera: no permission to ask for, and a screenshot of
@@ -113,6 +124,10 @@
   let pass = $state.raw<{ file: File; code: string } | null>(null);
   async function readPass(file: File | undefined) {
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      await readPassFile(file);
+      return;
+    }
     reading = true;
     const code = await readCode(file);
     reading = false;
@@ -124,6 +139,30 @@
     entry = read.entry;
     notice = `${read.notice} The pass is kept with the flight, to show at the gate.`;
     pass = { file, code: code.kind === 'read' ? code.text : '' };
+  }
+
+  /** A wallet pass or a calendar file: one flight fills the form, more go to the list to tick. */
+  async function readPassFile(file: File) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const read = readIncomingBytes(bytes, model.dossier?.trip.homeZoneId ?? systemZone(), today);
+    if (read.kind !== 'bookings') {
+      notice =
+        read.kind === 'problem'
+          ? `${read.title}. ${read.detail}`
+          : 'That is a trip, not a pass. Open it from the shelf’s menu.';
+      return;
+    }
+    const only = read.reading.flights[0];
+    if (foundCount(read.reading) === 1 && only) {
+      entry = prefill(entry, { ...only, confirmationCode: read.reading.reference });
+      notice =
+        only.departs && only.arrives
+          ? 'Filled in from the pass — check it before saving.'
+          : 'Filled in from the pass. Add the times it does not print.';
+      return;
+    }
+    ui.back();
+    await showFileReading(read, model.tripId);
   }
 
   function toggle(id: string) {
@@ -212,7 +251,7 @@
     <input
       bind:this={picker}
       type="file"
-      accept="image/*"
+      accept="image/*,.pkpass,application/vnd.apple.pkpass,.ics,text/calendar"
       hidden
       onchange={(ev) => {
         const input = ev.currentTarget;

@@ -69,6 +69,24 @@
                 <data android:mimeType="application/json" />
             </intent-filter>
 
+            <!--
+                Bookings to add to a trip: a calendar file an airline or a
+                hotel attached, and a wallet pass from "Add to wallet".
+            -->
+            <intent-filter android:label="@string/share_add_to_trip">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+            <intent-filter android:label="@string/share_add_to_trip">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="application/vnd.apple.pkpass" />
+            </intent-filter>
+
             <!-- waymark:// links: a trip's QR code (waymark://import), read by
                  any camera app, and links from the sibling apps
                  (waymark://open, style.md §14.1). -->
@@ -132,6 +150,23 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="mise" />
+        </intent>
+        <!-- A booking's place in a maps app, its number in the dialer, its site in a browser. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
         </intent>
         <!-- Opening a ticket or document in the app that reads its type. -->
         <intent>

@@ -200,3 +200,147 @@ test('nights with nowhere to stay are named, and Add a stay fills them', async (
   // Every one of those nights is now covered: the row is gone.
   await expect(timeline.getByText(/Nowhere to stay/)).toHaveCount(0);
 });
+
+test('a booking’s price goes to costs, split by shares, and a payment back squares it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  const timeline = page.getByRole('tabpanel', { name: 'Timeline' });
+  await timeline
+    .getByRole('button', { name: /The Bloomsbury Rooms/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Edit booking' }).click();
+  await page.locator('#edit-phone').fill('+44 20 7946 0000');
+  await page.locator('#edit-website').fill('bloomsbury.example/manage');
+  await page.locator('#edit-price').fill('540');
+  await page.locator('#edit-price-currency').fill('USD');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // The booking can be reached outside Waymark, and costs what it cost.
+  await expect(page.getByRole('button', { name: /Call/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Website/ })).toContainText('bloomsbury.example/manage');
+  await expect(page.getByRole('button', { name: /Open in maps/ })).toBeVisible();
+  await page.getByRole('button', { name: /Add to costs/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('#expense-amount')).toHaveValue('540.00');
+  await sheet.getByRole('radio', { name: 'By shares' }).click();
+  await sheet.getByLabel('Mara').fill('2');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /In costs/ })).toBeVisible();
+
+  await page.getByRole('button', { name: /^Back/ }).first().click();
+  await page.getByRole('tab', { name: 'Costs' }).click();
+  const costs = page.getByRole('tabpanel', { name: 'Costs' });
+  await expect(costs.getByText('Julian pays Mara')).toBeVisible();
+  await expect(costs.getByText('$180.00').first()).toBeVisible();
+  await costs.getByRole('button', { name: /Mark as paid/ }).click();
+  await expect(costs.getByText('Everyone has paid their share.')).toBeVisible();
+  await expect(costs.getByText('Julian paid Mara back')).toBeVisible();
+  await noViolations(page);
+});
+
+test('a calendar file’s bookings are ticked and added to the trip they fall in, once', async ({ page }) => {
+  await newTrip(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'SUMMARY:BA500 London Heathrow (LHR) to Lisbon (LIS)',
+    'DTSTART:20261211T081500Z',
+    'DTEND:20261211T110000Z',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Hotel Lisboa Plaza',
+    'DTSTART;VALUE=DATE:20261211',
+    'DTEND;VALUE=DATE:20261213',
+    'LOCATION:Lisbon\\, Portugal',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Feast day',
+    'DTSTART;VALUE=DATE:20261208',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  const openCalendar = () =>
+    page.locator('input[type=file][hidden]').setInputFiles({
+      name: 'booking.ics',
+      mimeType: 'text/calendar',
+      buffer: Buffer.from(ics)
+    });
+
+  await openCalendar();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('heading', { name: '2 bookings' })).toBeVisible();
+  await expect(page.getByText('One all-day event had nothing to book')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /Lisbon long weekend/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await noViolations(page);
+  await sheet.getByRole('button', { name: 'Add 2 bookings' }).click();
+
+  const timeline = page.getByRole('tabpanel', { name: 'Timeline' });
+  await expect(timeline.getByText('Hotel Lisboa Plaza').first()).toBeVisible();
+  await expect(timeline.getByText(/BA500/).first()).toBeVisible();
+
+  // The same file again adds nothing.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await openCalendar();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add 2 bookings' }).click();
+  await expect(page.getByText('0 bookings added. 2 were already on the trip.')).toBeVisible();
+});
+
+test('going again copies the party and an unticked list, and each person has a list of their own', async ({
+  page
+}) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  // The title is read once it is drawn, not the … shown while the trip opens.
+  await expect(page.locator('#trip-title')).toHaveText(/\p{L}/u);
+  const title = (await page.locator('#trip-title').textContent())!.trim();
+
+  // Mara's own line on the packing list, ticked.
+  await page
+    .getByRole('navigation', { name: 'More of this trip' })
+    .getByRole('button', { name: /Before you go/ })
+    .click();
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Mara' }).click();
+  await page.getByLabel('Add to the list').fill('Hiking boots');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Mara’s packing and to do · 0 of 1')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Hiking boots' }).click();
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Julian' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Hiking boots' })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Whose list' }).getByRole('button', { name: 'Everything' }).click();
+  await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
+  await noViolations(page);
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: /Go again/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('Name')).toHaveValue(`${title} again`);
+  await expect(sheet.getByRole('checkbox', { name: 'The party' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('button', { name: 'Copy' }).click();
+
+  await expect(page.locator('#trip-title')).toHaveText(`${title} again`);
+  await expect(
+    page.getByRole('tabpanel', { name: 'Timeline' }).getByRole('button', { name: /BA286/ })
+  ).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'More of this trip' })
+    .getByRole('button', { name: /Before you go/ })
+    .click();
+  // The line came along, still Mara's, and unticked.
+  await expect(page.getByRole('checkbox', { name: 'Hiking boots' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
+});
+
+test('every trip, counted, from the shelf menu', async ({ page }) => {
+  await page.getByRole('button', { name: 'Load the worked example' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Every trip', exact: true }).click();
+  await page.getByRole('button', { name: 'Every trip, counted' }).click();
+  await expect(page.getByRole('heading', { name: 'Counted' })).toBeVisible();
+  // The worked example has not begun yet.
+  await expect(page.getByText(/1 trip still to come/)).toBeVisible();
+  await noViolations(page);
+});

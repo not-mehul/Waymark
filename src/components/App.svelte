@@ -16,7 +16,8 @@
   import NewTrip from './shelf/NewTrip.svelte';
   import Problem from './shelf/Problem.svelte';
   import Shelf from './shelf/Shelf.svelte';
-  import SharedFlights from './shelf/SharedFlights.svelte';
+  import SharedBookings from './shelf/SharedBookings.svelte';
+  import Lifetime from './shelf/Lifetime.svelte';
   import Search from './shelf/Search.svelte';
   import SyncSheet from './shelf/SyncSheet.svelte';
   import ShelfMenu from './shelf/ShelfMenu.svelte';
@@ -76,6 +77,8 @@
       tripId={ui.screen.tripId}
       segmentId={ui.screen.segmentId}
       adding={ui.screen.adding}
+      draft={ui.screen.draft}
+      tab={ui.screen.tab}
       view={ui.screen.view}
     />
   {/key}
@@ -104,8 +107,10 @@
         <Problem title={modal.title} detail={modal.detail} />
       {:else if modal.name === 'traveler'}
         <TravelerProfile traveler={modal.traveler} />
-      {:else if modal.name === 'sharedFlights'}
-        <SharedFlights reading={modal.reading} />
+      {:else if modal.name === 'sharedBookings'}
+        <SharedBookings reading={modal.reading} tripId={modal.tripId} />
+      {:else if modal.name === 'lifetime'}
+        <Lifetime />
       {:else if modal.name === 'search'}
         <Search />
       {:else if modal.name === 'sync'}

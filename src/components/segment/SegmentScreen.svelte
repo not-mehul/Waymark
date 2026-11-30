@@ -7,6 +7,7 @@
   import {
     destinationOf,
     displayName,
+    formatMoney,
     groundModeLabel,
     hasCoordinates,
     initials,
@@ -18,10 +19,23 @@
     type Segment,
     type Traveler
   } from '../../domain/model';
+  import { flightStatusUrl, mapsUrl, phoneUrl, placeWords, websiteLabel } from '../../domain/contact';
   import { timelineLinks } from '../../domain/timeline';
-  import { clock, dayCompact, duration, durationBetween, zoneLabel, zoneShift } from '../../domain/time-text';
+  import { zonedAt } from '../../domain/time';
+  import {
+    clock,
+    dayCompact,
+    duration,
+    durationBetween,
+    homeClock,
+    zoneLabel,
+    zoneShift
+  } from '../../domain/time-text';
   import { totalMinutes, transitOptions } from '../../domain/transit';
   import { copyText } from '../../state/actions';
+  import { openOutside } from '../../state/handoff';
+  import { settings } from '../../state/app';
+  import type { IconName } from '../../util/icons';
   import { ui } from '../../state/ui.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -35,6 +49,8 @@
 
   const segment = $derived(model.segment(segmentId));
   const party = $derived(model.party);
+  /** Home's zone, while the second clock is on. */
+  const home = $derived(settings.homeZone);
   let editing = $state(false);
 
   /** Back to the timeline, and the booking goes at once with Undo in the toast. */
@@ -121,6 +137,71 @@
     return facts.filter((f): f is Fact => f.value !== null && f.value !== '');
   }
 
+  /** A way to reach the booking outside Waymark: its place, its number, its site. */
+  type Reach = { icon: IconName; title: string; detail: string; act: () => void };
+  function reachOf(s: Segment): Reach[] {
+    const rows: Reach[] = [];
+    const where = (title: string, p: Segment['origin']) => {
+      const url = mapsUrl(p);
+      if (url)
+        rows.push({
+          icon: 'mapPin',
+          title,
+          detail: placeWords(p),
+          act: () => openOutside(url, placeWords(p), 'maps')
+        });
+    };
+    switch (s.kind) {
+      case 'FLIGHT': {
+        where(`Directions to ${s.origin.code ?? s.origin.name}`, s.origin);
+        const status = flightStatusUrl(s.carrierCode, s.flightNumber);
+        if (status)
+          rows.push({
+            icon: 'activity',
+            title: 'Flight status',
+            detail: 'Live times and gate, on FlightAware',
+            act: () => openOutside(status, status, 'web')
+          });
+        break;
+      }
+      case 'GROUND':
+        where('Where it leaves from', s.origin);
+        if (s.destination.name !== s.origin.name) where('Where it arrives', s.destination);
+        break;
+      default:
+        where('Open in maps', s.origin);
+    }
+    const tel = phoneUrl(s.phone);
+    if (tel && s.phone) {
+      const phone = s.phone;
+      rows.push({ icon: 'phone', title: 'Call', detail: phone, act: () => openOutside(tel, phone, 'phone') });
+    }
+    if (s.website) {
+      const site = s.website;
+      rows.push({
+        icon: 'globe',
+        title: 'Website',
+        detail: websiteLabel(site),
+        act: () => openOutside(site, site, 'web')
+      });
+    }
+    return rows;
+  }
+
+  /** "Free until Fri 11 Dec, 18:00 BST", and how near that is. */
+  function cancellation(s: Segment): { text: string; tone: '' | 'soon' | 'gone' } | null {
+    if (s.freeCancellationUntil === null) return null;
+    const until = zonedAt(s.freeCancellationUntil, s.startZoneId);
+    const when = `${dayCompact(until.toPlainDate())}, ${clock(until)} ${zoneLabel(until)}`;
+    const left = s.freeCancellationUntil - model.now;
+    if (left <= 0) return { text: `No longer free to cancel: that ended ${when}.`, tone: 'gone' };
+    const soon = left < 3 * 24 * 3_600_000;
+    return {
+      text: `Free to cancel until ${when}${soon ? `, ${duration(Math.trunc(left / 60_000))} from now` : ''}.`,
+      tone: soon ? 'soon' : ''
+    };
+  }
+
   // How the traveler gets here from whatever came before: each traveler's
   // own previous booking, and nothing at all where the party disagrees.
   const link = $derived(
@@ -165,12 +246,18 @@
             <span class="t-field-label">{endLabels(segment)[0]}</span>
             <span class="t-stat">{clock(start)}</span>
             <span class="t-data-small">{dayCompact(start.toPlainDate())} · {zoneLabel(start)}</span>
+            {#if home}{@const there = homeClock(start, home)}{#if there}<span class="t-hint home-time"
+                  >{there}</span
+                >{/if}{/if}
             <span class="t-body-small muted">{segment.origin.name}</span>
           </div>
           <div class="end-right">
             <span class="t-field-label">{endLabels(segment)[1]}</span>
             <span class="t-stat">{clock(end)}</span>
             <span class="t-data-small">{dayCompact(end.toPlainDate())} · {zoneLabel(end)}</span>
+            {#if home}{@const there = homeClock(end, home)}{#if there}<span class="t-hint home-time"
+                  >{there}</span
+                >{/if}{/if}
             <span class="t-body-small muted">{destination.name}</span>
           </div>
         </div>
@@ -225,6 +312,60 @@
           <span class="t-body-small">
             {travelling.length === party.length ? 'Everyone' : travelling.map(displayName).join(', ')}
           </span>
+        </div>
+      {/if}
+
+      {@const reach = reachOf(segment)}
+      {#if reach.length > 0}
+        <SectionHeader label="Getting there" />
+        <ul class="panel menu-list reach">
+          {#each reach as row (row.title)}
+            <li>
+              <button type="button" class="menu-item" onclick={row.act}>
+                <Icon name={row.icon} />
+                <span class="menu-text">
+                  <span class="t-body-small">{row.title}</span>
+                  <span class="t-hint ellipsis">{row.detail}</span>
+                </span>
+                <Icon name="chevronRight" />
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      {@const cancel = cancellation(segment)}
+      {@const inCosts = model.costs.data.expenses.find((e) => e.segmentId === segment.id) ?? null}
+      {#if segment.price || cancel}
+        <SectionHeader label="Cost" />
+        <div class="panel cost">
+          {#if segment.price}
+            <div class="cost-row">
+              <div>
+                <span class="t-field-label">As booked</span>
+                <span class="t-data-large">{formatMoney(segment.price)}</span>
+              </div>
+              {#if inCosts}
+                <button
+                  type="button"
+                  class="chip with-mark"
+                  onclick={() => open({ name: 'expense', expense: inCosts })}
+                  ><Icon name="check" /> In costs</button
+                >
+              {:else}
+                {@const booking = segment}
+                <button
+                  type="button"
+                  class="chip with-mark"
+                  onclick={() => open({ name: 'expense', expense: null, fromBooking: booking })}
+                  ><Icon name="plus" /> Add to costs</button
+                >
+              {/if}
+            </div>
+          {/if}
+          {#if cancel}
+            <p class="t-body-small cancel {cancel.tone}">{cancel.text}</p>
+          {/if}
         </div>
       {/if}
 
@@ -343,6 +484,31 @@
 {/if}
 
 <style>
+  .reach {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .cost {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .cost-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .cost-row > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .cancel {
+    color: var(--text-dim);
+  }
+  .cancel.soon {
+    color: var(--accent-amber);
+  }
   .facts > .ref-row {
     flex-direction: row;
     align-items: center;

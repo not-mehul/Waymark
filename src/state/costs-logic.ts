@@ -4,12 +4,16 @@
 // ExpenseModal.kt.
 
 import { countryOf, currencyOfRegion } from '../catalog/countries';
+import { convert } from '../domain/costs';
 import {
+  categoryOfBooking,
   localCurrency,
   type ExchangeRate,
   type Expense,
   type ExpenseCategory,
+  type ExpenseSplit,
   type Money,
+  type Segment,
   type TripCosts,
   type TripDossier
 } from '../domain/model';
@@ -29,6 +33,10 @@ export interface ExpenseDraft {
   among: string[];
   spentOn: LocalDate;
   category: ExpenseCategory;
+  /** Null: evenly among [among]. */
+  split?: ExpenseSplit | null;
+  /** The booking it pays for, when it was added from one. */
+  segmentId?: string | null;
 }
 
 /** The currency the device is set to, or euros. */
@@ -56,9 +64,11 @@ export function expenseFrom(
     description: draft.description.trim(),
     amount: draft.amount,
     paidBy: draft.paidBy,
-    splitAmong: everyone ? [] : [...draft.among],
+    splitAmong: everyone && !draft.split ? [] : [...draft.among],
+    split: draft.split ?? null,
     spentOn: draft.spentOn,
     category: draft.category,
+    segmentId: draft.segmentId ?? existing?.segmentId ?? null,
     addedAtMillis: existing?.addedAtMillis ?? nowMillis
   };
 }
@@ -130,3 +140,26 @@ export function isCurrency(code: string): boolean {
 /** The rate for [currency], if the trip has one. */
 export const rateFor = (costs: TripCosts, currency: string): ExchangeRate | null =>
   costs.rates.find((r) => r.currency === currency) ?? null;
+
+/**
+ * Prices on bookings not yet among the expenses, by kind, in [settle]: what
+ * is committed but not logged. A price with no rate to [settle] is left out.
+ */
+export function bookedNotLogged(
+  segments: readonly Segment[],
+  expenses: readonly Expense[],
+  rates: readonly ExchangeRate[],
+  settle: string
+): Map<ExpenseCategory, number> {
+  const logged = new Set(expenses.map((e) => e.segmentId).filter((id) => id !== null));
+  const byCurrency = new Map(rates.map((r) => [r.currency, r]));
+  const out = new Map<ExpenseCategory, number>();
+  for (const s of segments) {
+    if (!s.price || logged.has(s.id)) continue;
+    const minor = convert(s.price, settle, byCurrency);
+    if (minor === null) continue;
+    const category = categoryOfBooking(s.kind);
+    out.set(category, (out.get(category) ?? 0) + minor);
+  }
+  return out;
+}

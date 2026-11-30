@@ -3,8 +3,19 @@
 import { encodeArchive, archiveOf, MIME } from '../share/trip-archive';
 import { systemZone, todayIn, type LocalDate } from '../domain/time';
 import { newId } from '../db/trips';
-import { readBookingText, toSegment, type BookingReading } from '../share/booking-text';
-import { backupFileName, readTripCode, readTripFile, saveFile, type Incoming } from '../share/files';
+import { foundCount, readBookingText, type BookingReading } from '../share/booking-text';
+import { bookingOf, type FoundBooking } from '../share/booking-reading';
+import { loadCatalog } from '../catalog/load';
+import { segmentTitle, type Segment } from '../domain/model';
+import {
+  backupFileName,
+  MAX_FILE_BYTES,
+  readTripCode,
+  readTripFile,
+  saveFile,
+  type Incoming
+} from '../share/files';
+import { readIncomingBytes, type FileReading } from '../share/incoming-file';
 import { readCode } from '../share/read-code';
 import { seedSample } from '../db/seed';
 import type { TripBundle } from '../share/trip-archive';
@@ -23,9 +34,47 @@ export async function backUpEveryTrip(): Promise<void> {
   }
 }
 
-/** A backup or a shared trip, picked from the device: shown before anything changes. */
+/**
+ * A file picked from the device — a backup, a shared trip, a calendar file or
+ * a wallet pass: shown before anything changes.
+ */
 export async function openTripFile(file: File): Promise<void> {
-  await showIncoming(file.type.startsWith('image/') ? await readCodePicture(file) : await readTripFile(file));
+  if (file.type.startsWith('image/')) {
+    await showIncoming(await readCodePicture(file));
+    return;
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    await showIncoming(await readTripFile(file));
+    return;
+  }
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    await showIncoming(await readTripFile(file));
+    return;
+  }
+  await showFileReading(readIncomingBytes(bytes, systemZone(), todayIn(systemZone())));
+}
+
+/** A file's contents, as the shell or the picker hands them over. */
+export async function showFileReading(read: FileReading, tripId?: string): Promise<void> {
+  switch (read.kind) {
+    case 'trips':
+      await showIncoming(read.incoming);
+      return;
+    case 'problem':
+      ui.open({ name: 'problem', title: read.title, detail: read.detail });
+      return;
+    case 'bookings':
+      ui.open({ name: 'sharedBookings', reading: read.reading, tripId });
+      if (read.skipped > 0)
+        ui.notify(
+          read.skipped === 1
+            ? 'One all-day event had nothing to book, and is left out.'
+            : `${read.skipped} all-day events had nothing to book, and are left out.`
+        );
+  }
 }
 
 /** Trips from anywhere (a file, a code, a link): shown before anything changes. */
@@ -83,28 +132,76 @@ export async function openSharedText(text: string, today: LocalDate = todayIn(sy
     return;
   }
   const reading = readBookingText(text, today);
-  if (reading.flights.length === 0) {
+  if (foundCount(reading) === 0) {
     ui.open({
       name: 'problem',
-      title: 'No flights found in that',
-      detail: 'Waymark looks for a flight number with airport codes beside it: “BA 286 SFO to LHR”.'
+      title: 'No bookings found in that',
+      detail:
+        'Waymark looks for a flight number with airport codes beside it (“BA 286 SFO to LHR”), a hotel’s check-in and check-out dates, or a train’s number with its stations.'
     });
     return;
   }
-  ui.open({ name: 'sharedFlights', reading });
+  ui.open({ name: 'sharedBookings', reading });
 }
 
 const TRIP_CODE_LINK = /waymark:\/\/import\?d=[A-Za-z0-9_-]+/;
 
-/** Saves every complete flight in [reading] to a trip, and opens it. */
-export async function addSharedFlights(reading: BookingReading, tripId: string): Promise<number> {
-  const flights = reading.flights
-    .map((found) => toSegment(found, tripId, newId('seg'), reading.reference))
-    .filter((f) => f !== null);
-  await trips.saveSegments(flights);
+/** Saves the bookings chosen from [reading] to a trip, and opens it. */
+export async function addSharedBookings(
+  reading: BookingReading,
+  chosen: readonly FoundBooking[],
+  tripId: string
+): Promise<{ saved: number; duplicates: number; failed: number }> {
+  // Stays and stations are placed with the world's places, which load in the background.
+  await loadCatalog().catch(() => undefined);
+  const trip = await trips.trip(tripId);
+  const party = await trips.party(tripId);
+  const target = {
+    tripId,
+    zoneId: trip?.homeZoneId ?? systemZone(),
+    soleTraveler: party.length === 1 ? party[0]!.id : null
+  };
+  const already = await trips.segments(tripId);
+  const made = chosen
+    .map((b) => bookingOf(b, target, newId('seg'), reading.reference))
+    .filter((s) => s !== null);
+  // The same email or calendar opened twice adds nothing the second time.
+  const saved = made.filter((s) => !already.some((a) => sameBooking(a, s)));
+  await trips.saveSegments(saved);
   ui.close();
   ui.go({ name: 'trip', tripId });
-  return flights.length;
+  return { saved: saved.length, duplicates: made.length - saved.length, failed: chosen.length - made.length };
+}
+
+/** "3 bookings added. 1 was already on the trip." */
+export function addedText(
+  result: { saved: number; duplicates: number; failed: number },
+  noun: string
+): string {
+  const parts = [result.saved === 1 ? `One ${noun} added.` : `${result.saved} ${noun}s added.`];
+  if (result.duplicates > 0)
+    parts.push(
+      result.duplicates === 1
+        ? 'One was already on the trip.'
+        : `${result.duplicates} were already on the trip.`
+    );
+  if (result.failed > 0)
+    parts.push(
+      result.failed === 1
+        ? 'One did not add up, and was left out.'
+        : `${result.failed} did not add up, and were left out.`
+    );
+  return parts.join(' ');
+}
+
+/** One booking already on the trip that another would only repeat. */
+function sameBooking(a: Segment, b: Segment): boolean {
+  return (
+    a.kind === b.kind &&
+    a.startEpochMillis === b.startEpochMillis &&
+    a.endEpochMillis === b.endEpochMillis &&
+    segmentTitle(a) === segmentTitle(b)
+  );
 }
 
 /** A reference onto the clipboard, to paste into an airline's app or a chat. */

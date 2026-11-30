@@ -18,6 +18,7 @@ import {
   IDEA_STATUSES,
   PRICE_BANDS,
   SEAT_PREFERENCES,
+  SPENDING_CATEGORIES,
   destinationOf,
   experience,
   flight,
@@ -38,9 +39,10 @@ import {
   type Traveler,
   type Trip,
   type TripCosts,
-  type TripDocument
+  type TripDocument,
+  type ExpenseSplit
 } from '../domain/model';
-import { knownZoneOrUtc, parseDate } from '../domain/time';
+import { isPlausibleMillis, knownZoneOrUtc, parseDate } from '../domain/time';
 import { airportPlace, findAirport } from '../catalog/airports';
 
 export const FORMAT = 'waymark';
@@ -108,6 +110,8 @@ export interface ArchiveTrip {
 export interface ArchiveDocument {
   id: string;
   segment: string | null;
+  /** The expense it is the receipt for. */
+  expense: string | null;
   name: string;
   mime: string;
   /** Base64. */
@@ -120,12 +124,18 @@ export interface ArchiveCheck {
   id: string;
   text: string;
   done: boolean;
+  /** Whose line it is; absent for the shared list. */
+  traveler?: string | null;
 }
 
 export interface ArchiveCosts {
   settleIn: string | null;
   expenses: ArchiveExpense[];
   rates: ArchiveRate[];
+  /** The trip's budget, in [settleIn]'s minor units. */
+  budget: number | null;
+  /** Category → minor units, as strings (a map holds strings). */
+  budgets: Record<string, string>;
 }
 
 export interface ArchiveExpense {
@@ -141,6 +151,12 @@ export interface ArchiveExpense {
   day: string;
   category: string;
   added: number;
+  /** SHARES or AMOUNTS; null when it is split evenly. */
+  splitBy: string | null;
+  /** Traveler id → share or minor units, as strings. */
+  parts: Record<string, string>;
+  /** The booking it pays for. */
+  segment: string | null;
 }
 
 export interface ArchiveRate {
@@ -214,6 +230,13 @@ export interface ArchiveSegment {
   pickup: string | null;
   category: string | null;
   tips: string | null;
+  phone: string | null;
+  website: string | null;
+  /** In [priceCurrency]'s minor units. */
+  price: number | null;
+  priceCurrency: string | null;
+  /** Epoch millis: free cancellation until then. */
+  cancelBy: number | null;
 }
 
 export interface ArchiveIdea {
@@ -292,7 +315,12 @@ const SEGMENT: Schema = [
   nul('provider', 'string'),
   nul('pickup', 'string'),
   nul('category', 'string'),
-  nul('tips', 'string')
+  nul('tips', 'string'),
+  nul('phone', 'string'),
+  nul('website', 'string'),
+  nul('price', 'number'),
+  nul('priceCurrency', 'string'),
+  nul('cancelBy', 'number')
 ];
 
 const IDEA: Schema = [
@@ -321,7 +349,10 @@ const EXPENSE: Schema = [
   opt('among', 'strings', []),
   req('day', 'string'),
   opt('category', 'string', 'OTHER'),
-  opt('added', 'number', 0)
+  opt('added', 'number', 0),
+  nul('splitBy', 'string'),
+  opt('parts', 'map', {}),
+  nul('segment', 'string')
 ];
 
 const RATE: Schema = [
@@ -334,7 +365,9 @@ const RATE: Schema = [
 const COSTS: Schema = [
   nul('settleIn', 'string'),
   opt('expenses', { list: EXPENSE }, []),
-  opt('rates', { list: RATE }, [])
+  opt('rates', { list: RATE }, []),
+  nul('budget', 'number'),
+  opt('budgets', 'map', {})
 ];
 
 const TRAVELER: Schema = [
@@ -351,6 +384,7 @@ const TRAVELER: Schema = [
 const DOCUMENT: Schema = [
   req('id', 'string'),
   nul('segment', 'string'),
+  nul('expense', 'string'),
   opt('name', 'string', ''),
   req('mime', 'string'),
   req('data', 'string'),
@@ -358,7 +392,12 @@ const DOCUMENT: Schema = [
   opt('added', 'number', 0)
 ];
 
-const CHECK: Schema = [req('id', 'string'), req('text', 'string'), opt('done', 'boolean', false)];
+const CHECK: Schema = [
+  req('id', 'string'),
+  req('text', 'string'),
+  opt('done', 'boolean', false),
+  nul('traveler', 'string')
+];
 
 const TRIP: Schema = [
   req('id', 'string'),
@@ -503,13 +542,16 @@ export function archiveOf(
         b.documents?.map((d) => ({
           id: d.id,
           segment: d.segmentId,
+          expense: d.expenseId,
           name: d.name,
           mime: d.mime,
           data: d.dataBase64,
           code: d.code,
           added: d.addedAtMillis
         })) ?? null,
-      checklist: b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done })) ?? null
+      checklist:
+        b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done, traveler: c.travelerId ?? null })) ??
+        null
     }))
   };
 }
@@ -601,6 +643,7 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
             id: d.id,
             tripId: t.id,
             segmentId: d.segment,
+            expenseId: d.expense,
             name: d.name,
             mime: d.mime.toLowerCase(),
             dataBase64: d.data,
@@ -613,7 +656,8 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
           tripId: t.id,
           text: c.text,
           done: c.done,
-          position
+          position,
+          travelerId: c.traveler ?? null
         })) ?? null
     });
   }
@@ -862,15 +906,49 @@ function costsToArchive(c: TripCosts): ArchiveCosts {
       among: [...e.splitAmong].sort(),
       day: e.spentOn.toString(),
       category: e.category,
-      added: e.addedAtMillis
+      added: e.addedAtMillis,
+      splitBy: e.split?.by ?? null,
+      parts: e.split ? Object.fromEntries(Object.entries(e.split.parts).map(([k, v]) => [k, String(v)])) : {},
+      segment: e.segmentId
     })),
     rates: c.rates.map((r) => ({
       currency: r.currency,
       perUnit: r.perUnit,
       asOf: r.asOf.toString(),
       manual: r.manual
-    }))
+    })),
+    budget: c.budget.total,
+    budgets: Object.fromEntries(Object.entries(c.budget.byCategory).map(([k, v]) => [k, String(v)]))
   };
+}
+
+/** A whole number of minor units at least 0, or null for anything else. */
+function minorOf(text: string | number | null | undefined): number | null {
+  const n = typeof text === 'number' ? text : text == null ? NaN : Number(text);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+function splitFromArchive(row: ArchiveExpense): ExpenseSplit | null {
+  if (row.splitBy !== 'SHARES' && row.splitBy !== 'AMOUNTS') return null;
+  const parts = Object.fromEntries(
+    Object.entries(row.parts).flatMap(([id, v]) => {
+      const n = minorOf(v);
+      return n === null || n === 0 ? [] : [[id, n] as const];
+    })
+  );
+  if (Object.keys(parts).length === 0) return null;
+  // Exact amounts that do not add up to the whole are read as shares of it.
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0);
+  return { by: row.splitBy === 'AMOUNTS' && sum !== row.amount ? 'SHARES' : row.splitBy, parts };
+}
+
+/**
+ * A website from a file somebody sent: only a web address is kept, never a
+ * `javascript:` or `intent:` link dressed as one.
+ */
+function safeWebsite(text: string | null): string | null {
+  if (text === null) return null;
+  return /^https?:\/\/[^\s]+$/i.test(text.trim()) ? text.trim() : null;
 }
 
 function costsFromArchive(c: ArchiveCosts, tripId: string): TripCosts {
@@ -894,7 +972,9 @@ function costsFromArchive(c: ArchiveCosts, tripId: string): TripCosts {
           category: (EXPENSE_CATEGORIES as readonly string[]).includes(row.category)
             ? (row.category as TripCosts['expenses'][number]['category'])
             : 'OTHER',
-          addedAtMillis: row.added
+          addedAtMillis: row.added,
+          split: splitFromArchive(row),
+          segmentId: row.segment
         }
       ];
     }),
@@ -904,7 +984,18 @@ function costsFromArchive(c: ArchiveCosts, tripId: string): TripCosts {
       if (asOf === null || !(row.perUnit > 0) || !Number.isFinite(row.perUnit) || !CURRENCY.test(currency))
         return [];
       return [{ currency, perUnit: row.perUnit, asOf, manual: row.manual }];
-    })
+    }),
+    budget: {
+      total: minorOf(c.budget),
+      byCategory: Object.fromEntries(
+        Object.entries(c.budgets).flatMap(([category, v]) => {
+          const n = minorOf(v);
+          return n !== null && (SPENDING_CATEGORIES as readonly string[]).includes(category)
+            ? [[category, n] as const]
+            : [];
+        })
+      )
+    }
   });
 }
 
@@ -957,7 +1048,12 @@ const EMPTY_SEGMENT_ROW = {
   provider: null,
   pickup: null,
   category: null,
-  tips: null
+  tips: null,
+  phone: null,
+  website: null,
+  price: null,
+  priceCurrency: null,
+  cancelBy: null
 };
 
 function segmentToArchive(s: Segment): ArchiveSegment {
@@ -974,7 +1070,12 @@ function segmentToArchive(s: Segment): ArchiveSegment {
     note: s.note,
     origin: placeToArchive(s.origin),
     destination: placeToArchive(destinationOf(s)),
-    ...EMPTY_SEGMENT_ROW
+    ...EMPTY_SEGMENT_ROW,
+    phone: s.phone,
+    website: s.website,
+    price: s.price?.minor ?? null,
+    priceCurrency: s.price?.currency ?? null,
+    cancelBy: s.freeCancellationUntil
   };
   switch (s.kind) {
     case 'FLIGHT':
@@ -1017,7 +1118,14 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
     travelerIds: [...new Set(row.travelers)],
     confirmationCode: row.reference,
     bookedWith: row.bookedWith,
-    note: row.note
+    note: row.note,
+    phone: row.phone,
+    website: safeWebsite(row.website),
+    price:
+      minorOf(row.price) !== null && row.priceCurrency && CURRENCY.test(row.priceCurrency.toUpperCase())
+        ? { minor: row.price!, currency: row.priceCurrency.toUpperCase() }
+        : null,
+    freeCancellationUntil: row.cancelBy !== null && isPlausibleMillis(row.cancelBy) ? row.cancelBy : null
   };
   switch (row.kind) {
     case 'FLIGHT':

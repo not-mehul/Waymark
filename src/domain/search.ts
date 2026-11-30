@@ -1,31 +1,50 @@
 // Finding something across every trip: the hotel in Lisbon two years ago,
-// a confirmation code read out on the phone, the flight with BA in it.
-// Every word typed has to appear somewhere on the booking (accents and case
-// aside); trips match on their name and where they went.
+// a confirmation code read out on the phone, the flight with BA in it, the
+// restaurant someone saved as an idea, the taxi in last spring's costs, or a
+// traveler by a loyalty number. Every word typed has to appear somewhere on
+// the thing (accents and case aside); trips match on their name and where
+// they went.
 
 import {
   designator,
   destinationOf,
+  EXPENSE_CATEGORY_LABEL,
+  formatMoney,
+  IDEA_KIND_TEXT,
   segmentStart,
   segmentTitle,
+  type Expense,
   type Idea,
   type Place,
   type Segment,
-  type Trip
+  type Traveler,
+  type Trip,
+  type TripCosts
 } from './model';
+import { startOfDay } from './time';
 
 export interface Searchable {
   trip: Trip;
   segments: readonly Segment[];
   ideas?: readonly Idea[];
+  costs?: TripCosts | null;
+  travelers?: readonly Traveler[];
 }
 
+export type SearchKind = 'TRIP' | 'BOOKING' | 'IDEA' | 'EXPENSE' | 'TRAVELER';
+
 export interface SearchHit {
+  kind: SearchKind;
+  /** The trip it is on; for a traveler, the latest trip they are on. */
   tripId: string;
   tripName: string;
-  /** Null for the trip itself. */
+  /** The booking, idea, expense or traveler; null for the trip itself. */
+  itemId: string | null;
+  /** The booking's id, kept for a hit that is one; null otherwise. */
   segmentId: string | null;
   title: string;
+  /** A short line about it beyond its date: "Idea · Eat", "£24.00 · Food and drink". */
+  about: string | null;
   /** Epoch millis of the booking (or the trip's start), for its date line. */
   atMillis: number;
   zoneId: string;
@@ -66,7 +85,30 @@ function segmentText(s: Segment): string {
   return fold(words.join(' \u0000 '));
 }
 
-/** Newest trips first; inside a trip, bookings in time order. */
+function ideaText(i: Idea): string {
+  const words = [i.title, i.city, i.note ?? '', i.bestTime ?? '', IDEA_KIND_TEXT[i.kind].label];
+  if (i.place) words.push(...placeWords(i.place));
+  return fold(words.join(' \u0000 '));
+}
+
+function expenseText(e: Expense): string {
+  return fold([e.description, EXPENSE_CATEGORY_LABEL[e.category], formatMoney(e.amount)].join(' \u0000 '));
+}
+
+function travelerText(t: Traveler): string {
+  return fold(
+    [
+      t.fullName,
+      t.nickname ?? '',
+      t.contactPhone ?? '',
+      t.mealPreference ?? '',
+      ...t.loyaltyRefs,
+      ...t.identityDocs.map((d) => d.label)
+    ].join(' \u0000 ')
+  );
+}
+
+/** Travelers first; then newest trips first, and inside a trip, bookings in time order, ideas, then costs. */
 export function searchTrips(trips: readonly Searchable[], query: string): SearchHit[] {
   const terms = fold(query)
     .split(/\s+/)
@@ -75,15 +117,40 @@ export function searchTrips(trips: readonly Searchable[], query: string): Search
   const matches = (text: string) => terms.every((t) => text.includes(t));
   const hits: SearchHit[] = [];
   const ordered = [...trips].sort((a, b) => b.trip.startEpochMillis - a.trip.startEpochMillis);
-  for (const { trip, segments } of ordered) {
+
+  // Each person once, under the latest trip they are on.
+  const seen = new Set<string>();
+  for (const { trip, travelers = [] } of ordered) {
+    for (const t of travelers) {
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      if (!matches(travelerText(t))) continue;
+      hits.push({
+        kind: 'TRAVELER',
+        tripId: trip.id,
+        tripName: trip.name,
+        itemId: t.id,
+        segmentId: null,
+        title: t.fullName,
+        about: t.loyaltyRefs.length > 0 ? t.loyaltyRefs.join(', ') : null,
+        atMillis: trip.startEpochMillis,
+        zoneId: trip.homeZoneId
+      });
+    }
+  }
+
+  for (const { trip, segments, ideas = [], costs } of ordered) {
     const tripText = fold(`${trip.name} ${trip.destinationSummary}`);
     const tripMatched = matches(tripText);
     if (tripMatched) {
       hits.push({
+        kind: 'TRIP',
         tripId: trip.id,
         tripName: trip.name,
+        itemId: null,
         segmentId: null,
         title: trip.name,
+        about: null,
         atMillis: trip.startEpochMillis,
         zoneId: trip.homeZoneId
       });
@@ -94,12 +161,46 @@ export function searchTrips(trips: readonly Searchable[], query: string): Search
       // hotel on the Lisbon trip. A trip found by name alone lists itself once.
       if (!matches(own) && (tripMatched || !matches(`${tripText} ${own}`))) continue;
       hits.push({
+        kind: 'BOOKING',
         tripId: trip.id,
         tripName: trip.name,
+        itemId: s.id,
         segmentId: s.id,
         title: segmentTitle(s),
+        about: null,
         atMillis: s.startEpochMillis,
         zoneId: segmentStart(s).timeZoneId
+      });
+    }
+    // Ideas and costs only by their own words: a trip found by name already lists itself.
+    for (const i of ideas) {
+      if (!matches(ideaText(i))) continue;
+      hits.push({
+        kind: 'IDEA',
+        tripId: trip.id,
+        tripName: trip.name,
+        itemId: i.id,
+        segmentId: null,
+        title: i.title,
+        about: `Idea · ${IDEA_KIND_TEXT[i.kind].label}${i.city ? ` · ${i.city}` : ''}`,
+        atMillis: i.plannedDate
+          ? startOfDay(i.plannedDate, trip.homeZoneId).epochMilliseconds
+          : trip.startEpochMillis,
+        zoneId: trip.homeZoneId
+      });
+    }
+    for (const e of costs?.expenses ?? []) {
+      if (!matches(expenseText(e))) continue;
+      hits.push({
+        kind: 'EXPENSE',
+        tripId: trip.id,
+        tripName: trip.name,
+        itemId: e.id,
+        segmentId: null,
+        title: e.description,
+        about: `${formatMoney(e.amount)} · ${EXPENSE_CATEGORY_LABEL[e.category]}`,
+        atMillis: startOfDay(e.spentOn, trip.homeZoneId).epochMilliseconds,
+        zoneId: trip.homeZoneId
       });
     }
     if (hits.length >= MAX_HITS) break;

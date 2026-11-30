@@ -67,7 +67,7 @@ test('finding a booking across trips', async ({ page }) => {
   await openExample(page);
   await page.getByRole('button', { name: 'Back to trips' }).click();
   await page.getByRole('button', { name: 'Find a booking' }).click();
-  await page.getByLabel('A place, a hotel, an airline or a reference').fill('bloomsbury');
+  await page.getByLabel('A place, a booking, an idea, a cost or a person').fill('bloomsbury');
   const result = page.getByRole('button', { name: /The Bloomsbury Rooms/ });
   await expect(result).toBeVisible();
   await noViolations(page);

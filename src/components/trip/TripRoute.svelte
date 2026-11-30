@@ -2,8 +2,9 @@
   // One trip, held open while its timeline and its bookings are read: they
   // share one model, as the Kotlin screens shared one view model.
   import { onDestroy } from 'svelte';
-  import { TripModel } from '../../state/trip.svelte';
+  import { TripModel, type TripTab } from '../../state/trip.svelte';
   import { ui, type TripView } from '../../state/ui.svelte';
+  import type { FlightDraft } from '../../state/add-flight';
   import { layout } from '../../state/layout.svelte';
   import Icon from '../ui/Icon.svelte';
   import MapScreen from '../map/MapScreen.svelte';
@@ -23,6 +24,7 @@
   import AddPlan from './AddPlan.svelte';
   import AddIdea from './AddIdea.svelte';
   import CurrencySheet from './CurrencySheet.svelte';
+  import BudgetSheet from './BudgetSheet.svelte';
   import ExpenseSheet from './ExpenseSheet.svelte';
   import RateSheet from './RateSheet.svelte';
   import AddTraveler from './AddTraveler.svelte';
@@ -30,6 +32,7 @@
   import RemoveTraveler from './RemoveTraveler.svelte';
   import DeleteTrip from './DeleteTrip.svelte';
   import EditTrip from './EditTrip.svelte';
+  import CopyTrip from './CopyTrip.svelte';
   import OnlineExtras from './OnlineExtras.svelte';
   import Reminders from './Reminders.svelte';
   import TripMenu from './TripMenu.svelte';
@@ -39,11 +42,24 @@
     tripId,
     segmentId,
     adding,
-    view
-  }: { tripId: string; segmentId?: string; adding?: 'flight'; view?: TripView } = $props();
+    view,
+    draft,
+    tab
+  }: {
+    tripId: string;
+    segmentId?: string;
+    adding?: 'flight';
+    draft?: FlightDraft;
+    view?: TripView;
+    tab?: TripTab;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   const model = new TripModel(tripId);
+  // Something found in the trip's Ideas or Costs opens on that tab.
+  $effect(() => {
+    if (tab) model.tab = tab;
+  });
   onDestroy(() => model.destroy());
 
   let sheet = $state.raw<TripSheet | null>(null);
@@ -73,7 +89,7 @@
 </script>
 
 {#if adding === 'flight'}
-  <AddFlight />
+  <AddFlight {draft} />
 {:else if view === 'map'}
   <MapScreen />
 {:else if view === 'numbers'}
@@ -121,14 +137,18 @@
         <TripMenu />
       {:else if current.name === 'edit'}
         <EditTrip />
+      {:else if current.name === 'copy'}
+        <CopyTrip />
       {:else if current.name === 'reminders'}
         <Reminders />
       {:else if current.name === 'online'}
         <OnlineExtras />
       {:else if current.name === 'delete'}
         <DeleteTrip />
+      {:else if current.name === 'budget'}
+        <BudgetSheet />
       {:else if current.name === 'expense'}
-        <ExpenseSheet existing={current.expense} />
+        <ExpenseSheet existing={current.expense} fromBooking={current.fromBooking} />
       {:else if current.name === 'rate'}
         <RateSheet currency={current.currency} />
       {:else if current.name === 'settleCurrency'}

@@ -7,8 +7,11 @@ import { liveQuery } from 'dexie';
 import { parseLink } from '../platform/links';
 import { callNative, onNativeEvent } from '../platform/native';
 import type { HandoverSource } from '../share/handover';
-import { readTripCode, readTripText } from '../share/files';
-import { openSharedText, showIncoming } from './actions';
+import { systemZone, todayIn } from '../domain/time';
+import { readTripCode } from '../share/files';
+import { readIncomingBytes, readIncomingText } from '../share/incoming-file';
+import { openSharedText, showFileReading, showIncoming } from './actions';
+import { bytesOfBase64 } from './documents';
 import { settings, trips } from './app';
 import { shellSchedule, WIDGET_ENTRIES, widgetEntries } from './shell-data';
 import { ui } from './ui.svelte';
@@ -108,8 +111,11 @@ export function listenToShell(): void {
   onNativeEvent('sharedText', (data: { text?: unknown }) => {
     if (typeof data.text === 'string') void openSharedText(data.text);
   });
-  onNativeEvent('openFile', (data: { text?: unknown; problem?: unknown }) => {
-    if (typeof data.text === 'string') void showIncoming(readTripText(data.text));
+  onNativeEvent('openFile', (data: { text?: unknown; base64?: unknown; problem?: unknown }) => {
+    const zone = systemZone();
+    if (typeof data.text === 'string') void showFileReading(readIncomingText(data.text, zone));
+    else if (typeof data.base64 === 'string')
+      void showFileReading(readIncomingBytes(bytesOfBase64(data.base64), zone, todayIn(zone)));
     else
       ui.open({
         name: 'problem',

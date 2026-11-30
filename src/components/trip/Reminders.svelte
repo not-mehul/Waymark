@@ -22,7 +22,8 @@
     CHECK_IN: 'qr',
     GROUND: 'train',
     BOOKINGS: 'ticket',
-    STAYS: 'bed'
+    STAYS: 'bed',
+    CANCELLATION: 'calendar'
   };
   const label = (lead: Lead) => (isOn(lead) ? duration(lead) : 'Off');
 </script>
