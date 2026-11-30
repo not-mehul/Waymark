@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen for Android 8–11. Android 12+ uses the system splash
-     screen configured in styles.xml (same background, adaptive icon). -->
+<!-- Launch screen for Android 10 and 11. Android 12+ uses the system splash
+     screen configured in styles.xml (same background, the mark on a dusk disc). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/app_surface" />
     <item

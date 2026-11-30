@@ -43,10 +43,6 @@ let shell: NativeShell | null = null;
 /** Back handlers, innermost last (a modal over a screen over the shelf). */
 const backStack: (() => void)[] = [];
 
-export function isNativeShell(): boolean {
-  return shell !== null;
-}
-
 /** Returns true when running inside the shell. */
 export function installNativeBridge(native: NativeShell | null = capacitorShell()): boolean {
   if (shell) return true;

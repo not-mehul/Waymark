@@ -44,7 +44,7 @@ export function setScale(d: Decimal, scale: number, rounding: Rounding): Decimal
   return { unscaled: negative ? -quotient : quotient, scale };
 }
 
-export function toPlainString(d: Decimal): string {
+function toPlainString(d: Decimal): string {
   const negative = d.unscaled < 0n;
   const digits = (negative ? -d.unscaled : d.unscaled).toString().padStart(d.scale + 1, '0');
   const text = d.scale === 0 ? digits : `${digits.slice(0, -d.scale)}.${digits.slice(-d.scale)}`;

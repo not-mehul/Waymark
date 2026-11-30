@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boxWidth,
   contains,
   inflated,
   overlaps,
@@ -97,7 +96,8 @@ describe('LabelPlacer', () => {
     expect(overlaps(a, box(10, 0, 20, 10))).toBe(false);
     expect(contains(a, box(1, 1, 9, 9))).toBe(true);
     expect(contains(a, box(1, 1, 11, 9))).toBe(false);
-    expect(boxWidth(inflated(a, 1))).toBeCloseTo(12, 2);
+    const grown = inflated(a, 1);
+    expect(grown.right - grown.left).toBeCloseTo(12, 2);
   });
 
   it('an empty request list places nothing and does not throw', () => {

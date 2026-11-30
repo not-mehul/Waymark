@@ -13,10 +13,10 @@
 Waymark is a travel-logistics app for Android. Every flight, stay, transfer and booking for a trip, for one traveler or a party that splits up, sits on one timeline and one map. It calls no schedule service and no tracking API, so it works with the radio off: a booking is a record of something already arranged, kept where you can read it at a gate.
 
 <p align="center">
-  <img src="docs/screenshots/timeline.webp" width="200" alt="A trip's timeline: a flight from San Francisco to London, a train and a hotel, with a clock-change note">
-  <img src="docs/screenshots/globe.webp" width="200" alt="The globe view with the trip's legs from San Francisco to London and Paris">
-  <img src="docs/screenshots/numbers.webp" width="200" alt="The numbers screen: distance travelled, countries, clock changes and distance by mode">
-  <img src="docs/screenshots/shelf-dawn.webp" width="200" alt="The trip shelf in the light Dawn theme, with the next flight counting down">
+  <img src="docs/screenshots/timeline.webp" width="200" alt="A trip's timeline: the overview, then a flight from San Francisco to London that lands the next day, with the clock change called out">
+  <img src="docs/screenshots/globe.webp" width="200" alt="The globe, with the trip's route from San Francisco to London and Paris">
+  <img src="docs/screenshots/numbers.webp" width="200" alt="The numbers: distance travelled, countries, clock changes, the longest leg and distance by mode">
+  <img src="docs/screenshots/shelf-dawn.webp" width="200" alt="The trip shelf in the light Dawn theme, with the next flight up next">
 </p>
 
 ## Features
@@ -43,7 +43,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Land informed.** Currency, plug type, emergency number and driving side for every country a station can be in, and the destination worked out from where the trip actually spends its time, not from the last connection.
 - **Numbers.** Distance by mode, the shape of each day, nights per city and a carbon estimate that shows its factors.
 - **Room to read on a big screen.** On a tablet or an unfolded phone a booking opens beside the timeline, the shelf lays its trips out in a grid and the map keeps its list alongside.
-- **Your format.** Clock times follow the phone's 12- or 24-hour setting and distances its region.
+- **Your format.** Clock times follow the phone's 12- or 24-hour setting. Distances are in kilometres and temperatures in °C.
 
 ### Travel with it
 
@@ -58,6 +58,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 ### Share and keep
 
 - **Take it with you.** Send a trip as Markdown, a calendar file, a trip file another Waymark opens whole, or a QR code for the phone across the table.
+- **Open what others send.** A backup, a trip file, a trip's QR code, a calendar file or a wallet pass, from the shelf menu or shared from another app. Nothing changes until the preview is confirmed.
 - **Print it.** An A4 PDF itinerary with every booking under its day, references, weather and who owes whom.
 - **Open a trip that is already here** and it merges: what the file adds is added, its copy of anything both have is taken, and what only this phone has is kept. The preview counts each before anything changes, and Replace is one tap away.
 - **Go again.** A new trip from an old one, on new dates: the same party, the packing list with nothing ticked and the ideas, without the bookings or the costs.
@@ -74,11 +75,10 @@ Nothing about a trip leaves the phone unless you share it, or turn on sync throu
 
 ## Good to know
 
-- **Nothing about a booking is live, and the app says so.** Every flight time,
-  gate and terminal was typed in by a traveler. The app holds the network
-  permission for its two online extras, weather and exchange rates, and makes
-  no request at all until they are turned on; a test checks that with them off
-  nothing is fetched.
+- **Nothing about a booking is live.** Every flight time, gate and terminal
+  was entered by a traveler or read from their own email, calendar file or
+  pass. Flight status opens the airline's flight on FlightAware in the
+  browser; Waymark itself never fetches it.
 - **Weather beyond two weeks is a year old.** No service forecasts further
   out, so those days show what the same dates were like last year, labelled as
   such. It is a guide to what to pack, not a forecast.
@@ -99,18 +99,14 @@ Nothing about a trip leaves the phone unless you share it, or turn on sync throu
 - **A merge has no clock to go by.** Waymark keeps no edit times, so when a
   file and this phone both have a booking, the file's copy wins. Replace is
   there for when the file is the one to trust whole.
-- **English only, for now.** Clock times and distances follow the phone's
-  settings, but the words are English and live in the code rather than in
-  string resources; translating the app starts with moving them.
+- **English only, and metric.** The words are English and live in the code
+  rather than in string resources, so translating the app starts with moving
+  them. Distances are in kilometres and temperatures in °C wherever the phone
+  is.
 - **The coastline is 1:110m and coarse.** Italy is a boot and Florida is a
   peninsula; it is not a navigational chart and no place is drawn to a
   resolution finer than about fifty kilometres. It is a basemap for reading a
   trip against, not for finding anything by.
-- **Six hundred station names lost their accents before the file reached us.**
-  The supplied CSV contains literal replacement characters where accented
-  letters used to be — "Kōchi Ryōma" arrived as `K����chi Ry����ma` — so the
-  runs are stripped rather than guessed at. Codes, coordinates and time zones
-  are unaffected, and the municipality is usually intact.
 - **The carbon figure is a model, and says so on screen**, with its per-mode
   factors printed beside it. Lodging and meals are excluded rather than guessed.
 - **The country notes are four facts, not a guidebook.** Money, plug,
@@ -140,7 +136,7 @@ Waymark is one of five apps by Mehul Sen that share one design system, [Editoria
 
 ## Build from source
 
-Svelte 5 and TypeScript in a Capacitor 8 shell, with IndexedDB (through Dexie) for storage and a small Kotlin plugin for reminders, the widget, the journey notification and barcode reading. You need Node 24.
+Svelte 5 and TypeScript in a Capacitor 8 shell, with IndexedDB (through Dexie) for storage and a small Kotlin plugin for reminders, the widget, the journey notification, barcode reading and the files other apps share in. You need Node 24; the Android build also needs JDK 21 and the Android SDK.
 
 ```sh
 npm ci

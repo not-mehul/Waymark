@@ -449,11 +449,7 @@ button.panel:active {
 .menu-item .lead {
   color: var(--accent-amber);
 }
-/* ─── Notices you can tap ─────────────────────────────────── */
 
-.notice.clickable {
-  cursor: pointer;
-}
 /* ─── Party marks on a card ───────────────────────────────── */
 
 .tl-marks {

@@ -18,25 +18,10 @@ export interface BoundingBox {
   maxLon: number;
 }
 
-export function boxCentre(b: BoundingBox): LatLon {
-  return { latitude: (b.minLat + b.maxLat) / 2, longitude: (b.minLon + b.maxLon) / 2 };
-}
+const EARTH_RADIUS_KM = 6371.0088;
 
-export function paddedBox(b: BoundingBox, fraction: number): BoundingBox {
-  const padLat = Math.max((b.maxLat - b.minLat) * fraction, 0.35);
-  const padLon = Math.max((b.maxLon - b.minLon) * fraction, 0.35);
-  return {
-    minLat: Math.max(-85, b.minLat - padLat),
-    minLon: Math.max(-180, b.minLon - padLon),
-    maxLat: Math.min(85, b.maxLat + padLat),
-    maxLon: Math.min(180, b.maxLon + padLon)
-  };
-}
-
-export const EARTH_RADIUS_KM = 6371.0088;
-
-export const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-export const toDegrees = (radians: number) => (radians * 180) / Math.PI;
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+const toDegrees = (radians: number) => (radians * 180) / Math.PI;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Great-circle distance in kilometres between two coordinates. */
@@ -114,33 +99,13 @@ export function project(point: LatLon): MapPoint {
   return { x, y };
 }
 
-export function bounds(points: readonly LatLon[]): BoundingBox | null {
-  if (points.length === 0) return null;
-  let minLat = 90;
-  let maxLat = -90;
-  let minLon = 180;
-  let maxLon = -180;
-  for (const p of points) {
-    minLat = Math.min(minLat, p.latitude);
-    maxLat = Math.max(maxLat, p.latitude);
-    minLon = Math.min(minLon, p.longitude);
-    maxLon = Math.max(maxLon, p.longitude);
-  }
-  return { minLat, minLon, maxLat, maxLon };
-}
-
 /** True when a route crosses the antimeridian and must be drawn in two pieces. */
 export function crossesDateLine(a: LatLon, b: LatLon): boolean {
   return Math.abs(a.longitude - b.longitude) > 180;
 }
 
-/** Kilometres, or miles where the road signs are in miles. Set once at start-up. */
-export const distanceSettings = { metric: true };
-
-/** Countries whose road distances are posted in miles. */
-export const MILE_REGIONS: ReadonlySet<string> = new Set(['US', 'GB', 'LR', 'MM']);
-
-export function formatDistance(km: number, metric: boolean = distanceSettings.metric): string {
+/** Kilometres, unless [metric] is false. */
+export function formatDistance(km: number, metric: boolean = true): string {
   if (metric) return km < 10 ? `${formatFixed(km, 1)} km` : `${grouped(Math.trunc(km))} km`;
   const miles = km * 0.621371;
   return miles < 10 ? `${formatFixed(miles, 1)} mi` : `${grouped(Math.trunc(miles))} mi`;
@@ -175,17 +140,6 @@ export function orthographic(point: LatLon, centreLat: number, centreLon: number
     y: Math.cos(lat0) * Math.sin(lat) - Math.sin(lat0) * Math.cos(lat) * Math.cos(lon - lon0),
     visible: cosC >= 0
   };
-}
-
-/** The great-circle path, sampled and projected for the globe in one pass. */
-export function globeArc(
-  from: LatLon,
-  to: LatLon,
-  centreLat: number,
-  centreLon: number,
-  samples = 64
-): GlobePoint[] {
-  return arc(from, to, samples).map((p) => orthographic(p, centreLat, centreLon));
 }
 
 /**

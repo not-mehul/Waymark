@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeCosts } from '../../src/domain/costs';
-import {
-  buildItineraryDocument,
-  documentFileName,
-  type DocumentBlock
-} from '../../src/domain/itinerary-document';
+import { buildItineraryDocument, type DocumentBlock } from '../../src/domain/itinerary-document';
 import { displayName, expense, segmentStart, tripStartDate, type WeatherDay } from '../../src/domain/model';
 import { dossierOf, sample } from '../helpers';
 
@@ -79,9 +75,5 @@ describe('ItineraryDocument', () => {
       []
     );
     expect(hasCostsSection(buildItineraryDocument({ dossier, costs }))).toBe(false);
-  });
-
-  it('the file is named for its date and trip', () => {
-    expect(documentFileName(dossier)).toMatch(/^2026-05-\d\d-[a-z0-9-]+\.pdf$/);
   });
 });

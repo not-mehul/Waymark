@@ -12,7 +12,7 @@ export type Egg = (typeof EGGS)[number];
 const eggs = createEggs('waymark', EGGS);
 
 /** Departure-board confetti: markers, diamonds and the odd compass point. */
-export const DEPARTURES: CelebrateOptions = {
+const DEPARTURES: CelebrateOptions = {
   shapes: ['diamond', 'triangle', 'circle', 'cookie-4', 'gem'],
   colours: ['--accent-bright', '--accent-amber', '--accent-sage', '--map-route'],
   glyphs: ['✦', 'N', 'E', 'S', 'W']

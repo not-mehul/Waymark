@@ -22,8 +22,6 @@ export interface LiveJourney {
 }
 
 export const PROGRESS_MAX = 1_000;
-/** How often the notification is brought up to date while it is showing. */
-export const TICK_MILLIS = 15 * 60_000;
 const MINUTE = 60_000;
 
 /** How long before departure the journey starts showing. */
@@ -35,7 +33,7 @@ function leadMillis(kind: SegmentKind): number {
  * A ground leg longer than this is not a journey to count down: a rental car
  * kept for a week, a cruise. Its departure reminder still comes.
  */
-export const MAX_GROUND_JOURNEY_MILLIS = 12 * 60 * MINUTE;
+const MAX_GROUND_JOURNEY_MILLIS = 12 * 60 * MINUTE;
 
 function shown(s: Segment, preferences: ReminderPreferences): boolean {
   return (
@@ -93,26 +91,6 @@ export function liveJourneyOf(
         : `Arrives in ${left}`,
     targetMillis: target
   };
-}
-
-/**
- * When the notification next needs redrawing: the next tick while one is
- * showing, its departure or arrival if sooner, or when the next window opens.
- */
-export function nextJourneyChangeAt(
-  itinerary: readonly Segment[],
-  preferences: ReminderPreferences,
-  nowMillis: number
-): number | null {
-  const candidates = itinerary.filter((s) => shown(s, preferences));
-  const live = liveJourneyOf(candidates, preferences, nowMillis);
-  const openings = candidates.map((s) => windowOf(s)[0]).filter((t) => t > nowMillis);
-  const opening = openings.length === 0 ? null : Math.min(...openings);
-  const turning = live
-    ? Math.min(nowMillis + TICK_MILLIS, Math.max(live.targetMillis, nowMillis + MINUTE))
-    : null;
-  const all = [opening, turning].filter((t): t is number => t !== null);
-  return all.length === 0 ? null : Math.min(...all);
 }
 
 /** A journey as the Android shell keeps it, to draw the notification while the app is closed. */

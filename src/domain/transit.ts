@@ -7,8 +7,6 @@ import { duration } from './time-text';
 
 export type Confidence = 'HIGH' | 'MEDIUM' | 'LOW';
 
-export const CONFIDENCE_LABEL: Record<Confidence, string> = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
-
 export interface TransitEstimate {
   mode: GroundMode;
   distanceKm: number;

@@ -22,7 +22,8 @@ switch-over; CI still builds its last commit (`KOTLIN_APP_COMMIT` in
 | The Next up widget, from the next dozen bookings the page sends | `widget/` |
 | Reads a boarding pass or a trip code from a picture, with ZXing | `share/Barcodes.kt` |
 | Shares files out through the share sheet, and prints the page's itinerary through Android's print dialog (which also saves a PDF) | `share/Exports.kt` |
-| Brings in an email, a trip file, a backup or a trip code's link shared from another app, and a tapped reminder or widget | `WaymarkPlugin.kt` |
+| Brings in an email, a trip file, a backup, a calendar file, a wallet pass or a trip code's link shared from another app, and a tapped reminder or widget. A wallet pass is a zip, so it reaches the page as base64 | `WaymarkPlugin.kt` |
+| Opens a place in the maps app, a number in the dialer and a site in the browser, saying when no app can | `WaymarkPlugin.kt` (`canOpenUrl`, `openUrl`) |
 
 The receiver, worker, widget and notification channel names are the Kotlin
 app's, so an alarm it set, the check it enqueued, a widget already on the home

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cold start of the Kotlin app and of the Capacitor shell, on the same
-# emulator, the same way, one after the other (see .github/workflows/build.yml).
+# emulator, the same way, one after the other (see .github/workflows/device-checks.yml).
 #
 # Each app is installed fresh, opened once (so the Kotlin app's profile
 # installer runs, and the shell's WebView is set up), compiled with

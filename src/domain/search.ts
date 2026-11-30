@@ -50,7 +50,7 @@ export interface SearchHit {
   zoneId: string;
 }
 
-export const MAX_HITS = 60;
+const MAX_HITS = 60;
 
 export function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

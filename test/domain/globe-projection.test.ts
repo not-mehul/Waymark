@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centroid, globeArc, orthographic } from '../../src/domain/geo';
+import { centroid, orthographic } from '../../src/domain/geo';
 
 const ll = (latitude: number, longitude: number) => ({ latitude, longitude });
 const london = ll(51.47, -0.45);
@@ -43,14 +43,6 @@ describe('Globe projection', () => {
   it('north is up and east is right when looking at the equator', () => {
     expect(orthographic(ll(30, 0), 0, 0).y).toBeGreaterThan(0);
     expect(orthographic(ll(0, 30), 0, 0).x).toBeGreaterThan(0);
-  });
-
-  it('a globe arc keeps its ends and reports crossing the horizon', () => {
-    const arc = globeArc(sanFrancisco, sydney, sanFrancisco.latitude, sanFrancisco.longitude);
-    expect(arc[0]!.visible).toBe(true);
-    // A Pacific crossing from a San Francisco viewpoint disappears round the back before it arrives.
-    expect(arc.some((p) => !p.visible)).toBe(true);
-    expect(arc).toHaveLength(65);
   });
 
   it('the centroid sits between the places, and survives the date line', () => {

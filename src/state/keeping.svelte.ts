@@ -13,17 +13,17 @@ import type { Settings } from './settings.svelte';
 
 const HOUR = 3_600_000;
 /** A backup a week, with an hour of slack so it doesn't drift later each week. */
-export const BACKUP_EVERY = 7 * 24 * HOUR - HOUR;
+const BACKUP_EVERY = 7 * 24 * HOUR - HOUR;
 /** The newest backups kept in the folder. */
-export const BACKUPS_KEPT = 5;
-export const SYNC_FILE = 'waymark-sync.json';
+const BACKUPS_KEPT = 5;
+const SYNC_FILE = 'waymark-sync.json';
 
-export function backupDue(last: number | null, now: number): boolean {
+function backupDue(last: number | null, now: number): boolean {
   return last === null || now - last >= BACKUP_EVERY;
 }
 
 /** "waymark-backup-2026-11-13-0935.json": sorts by time, and never collides within a day. */
-export function datedBackupName(at: Date): string {
+function datedBackupName(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `waymark-backup-${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}-${pad(at.getHours())}${pad(at.getMinutes())}.json`;
 }
@@ -44,7 +44,7 @@ export async function backupToDocuments(at = Date.now()): Promise<string> {
 let backingUp = false;
 
 /** On launch and on coming back to the app: a backup when a week has gone by and there is a trip to keep. */
-export async function autoBackupIfDue(): Promise<void> {
+async function autoBackupIfDue(): Promise<void> {
   if (backingUp || !backupDue(settings.lastBackupAt, Date.now())) return;
   backingUp = true;
   try {

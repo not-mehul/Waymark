@@ -94,7 +94,7 @@ describe('AirportAsset', () => {
   });
 
   // The source table lost its accented letters to an encoding fault
-  // ("Montral"); tools/repair_airport_names.py put them back.
+  // ("Montral"); they were put back once, from OurAirports.
   it('names keep their accented letters', () => {
     expect(byCode.get('YUL')!.city).toBe('Montréal');
     expect(byCode.get('GRU')!.name).toContain('André Franco Montoro');

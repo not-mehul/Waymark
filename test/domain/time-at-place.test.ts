@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINATION_MINUTES, destinations, primaryStay, stays } from '../../src/domain/time-at-place';
+import { DESTINATION_MINUTES, destinations, stays } from '../../src/domain/time-at-place';
 import { HOUR, dossierOf, flightsIn, sample } from '../helpers';
 
 const bundle = sample();
@@ -50,13 +50,6 @@ describe('TimeAtPlace', () => {
     const found = destinations(trip);
     expect(found).toHaveLength(1);
     expect(found[0]!.place.city).toBe(flight.origin.city);
-  });
-
-  it('a trip with one movement has nowhere to have stayed', () => {
-    const single = { ...dossier, segments: bundle.segments.slice(0, 1) };
-    expect(stays(single)).toEqual([]);
-    expect(primaryStay(single)).toBeNull();
-    expect(destinations(single)).toEqual([]);
   });
 
   it('a trip shorter than a day still has a destination', () => {

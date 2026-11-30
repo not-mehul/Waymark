@@ -26,7 +26,7 @@ import { localTime, zonedOf, type LocalDate, type LocalTime } from '../domain/ti
 import { airlineName } from './airlines';
 import { airportPlaceFor } from './airports';
 
-export const SAMPLE_TRIP_NAME = 'London & Paris';
+const SAMPLE_TRIP_NAME = 'London & Paris';
 
 export interface SampleBundle {
   trip: Trip;

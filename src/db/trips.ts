@@ -55,7 +55,7 @@ export function newId(prefix: string): string {
 const byStart = (a: Segment, b: Segment) => a.startEpochMillis - b.startEpochMillis;
 
 /** [mine], with only what it leaves empty taken from [theirs]. */
-export function withBlanksFilled(mine: Traveler, theirs: Traveler): Traveler {
+function withBlanksFilled(mine: Traveler, theirs: Traveler): Traveler {
   return {
     ...mine,
     nickname: mine.nickname ?? theirs.nickname,

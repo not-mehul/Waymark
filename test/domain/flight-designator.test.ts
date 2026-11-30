@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { normalisedDesignator, parseFlightDesignator } from '../../src/domain/flight-designator';
+import { parseFlightDesignator } from '../../src/domain/flight-designator';
 
+/** The designator as read: carrier, number with no padding, and any suffix. */
 const normalised = (text: string) => {
   const d = parseFlightDesignator(text);
-  return d ? normalisedDesignator(d) : null;
+  return d ? `${d.carrier}${d.number}${d.suffix ?? ''}` : null;
 };
 
 describe('FlightDesignator', () => {

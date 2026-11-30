@@ -2,7 +2,7 @@ ext {
     // Android 10: MediaStore for the weekly backup, scoped storage throughout.
     minSdkVersion = 29
     // Android 17. CI upgrades the Kotlin app to this one, and measures its cold
-    // start, on an emulator (.github/workflows/build.yml).
+    // start, on an emulator (.github/workflows/device-checks.yml).
     compileSdkVersion = 37
     targetSdkVersion = 37
     androidxActivityVersion = '1.13.0'

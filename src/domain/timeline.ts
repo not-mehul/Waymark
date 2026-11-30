@@ -109,7 +109,7 @@ const FREE_TIME_THRESHOLD_MINUTES = 240;
  * held to a minimum connection time, nor a museum and a train three days on
  * to a transit estimate.
  */
-export const MAX_CONNECTION_MINUTES = 24 * 60;
+const MAX_CONNECTION_MINUTES = 24 * 60;
 
 export function buildTimeline(
   dossier: TripDossier,

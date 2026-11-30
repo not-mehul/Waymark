@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROGRESS_MAX, TICK_MILLIS, liveJourneyOf, nextJourneyChangeAt } from '../../src/domain/live-journey';
+import { PROGRESS_MAX, liveJourneyOf } from '../../src/domain/live-journey';
 import { durationMillis } from '../../src/domain/model';
 import { LEAD_OFF, ReminderPreferences } from '../../src/domain/reminders';
 import { HOUR, MINUTE, flightsIn, sample } from '../helpers';
@@ -40,22 +40,10 @@ describe('LiveJourney', () => {
   it('turning flight reminders off quiets it', () => {
     const off = on.with('FLIGHTS', LEAD_OFF);
     expect(liveJourneyOf([flight], off, flight.startEpochMillis)).toBeNull();
-    expect(nextJourneyChangeAt([flight], off, flight.startEpochMillis - 5 * HOUR)).toBeNull();
   });
 
   it('stays and bookings never show', () => {
     const quiet = segments.filter((s) => s.kind === 'LODGING' || s.kind === 'EXPERIENCE');
     for (const s of quiet) expect(liveJourneyOf([s], on, s.startEpochMillis)).toBeNull();
-  });
-
-  it('it wakes for the window, then every tick, then for landing', () => {
-    const before = flight.startEpochMillis - 5 * HOUR;
-    expect(nextJourneyChangeAt([flight], on, before)).toBe(flight.startEpochMillis - 3 * HOUR);
-
-    const showing = flight.startEpochMillis - 2 * HOUR;
-    expect(nextJourneyChangeAt([flight], on, showing)).toBe(showing + TICK_MILLIS);
-
-    const nearlyThere = flight.endEpochMillis - 5 * MINUTE;
-    expect(nextJourneyChangeAt([flight], on, nearlyThere)).toBe(flight.endEpochMillis);
   });
 });

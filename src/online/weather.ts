@@ -22,14 +22,14 @@ export class WeatherError extends Error {}
 const place = (latitude: number, longitude: number) =>
   `latitude=${formatFixed(latitude, 2)}&longitude=${formatFixed(longitude, 2)}`;
 
-export function forecastUrl(latitude: number, longitude: number, from: LocalDate, to: LocalDate): string {
+function forecastUrl(latitude: number, longitude: number, from: LocalDate, to: LocalDate): string {
   return (
     `${FORECAST}?${place(latitude, longitude)}&start_date=${from.toString()}&end_date=${to.toString()}&timezone=auto` +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
   );
 }
 
-export function archiveUrl(latitude: number, longitude: number, from: LocalDate, to: LocalDate): string {
+function archiveUrl(latitude: number, longitude: number, from: LocalDate, to: LocalDate): string {
   return (
     `${ARCHIVE}?${place(latitude, longitude)}&start_date=${from.toString()}&end_date=${to.toString()}&timezone=auto` +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum'

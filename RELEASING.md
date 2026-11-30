@@ -200,10 +200,15 @@ real phone:
 - **Predictive back** — start a back swipe on a sheet and on a screen and let
   go: both follow the finger and come back.
 
-- **Sharing** — share a confirmation email to Waymark and check the flights it
-  offers; share a trip file to another phone and open it; show a trip's code
-  and scan it with the other phone's camera.
+- **Sharing** — share a confirmation email to Waymark and check the flights,
+  stays and trains it offers; open a calendar file and a wallet pass from
+  another app; share a trip file to another phone and open it, once fresh and
+  once over the copy already there (it should merge); show a trip's code and
+  scan it with the other phone's camera.
 - **A boarding pass** — pick a screenshot of one in Add flight.
+- **Hand-offs** — a booking's directions, phone number and website open the
+  maps app, the dialer and the browser, and a flight's status opens
+  FlightAware.
 - **Back up and restore** — back up every trip, delete one, open the backup.
 - **Editing a booking** reaches every field — for a flight, the number, the
   airports, gates, aircraft, cabin, seats and ticket numbers — and keeps them

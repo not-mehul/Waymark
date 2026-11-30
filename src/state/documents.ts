@@ -12,7 +12,7 @@ import { ui } from './ui.svelte';
 /** A phone photo is shrunk to this on its longest side: plenty for a barcode, a fraction of the bytes. */
 const MAX_PICTURE_SIDE = 2400;
 
-export function base64OfBytes(bytes: Uint8Array): string {
+function base64OfBytes(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

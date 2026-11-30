@@ -55,7 +55,7 @@ export function dayCompact(date: LocalDate): string {
 }
 
 /** "14 May". */
-export function monthDay(date: LocalDate): string {
+function monthDay(date: LocalDate): string {
   return `${date.day} ${shortName(MONTHS[date.month - 1]!)}`;
 }
 
@@ -191,7 +191,7 @@ export function dayHeadline(date: LocalDate, today: LocalDate): string {
 }
 
 /** "UTC+1", "UTC−3:30", "UTC" — a zone's offset now, for naming a clock. */
-export function utcOffset(zoneId: string, atMillis: number = Date.now()): string {
+function utcOffset(zoneId: string, atMillis: number = Date.now()): string {
   const seconds = isKnownZone(zoneId) ? offsetSeconds(zoneId, atMillis) : 0;
   if (seconds === 0) return 'UTC';
   const sign = seconds > 0 ? '+' : '−';
