@@ -62,7 +62,6 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 - **Open a trip that is already here** and it merges: what the file adds is added, its copy of anything both have is taken, and what only this phone has is kept. The preview counts each before anything changes, and Replace is one tap away.
 - **Go again.** A new trip from an old one, on new dates: the same party, the packing list with nothing ticked and the ideas, without the bookings or the costs.
 - **Every trip, counted.** Trips, days away, countries, flights and distance across the whole shelf, with the cities slept in most, the airlines flown and the longest flight.
-- **Lock a backup with a passphrase** (AES-GCM, with a key drawn by PBKDF2) for one kept in a cloud folder or an email. Without the passphrase nobody can open it, Waymark included.
 - **Back up every trip** to one file, and archive trips that are over: no reminders, off the widget, back with one tap. On the phone, a dated backup is also written each week to `Documents/Waymark/Backups`, keeping the newest five.
 - **Sync through a folder** you pick, kept the same across phones by Syncthing, Drive or Nextcloud. Trips merge one by one, a trip deleted on one phone stays deleted, and a trip changed on both phones before they meet keeps both versions, side by side.
 - **After the trip.** Each city you stayed in can be rated in Ledger with one tap.

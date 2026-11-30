@@ -18,8 +18,6 @@
   import Shelf from './shelf/Shelf.svelte';
   import SharedBookings from './shelf/SharedBookings.svelte';
   import Lifetime from './shelf/Lifetime.svelte';
-  import LockedBackup from './shelf/LockedBackup.svelte';
-  import Unlock from './shelf/Unlock.svelte';
   import Search from './shelf/Search.svelte';
   import SyncSheet from './shelf/SyncSheet.svelte';
   import ShelfMenu from './shelf/ShelfMenu.svelte';
@@ -113,10 +111,6 @@
         <SharedBookings reading={modal.reading} tripId={modal.tripId} />
       {:else if modal.name === 'lifetime'}
         <Lifetime />
-      {:else if modal.name === 'lockedBackup'}
-        <LockedBackup />
-      {:else if modal.name === 'unlock'}
-        <Unlock text={modal.text} />
       {:else if modal.name === 'search'}
         <Search />
       {:else if modal.name === 'sync'}

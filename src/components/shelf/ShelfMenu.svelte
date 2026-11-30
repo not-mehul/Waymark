@@ -35,11 +35,6 @@
       }
     },
     {
-      icon: 'lock',
-      label: 'Back up, locked with a passphrase',
-      act: () => ui.open({ name: 'lockedBackup' })
-    },
-    {
       icon: 'refresh',
       label: 'Backups and sync',
       act: () => ui.open({ name: 'sync' })

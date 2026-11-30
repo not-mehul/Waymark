@@ -114,8 +114,6 @@ export type Modal =
   | { name: 'sharedBookings'; reading: BookingReading; tripId?: string }
   | { name: 'search' }
   | { name: 'lifetime' }
-  | { name: 'lockedBackup' }
-  | { name: 'unlock'; text: string }
   | { name: 'sync' };
 
 class Ui {

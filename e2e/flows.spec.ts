@@ -293,7 +293,9 @@ test('going again copies the party and an unticked list, and each person has a l
   page
 }) => {
   await page.getByRole('button', { name: 'Load the worked example' }).click();
-  const title = await page.locator('#trip-title').textContent();
+  // The title is read once it is drawn, not the … shown while the trip opens.
+  await expect(page.locator('#trip-title')).toHaveText(/\p{L}/u);
+  const title = (await page.locator('#trip-title').textContent())!.trim();
 
   // Mara's own line on the packing list, ticked.
   await page
@@ -330,44 +332,6 @@ test('going again copies the party and an unticked list, and each person has a l
   // The line came along, still Mara's, and unticked.
   await expect(page.getByRole('checkbox', { name: 'Hiking boots' })).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('button', { name: 'Hiking boots: Mara’s. Change whose it is' })).toBeVisible();
-});
-
-test('a locked backup asks for its passphrase before it opens', async ({ page }) => {
-  const { lockText } = await import('../src/share/locked');
-  const archive = JSON.stringify({
-    format: 'waymark',
-    version: 1,
-    exportedAt: 0,
-    backup: true,
-    travelers: [{ id: 'p1', fullName: 'Ann Lee' }],
-    trips: [
-      {
-        id: 't1',
-        name: 'Locked Lisbon',
-        start: Date.UTC(2026, 11, 11),
-        end: Date.UTC(2026, 11, 13),
-        homeZone: 'UTC',
-        party: ['p1']
-      }
-    ]
-  });
-  const locked = await lockText(archive, 'four quiet words', 1_000);
-  await page.locator('input[type=file][hidden]').setInputFiles({
-    name: 'waymark-backup.locked.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(locked)
-  });
-  const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('heading', { name: 'A locked backup' })).toBeVisible();
-  await noViolations(page);
-  await sheet.getByLabel('Its passphrase').fill('four loud words');
-  await sheet.getByRole('button', { name: 'Open' }).click();
-  await expect(sheet.getByText('That passphrase does not open it.')).toBeVisible();
-  await sheet.getByLabel('Its passphrase').fill('four quiet words');
-  await sheet.getByRole('button', { name: 'Open' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Locked Lisbon');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.locator('#trip-title')).toHaveText('Locked Lisbon');
 });
 
 test('every trip, counted, from the shelf menu', async ({ page }) => {
