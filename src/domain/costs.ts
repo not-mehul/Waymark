@@ -51,10 +51,6 @@ export interface CostSummary {
   unconverted: Expense[];
 }
 
-export function isSettled(s: CostSummary): boolean {
-  return s.transfers.length === 0;
-}
-
 /** [amount] in [settle], or null when there is no rate for its currency. */
 export function convert(
   amount: Money,

@@ -204,11 +204,6 @@ export function partyById(party: TripParty, id: string): Traveler | null {
   return party.travelers.find((t) => t.id === id) ?? null;
 }
 
-export function resolveParty(party: TripParty, ids: Iterable<string>): Traveler[] {
-  const wanted = new Set(ids);
-  return party.travelers.filter((t) => wanted.has(t.id));
-}
-
 // — Segments ————————————————————————————————————————————————————————————
 
 export type SegmentKind = 'FLIGHT' | 'LODGING' | 'GROUND' | 'EXPERIENCE';
@@ -511,13 +506,6 @@ export const IDEA_KIND_TEXT: Record<IdeaKind, { label: string; heading: string; 
 export type IdeaStatus = 'SAVED' | 'SCHEDULED' | 'DONE' | 'DISMISSED';
 export const IDEA_STATUSES: readonly IdeaStatus[] = ['SAVED', 'SCHEDULED', 'DONE', 'DISMISSED'];
 
-export const IDEA_STATUS_LABEL: Record<IdeaStatus, string> = {
-  SAVED: 'Saved',
-  SCHEDULED: 'On the timeline',
-  DONE: 'Done',
-  DISMISSED: 'Not this trip'
-};
-
 export type PriceBand = 'FREE' | 'LOW' | 'MEDIUM' | 'HIGH';
 export const PRICE_BANDS: readonly PriceBand[] = ['FREE', 'LOW', 'MEDIUM', 'HIGH'];
 
@@ -568,10 +556,6 @@ export function idea(fields: Partial<Idea> & Pick<Idea, 'id' | 'tripId' | 'title
   };
 }
 
-export function ideaHasLocation(i: Idea): boolean {
-  return i.place !== null && hasCoordinates(i.place);
-}
-
 // — Money and costs —————————————————————————————————————————————————————
 
 /**
@@ -614,7 +598,7 @@ export function moneyAmountText(m: Money): string {
 }
 
 /** The amount in whole units, as a number (for charts and conversions, not sums). */
-export function moneyAmount(m: Money): number {
+function moneyAmount(m: Money): number {
   return m.minor / 10 ** currencyDigits(m.currency);
 }
 
@@ -631,11 +615,6 @@ export function formatMoney(m: Money, locale?: string): string {
   } catch {
     return `${moneyAmountText(m)} ${m.currency}`;
   }
-}
-
-export function addMoney(a: Money, b: Money): Money {
-  if (a.currency !== b.currency) throw new Error(`Adding ${a.currency} to ${b.currency}`);
-  return { minor: a.minor + b.minor, currency: a.currency };
 }
 
 /**

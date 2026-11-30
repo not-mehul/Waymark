@@ -1,4 +1,4 @@
-// Upgrade test, run on a booted emulator (see .github/workflows/build.yml).
+// Upgrade test, run on a booted emulator (see .github/workflows/device-checks.yml).
 //
 // Installs the Kotlin app, loads its worked example (a trip of twelve
 // bookings and two travellers), and lets it write the handover file it keeps

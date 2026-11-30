@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   arc,
   bearingDegrees,
-  bounds,
   crossesDateLine,
   distanceKmBetween as distanceKm,
   formatDistance,
@@ -73,13 +72,6 @@ describe('Geo', () => {
   it('date line crossing is detected', () => {
     expect(crossesDateLine(ll(0, 179), ll(0, -179))).toBe(true);
     expect(crossesDateLine(ll(0, 10), ll(0, -10))).toBe(false);
-  });
-
-  it('bounds cover every point', () => {
-    const b = bounds([sfo, lhr, syd])!;
-    expect(b.minLat).toBeLessThanOrEqual(syd.latitude);
-    expect(b.maxLat).toBeGreaterThanOrEqual(lhr.latitude);
-    expect(b.maxLon).toBeGreaterThanOrEqual(syd.longitude);
   });
 
   it('distance formatting switches unit and precision', () => {

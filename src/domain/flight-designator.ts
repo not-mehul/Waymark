@@ -13,11 +13,6 @@ export interface FlightDesignator {
 // trailing digit ("U2"), and three-letter ICAO codes ("BAW").
 const PATTERN = /^([A-Z0-9][A-Z]|[A-Z][A-Z0-9]|[A-Z]{3})(\d{1,4})([A-Z])?$/;
 
-/** Canonical form, always uppercase, never zero-padded. */
-export function normalisedDesignator(d: FlightDesignator): string {
-  return `${d.carrier}${d.number}${d.suffix ?? ''}`;
-}
-
 /** Null when the text cannot be a flight number at all. */
 export function parseFlightDesignator(input: string): FlightDesignator | null {
   const cleaned = input

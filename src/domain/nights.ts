@@ -99,7 +99,7 @@ export function unbookedNights(segments: readonly Segment[]): UnbookedNights[] {
 }
 
 /** The evenings a stay holds, each read at 02:00 the next morning on its clock. */
-export function nightsHeld(l: Lodging): LocalDate[] {
+function nightsHeld(l: Lodging): LocalDate[] {
   const zone = l.startZoneId;
   const held: LocalDate[] = [];
   let evening = zonedAt(l.startEpochMillis, zone).toPlainDate();

@@ -28,13 +28,13 @@ as a raw hex outside the token blocks would be.
 | All-caps tracked mono labels | `SectionHeader`, and the field labels in `Field` |
 | Material 3 Expressive corner scale (style.md §6.4) | `--corner-*` and `--radius` (12px) from the tokens; buttons, chips and the theme toggle are pills from `components.css` and morph under the finger |
 | Modal: amber hairline, corner brackets, fade + settle | `Modal` |
-| Theme choice | System / Dusk / Dawn in the shelf and trip menus (`ThemeSetting`); the shelf header keeps only Find and the menu |
+| Theme choice | System / Dusk / Dawn in the shelf and trip menus (`ThemeSetting`), with Home time beside it in the shelf menu (`HomeTimeSetting`); the shelf header keeps only Find and the menu |
 | A setting that takes effect at once is a switch (style.md §8.18) | `Switch`, for Online extras |
 | Undo instead of asking, one toast at a time | `Toast`, through `ui.notify` |
 | Segmented control for a real choice, quiet rail for navigation | `OptionChips` vs `TabRail` |
 | Motion answers the reader, on springs (style.md §11) | Package components ride the `--spring-*` tokens; Waymark's own transitions still use the `--dur-*` and `--ease-*` tokens, and nothing outside them |
 | One add per screen, a FAB (style.md §8.1) | `Fab`: on the shelf and on each trip tab, named for what it adds; the timeline's opens the add menu (a flight, a stay, getting around, something booked) |
-| A trip opens on where it stands | `TripOverview`: the countdown or the day of the trip, the next booking once under way, and chips for Before you go (with what is still to do), Map, Numbers and Notes. The trip menu keeps only Share, Settings and Off the shelf |
+| A trip opens on where it stands | `TripOverview`: the countdown or the day of the trip, the next booking once under way, and chips for Before you go (with what is still to do), Map, Numbers and Notes. The trip menu keeps Share (send, code, calendar, print, text), the trip's settings (edit, online extras, reminders, go again) and, last, Delete |
 | Screens move, and Back follows the finger (style.md §11) | `ui.go` wraps each move in a View Transition: deeper slides in from the right, Back from the left, across cross-fades, and a booking grows out of its card. The shell forwards Android's predictive Back gesture (`backProgress`, `backCancel`), and `predictive-back.ts` shrinks whatever Back would close as the finger moves |
 | A flight reads as a journey | Timeline cards for flights and long ground legs show both ends with their codes, the duration on a dashed route line and the arrival clock; at large text sizes the route drops under the ends (`@container card`) |
 | The details that matter at the gate sit above the fold | A booking's terminals, gates, cabin, aircraft and seats are a two-column fact grid (`.facts.fact-grid`) |
@@ -157,8 +157,9 @@ src/
 ├── catalog     Stations, places, airlines, country facts, coastline, the
 │               worked example
 ├── db          The Dexie (IndexedDB) schema and the repositories
-├── share       Trip files, backups, trip codes, emails, boarding passes, and
-│               the handover from the Kotlin app
+├── share       Trip files, backups, trip codes, merging on import, sync, and
+│               bookings read from emails, calendar files, wallet passes and
+│               boarding passes; the handover from the Kotlin app
 ├── online      The only network code: weather and exchange rates, opt-in
 ├── state       Svelte rune modules: the open trip, settings, the screen and
 │               modal in view, and what is sent to the Android shell
@@ -250,11 +251,11 @@ designators and the names travelers actually use ("Heathrow", not "London
 Heathrow Airport").
 
 The supplied table had lost its accented letters to an encoding fault, so
-Montréal shipped as "Montral". `tools/repair_airport_names.py` restored them
-for 720 stations from OurAirports. It changes a name only where the file's text
-is exactly OurAirports' spelling with the non-ASCII letters taken out, so it
-adds letters back and touches nothing else. Search folds accents, so "sao paulo"
-still finds São Paulo.
+Montréal shipped as "Montral". They were restored once, for 720 stations, from
+OurAirports: a name was changed only where the file's text was exactly
+OurAirports' spelling with the non-ASCII letters taken out, so letters were
+added back and nothing else touched. A unit test keeps them. Search folds
+accents, so "sao paulo" still finds São Paulo.
 
 **The basemap.** `src/catalog/coastline-data.ts` holds Natural Earth's public-domain 1:110m land
 polygons, reduced by Ramer–Douglas–Peucker to 1,403 vertices across 50 rings —
@@ -346,7 +347,7 @@ be mistaken for a shippable one.
 
 ## Tests
 
-407 unit tests in Vitest, run in Node with the time zone pinned to UTC and
+Over 460 unit tests in Vitest, run in Node with the time zone pinned to UTC and
 IndexedDB faked in memory. The domain, catalog and share suites were ported
 one for one from the Kotlin app's, which is how the TypeScript port was held
 to the same behaviour. The Waymark plugin's own logic (the schedule it keeps,
@@ -366,7 +367,7 @@ from the Kotlin app on an emulator.
   the day's weather, and who pays whom
 - `live-journey` — the journey under way: nothing long before departure, a
   countdown from three hours out, a bar that fills to landing, gone on arrival,
-  quiet when flight reminders are off, and woken exactly when it next changes
+  and quiet when flight reminders are off
 - `trip-repository` — an import reads back whole and replaces rather than
   duplicates, everyone ticked is stored as everyone, deleting a trip removes
   everything on it, removing a traveler
@@ -382,6 +383,21 @@ from the Kotlin app on an emulator.
   of the flight number, 12-hour times, a European date not mistaken for a
   time, "Room 215" not mistaken for a flight) and out of an IATA boarding-pass
   barcode, one leg or several
+- `booking-more` — a flight's cabin and seat, a hotel's stay from its
+  check-in and check-out under its name and placed in its own zone, a train
+  between its stations, online check-in not mistaken for a stay, and a whole
+  trip in one email
+- `calendar-read`, `wallet-pass` — an airline's calendar event as a flight at
+  its own times, an all-day hotel event as a stay, a holiday left out,
+  Waymark's own calendar read back as the same bookings; a wallet pass's
+  barcode and printed times, a pass with no readable barcode read from its
+  fields, and a concert ticket not taken for a flight
+- `import-merge` — the same trip twice changes nothing, a merge adds, updates
+  and keeps, and expenses merge by id while this phone keeps its currency
+- `nights`, `lifetime`, `search`, `contact` — nights with nowhere to stay and
+  two stays on one night; every trip counted, only trips begun; ideas, costs
+  and travelers found; directions, phone numbers, websites and flight status
+  handed to the right app
 - `segment-form` — editing a booking: a new airport moves it into that
   airport's zone, an end a little before the start runs past midnight, seats
   are kept only for the people on the flight
@@ -413,8 +429,7 @@ from the Kotlin app on an emulator.
   directory has notes**, so there is no airport you can enter and get a blank
   screen for
 - `time-at-place` — that the worked example resolves to London then Paris,
-  that a two-hour connection is not a destination, and that a trip with one
-  movement has nowhere to have stayed
+  and that a two-hour connection is not a destination
 - `trip-analytics` — distance splits that add up, day loads that cannot
   exceed a day, carbon against the published factors
 - `globe-projection` — orthographic projection inside the unit disc, the
@@ -488,9 +503,12 @@ zone set to UTC.
   changes until Choose, the last day follows the first and can't go before
   it, the trip is still there after a reload); a stay added one question at a
   time, with Escape closing the clock but not the sheet, landing under its
-  check-in and check-out days with its reference; and an expense split
-  between two, with the payment that squares it before and after editing
-  who it was for
+  check-in and check-out days with its reference; an expense split between
+  two, with the payment that squares it before and after editing who it was
+  for; nights with nowhere to stay turned into a stay; a booking's price
+  added to the costs; a calendar file's bookings ticked into the trip they
+  fall in, and added only once; and going again, with a traveler's own
+  packing line carried over unticked
 
 
 ### Screenshot tests

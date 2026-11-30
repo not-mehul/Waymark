@@ -50,8 +50,6 @@ export const outstanding = (group: { ideas: Idea[] }) =>
   group.ideas.filter((i) => i.status === 'SAVED').length;
 export const estimatedMinutes = (day: DayGroup) =>
   day.ideas.reduce((n, i) => n + (i.typicalMinutes ?? 60), 0);
-export const isEmptyPlan = (plan: DayPlan) => plan.days.length === 0 && plan.undated.length === 0;
-export const tallyTotal = (t: IdeaTally) => t.saved + t.scheduled + t.done;
 
 const DEFAULT_MINUTES = 60;
 const STATUS_ORDER: Record<IdeaStatus, number> = { SAVED: 0, SCHEDULED: 1, DONE: 2, DISMISSED: 3 };

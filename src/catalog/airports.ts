@@ -36,7 +36,7 @@ const PLAIN_LETTERS: Record<string, string> = {
 };
 
 /** Lower case without accents, so "sao paulo" finds São Paulo and "zurich" Zürich. */
-export function searchKey(value: string): string {
+function searchKey(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFD')
@@ -102,7 +102,7 @@ export function coreAirports(): readonly Airport[] {
   return all;
 }
 
-export function* everyAirport(): Generator<Airport> {
+function* everyAirport(): Generator<Airport> {
   yield* all;
   yield* directory.values();
 }
@@ -166,13 +166,13 @@ function shortNameOf(name: string): string {
 }
 
 /** Kotlin's String.toDoubleOrNull, for the plain decimals the file holds. */
-export function toDoubleOrNull(text: string): number | null {
+function toDoubleOrNull(text: string): number | null {
   const t = text.trim();
   if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return null;
   return Number(t);
 }
 
-export function toIntOrNull(text: string): number | null {
+function toIntOrNull(text: string): number | null {
   return /^[+-]?\d+$/.test(text) ? Number(text) : null;
 }
 

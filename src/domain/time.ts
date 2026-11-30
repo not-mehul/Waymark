@@ -42,8 +42,8 @@ export function isKnownZone(id: string): boolean {
 }
 
 /** The earliest and latest instants a booking or a trip can hold: 1900 to 2200. */
-export const EARLIEST_MILLIS = Date.UTC(1900, 0, 1);
-export const LATEST_MILLIS = Date.UTC(2200, 0, 1);
+const EARLIEST_MILLIS = Date.UTC(1900, 0, 1);
+const LATEST_MILLIS = Date.UTC(2200, 0, 1);
 
 /**
  * Whether [millis] is a moment Waymark can show. Temporal refuses anything
@@ -87,10 +87,6 @@ export function localTime(hour: number, minute = 0, second = 0): LocalTime {
   return Temporal.PlainTime.from({ hour, minute, second }, { overflow: 'reject' });
 }
 
-export function localDateTime(year: number, month: number, day: number, hour = 0, minute = 0): LocalDateTime {
-  return Temporal.PlainDateTime.from({ year, month, day, hour, minute }, { overflow: 'reject' });
-}
-
 /** `LocalDate.parse` for ISO dates; null for anything else. */
 export function parseDate(text: string | null | undefined): LocalDate | null {
   if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
@@ -115,10 +111,6 @@ export function compareDates(a: LocalDate, b: LocalDate): number {
   return Temporal.PlainDate.compare(a, b);
 }
 
-export function sameDate(a: LocalDate, b: LocalDate): boolean {
-  return a.equals(b);
-}
-
 /** The later of two dates. */
 export function maxDate(a: LocalDate, b: LocalDate): LocalDate {
   return compareDates(a, b) >= 0 ? a : b;
@@ -127,13 +119,6 @@ export function maxDate(a: LocalDate, b: LocalDate): LocalDate {
 /** The earlier of two dates. */
 export function minDate(a: LocalDate, b: LocalDate): LocalDate {
   return compareDates(a, b) <= 0 ? a : b;
-}
-
-/** Every date from [start] to [end], both included. */
-export function datesThrough(start: LocalDate, end: LocalDate): LocalDate[] {
-  const out: LocalDate[] = [];
-  for (let d = start; compareDates(d, end) <= 0; d = d.add({ days: 1 })) out.push(d);
-  return out;
 }
 
 /** The zone the device is set to. */
@@ -149,9 +134,4 @@ export function todayIn(zoneId: string, nowMillis: number = Date.now()): LocalDa
 /** Offset of [zoneId] at [epochMillis], in seconds east of UTC. */
 export function offsetSeconds(zoneId: string, epochMillis: number): number {
   return zonedAt(epochMillis, zoneId).offsetNanoseconds / 1e9;
-}
-
-/** Kotlin's `Int` division: toward zero. */
-export function idiv(a: number, b: number): number {
-  return Math.trunc(a / b);
 }

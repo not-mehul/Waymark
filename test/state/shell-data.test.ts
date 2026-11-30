@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { journeyWindows } from '../../src/domain/live-journey';
 import { segmentTitle } from '../../src/domain/model';
-import { dueReminders, LEAD_OFF, ReminderPreferences, scheduledReminders } from '../../src/domain/reminders';
+import { LEAD_OFF, ReminderPreferences, scheduledReminders } from '../../src/domain/reminders';
 import { shellSchedule, widgetEntries } from '../../src/state/shell-data';
-import { HOUR, flightsIn, sample } from '../helpers';
+import { dueReminders, HOUR, flightsIn, sample } from '../helpers';
 
 const dossier = sample();
 const segments = dossier.segments;

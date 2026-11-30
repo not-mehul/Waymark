@@ -10,10 +10,6 @@ export interface Stay {
   minutes: number;
 }
 
-export function stayHours(s: Stay): number {
-  return s.minutes / 60;
-}
-
 /** A day. Below this, somewhere is a connection rather than a destination. */
 export const DESTINATION_MINUTES = 24 * 60;
 
@@ -52,11 +48,6 @@ export function stays(dossier: TripDossier, travelerFilter: string | null = null
     const kb = keyOf(b.place);
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
-}
-
-/** The one place a trip is about, or null when it never settles anywhere. */
-export function primaryStay(dossier: TripDossier, travelerFilter: string | null = null): Stay | null {
-  return stays(dossier, travelerFilter)[0] ?? null;
 }
 
 /** The destination, plus everywhere else worth a day; always at least the longest stay. */

@@ -4,6 +4,11 @@ import { readWorldPlaces } from 'dusk-dawn/places/vite';
 import { installPlaces, placesLoaded } from '../src/catalog/gazetteer';
 import { buildSampleItinerary, type SampleBundle } from '../src/catalog/sample-itinerary';
 import type { Flight, Segment, TripDossier } from '../src/domain/model';
+import {
+  scheduledReminders,
+  type ReminderPreferences,
+  type ScheduledReminder
+} from '../src/domain/reminders';
 import { Temporal, localDate, zonedOf, type LocalDate, type LocalTime } from '../src/domain/time';
 
 /** `LocalTime.parse("21:45")`. */
@@ -46,4 +51,28 @@ export const bundledLines = (name: string): string[] =>
 /** Installs the world's places from dusk-dawn, as the app does at start; once per test file. */
 export const installWorldPlaces = (): void => {
   if (!placesLoaded()) installPlaces(readWorldPlaces());
+};
+
+/**
+ * The reminders due at [nowMillis]: what the shell would be showing then.
+ * The app only asks for the schedule; this is the same plan seen at one
+ * moment, so the planner's rules can be tested a moment at a time.
+ */
+export const dueReminders = (
+  itinerary: readonly Segment[],
+  preferences: ReminderPreferences,
+  nowMillis: number
+): ScheduledReminder[] =>
+  scheduledReminders(itinerary, preferences, nowMillis).filter((r) => r.fireAtMillis <= nowMillis);
+
+/** When the next reminder still to come falls due, or null when none will. */
+export const nextDueAt = (
+  itinerary: readonly Segment[],
+  preferences: ReminderPreferences,
+  nowMillis: number
+): number | null => {
+  const later = scheduledReminders(itinerary, preferences, nowMillis).filter(
+    (r) => r.fireAtMillis > nowMillis
+  );
+  return later.length === 0 ? null : Math.min(...later.map((r) => r.fireAtMillis));
 };

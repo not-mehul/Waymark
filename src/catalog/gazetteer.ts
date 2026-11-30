@@ -45,7 +45,7 @@ export function positionOfWorldPlace(p: WorldPlace): LatLon {
 }
 
 /** Countries go by the name the country table gives them, as stations do. */
-export function countryNameOf(p: WorldPlace): string {
+function countryNameOf(p: WorldPlace): string {
   return countryForCode(p.country)?.name ?? p.countryName;
 }
 

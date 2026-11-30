@@ -9,9 +9,6 @@ export interface Box {
   bottom: number;
 }
 
-export const boxWidth = (b: Box) => b.right - b.left;
-export const boxHeight = (b: Box) => b.bottom - b.top;
-
 export function overlaps(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }

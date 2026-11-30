@@ -8,7 +8,7 @@ import { compareDates, localTime, maxDate, zonedOf, type LocalDate } from './tim
 import { whereaboutsAt, zoneIdAt } from './whereabouts';
 
 /** Days, today included, that a forecast reaches. */
-export const FORECAST_DAYS = 16;
+const FORECAST_DAYS = 16;
 
 /** The middle of the day, which is where a day's weather is read from. */
 const MIDDAY = localTime(13, 0);
@@ -77,25 +77,11 @@ function sameStop(a: Place, b: Place): boolean {
   return a.latitude === b.latitude && a.longitude === b.longitude;
 }
 
-/** Fahrenheit for the few places that still read it; set from the device's region. */
-export const weatherSettings = { fahrenheit: false };
-
-/** The countries whose own weather reports are in Fahrenheit. */
-export const FAHRENHEIT_REGIONS: ReadonlySet<string> = new Set([
-  'US',
-  'BS',
-  'BZ',
-  'KY',
-  'LR',
-  'PW',
-  'FM',
-  'MH'
-]);
-
 /** Java's Math.round: half up, toward positive infinity. */
 const javaRound = (x: number) => Math.floor(x + 0.5);
 
-export function temperature(celsius: number, fahrenheit: boolean = weatherSettings.fahrenheit): string {
+/** Celsius, unless [fahrenheit] is true. */
+export function temperature(celsius: number, fahrenheit: boolean = false): string {
   return fahrenheit ? `${javaRound((celsius * 9) / 5 + 32)}°` : `${javaRound(celsius)}°`;
 }
 

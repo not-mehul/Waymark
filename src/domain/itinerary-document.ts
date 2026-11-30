@@ -3,7 +3,6 @@
 // function; how it looks is the renderer's.
 
 import type { CostSummary } from './costs';
-import { markdownFileName } from './markdown';
 import {
   chronological,
   displayName,
@@ -49,10 +48,6 @@ export interface DocumentPayload {
   costs?: CostSummary | null;
   /** The weather for each day (keyed by ISO date), where it is known. */
   weather?: ReadonlyMap<string, WeatherDay>;
-}
-
-export function documentFileName(dossier: TripDossier): string {
-  return markdownFileName(dossier).replace(/\.md$/, '') + '.pdf';
 }
 
 const notBlank = (s: string | null | undefined): s is string => s != null && s.trim() !== '';

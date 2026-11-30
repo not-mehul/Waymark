@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ideaSections,
-  ideaTally,
-  ideasThatFit,
-  pickIdea,
-  scheduleIdea,
-  tallyTotal
-} from '../../src/domain/ideas';
+import { ideaSections, ideaTally, ideasThatFit, pickIdea, scheduleIdea } from '../../src/domain/ideas';
 import { idea as ideaOf, place, segmentStart, type IdeaKind, type IdeaStatus } from '../../src/domain/model';
 import { date, sample, t } from '../helpers';
 
@@ -71,7 +64,7 @@ describe('IdeaBoard', () => {
     const tally = ideaTally(ideas);
     expect(tally.saved).toBe(ideas.filter((i) => i.status === 'SAVED').length);
     expect(tally.done).toBe(ideas.filter((i) => i.status === 'DONE').length);
-    expect(tallyTotal(tally) + tally.dismissed).toBe(ideas.length);
+    expect(tally.saved + tally.scheduled + tally.done + tally.dismissed).toBe(ideas.length);
   });
 
   it('scheduling produces a segment that carries the idea forward', () => {

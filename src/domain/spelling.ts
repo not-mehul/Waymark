@@ -48,10 +48,3 @@ export function spellOut(reference: string): SpelledCharacter[] {
       return { character: upper, word };
     });
 }
-
-/** "Kilo Seven Papa": the whole reference as one line, to read out. */
-export function spokenReference(reference: string): string {
-  return spellOut(reference)
-    .map((s) => s.word ?? s.character)
-    .join(' ');
-}

@@ -72,20 +72,6 @@ export type WaymarkDb = Dexie & {
   checklist: EntityTable<ChecklistItem, 'id'>;
 };
 
-/** Every table a trip file carries: what a change to the handover copy watches. */
-export const ARCHIVE_TABLES = [
-  'trips',
-  'travelers',
-  'members',
-  'segments',
-  'ideas',
-  'expenses',
-  'costSettings',
-  'rates',
-  'documents',
-  'checklist'
-] as const;
-
 export function openDatabase(name = 'waymark'): WaymarkDb {
   const db = new Dexie(name) as WaymarkDb;
   // v1. Only indexed fields are listed; everything else on a row is stored

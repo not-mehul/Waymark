@@ -5,7 +5,7 @@
 import type { CostRepository } from '../db/costs';
 import { parseDate, type LocalDate } from '../domain/time';
 
-export const RATES_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR';
+const RATES_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR';
 
 export interface LiveRates {
   /** Units of each currency per euro; the euro itself is 1. */

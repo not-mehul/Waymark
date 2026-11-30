@@ -47,7 +47,7 @@ export function fingerprint(bundle: TripBundle): string {
  * it, so it can sit beside the original. Travelers keep theirs: a profile is
  * the person, not the trip.
  */
-export function conflictingCopy(bundle: TripBundle, newId: (prefix: string) => string): TripBundle {
+function conflictingCopy(bundle: TripBundle, newId: (prefix: string) => string): TripBundle {
   const tripId = newId('trip');
   const segmentIds = new Map(bundle.segments.map((s) => [s.id, newId('seg')]));
   const segment = (id: string | null) => (id === null ? null : (segmentIds.get(id) ?? null));

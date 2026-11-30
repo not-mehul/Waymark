@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on a booted emulator (see the shell-emulator job in
-# .github/workflows/build.yml):
+# .github/workflows/device-checks.yml):
 #   1. the upgrade test: the Kotlin app, then the Capacitor shell over it,
 #   2. the cold start of each, which is also the shell's release smoke test.
 #

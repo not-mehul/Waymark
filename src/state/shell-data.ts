@@ -21,7 +21,7 @@ export interface ShellSchedule {
 }
 
 /** Far more than any trip has pending; it keeps the bridge message small whatever happens. */
-export const MAX_SCHEDULED = 200;
+const MAX_SCHEDULED = 200;
 
 export function shellSchedule(
   bookings: readonly Segment[],

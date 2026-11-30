@@ -45,7 +45,7 @@ import {
 import { isPlausibleMillis, knownZoneOrUtc, parseDate } from '../domain/time';
 import { airportPlace, findAirport } from '../catalog/airports';
 
-export const FORMAT = 'waymark';
+const FORMAT = 'waymark';
 export const VERSION = 1;
 export const MIME = 'application/json';
 
@@ -668,7 +668,7 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
 
 /** How much of a trip a code carries: as much as fits, in this order. */
 export type CodeDetail = 'EVERYTHING' | 'BOOKINGS_AND_NOTES' | 'BOOKINGS';
-export const CODE_DETAILS: readonly CodeDetail[] = ['EVERYTHING', 'BOOKINGS_AND_NOTES', 'BOOKINGS'];
+const CODE_DETAILS: readonly CodeDetail[] = ['EVERYTHING', 'BOOKINGS_AND_NOTES', 'BOOKINGS'];
 export const CODE_DETAIL_OMITS: Record<CodeDetail, string | null> = {
   EVERYTHING: null,
   BOOKINGS_AND_NOTES: 'the ideas list',
@@ -822,7 +822,7 @@ export function fromCode(code: string): WaymarkArchive {
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 /** Base64, URL alphabet, no padding (java.util.Base64.getUrlEncoder().withoutPadding()). */
-export function base64UrlEncode(bytes: Uint8Array): string {
+function base64UrlEncode(bytes: Uint8Array): string {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
@@ -833,7 +833,7 @@ export function base64UrlEncode(bytes: Uint8Array): string {
 }
 
 /** The URL decoder: padding optional, anything outside the alphabet refused. */
-export function base64UrlDecode(text: string): Uint8Array | null {
+function base64UrlDecode(text: string): Uint8Array | null {
   const body = text.replace(/=+$/, '');
   if (text.length - body.length > 2 || !/^[A-Za-z0-9_-]*$/.test(body) || body.length % 4 === 1) return null;
   if (text.length !== body.length && text.length % 4 !== 0) return null;

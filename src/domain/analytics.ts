@@ -43,7 +43,7 @@ export function busyHours(d: DayLoad): number {
   return d.movingHours + d.bookedHours;
 }
 
-export const WAKING_HOURS = 16;
+const WAKING_HOURS = 16;
 
 export interface TripAnalyticsReport {
   totalDistanceKm: number;
@@ -177,7 +177,7 @@ export function tripReport(dossier: TripDossier, ideas: readonly Idea[] = []): T
  * Minutes of clock change on each move where the clock changes, on the
  * offsets in force at the moment of travel: San Francisco to London is +480.
  */
-export function clockShifts(segments: readonly Segment[]): number[] {
+function clockShifts(segments: readonly Segment[]): number[] {
   return chronological(segments.filter((s) => s.kind === 'FLIGHT' || s.kind === 'GROUND'))
     .map((leg) => {
       const before = offsetSeconds(leg.startZoneId, leg.startEpochMillis);

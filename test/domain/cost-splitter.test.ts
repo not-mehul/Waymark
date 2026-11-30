@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetLines, isSettled, net, shareOut, summarizeCosts } from '../../src/domain/costs';
+import { budgetLines, net, shareOut, summarizeCosts } from '../../src/domain/costs';
 import {
   expense,
   formatMoney,
@@ -73,7 +73,7 @@ describe('CostSplitter', () => {
       'EUR',
       []
     );
-    expect(isSettled(summary)).toBe(true);
+    expect(summary.transfers).toEqual([]);
   });
 
   it('settling never takes more transfers than people less one', () => {

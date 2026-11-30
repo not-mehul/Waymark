@@ -99,8 +99,8 @@ export interface Toast {
 }
 
 /** How long a toast stays (style.md §8.12): longer when it offers an action. */
-export const TOAST_MS = 4000;
-export const TOAST_ACTION_MS = 6000;
+const TOAST_MS = 4000;
+const TOAST_ACTION_MS = 6000;
 /** --dur-exit */
 const TOAST_EXIT_MS = 160;
 

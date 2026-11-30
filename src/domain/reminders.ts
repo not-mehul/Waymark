@@ -27,14 +27,14 @@ export const LEAD_OFF: Lead = 0;
 export const isOn = (lead: Lead) => lead > 0;
 
 /** The choices offered for a booking's start. */
-export const LEAD_CHOICES: readonly Lead[] = [0, 15, 30, 60, 2 * 60, 3 * 60, 6 * 60, 12 * 60, 24 * 60];
+const LEAD_CHOICES: readonly Lead[] = [0, 15, 30, 60, 2 * 60, 3 * 60, 6 * 60, 12 * 60, 24 * 60];
 
 /**
  * What a reminder is about: the booking starting, check-in opening, time to
  * go, or the last of the time it can be cancelled free of charge.
  */
 export type ReminderMoment = 'START' | 'CHECK_IN' | 'LEAVE' | 'CANCEL';
-export const REMINDER_MOMENTS: readonly ReminderMoment[] = ['START', 'CHECK_IN', 'LEAVE', 'CANCEL'];
+const REMINDER_MOMENTS: readonly ReminderMoment[] = ['START', 'CHECK_IN', 'LEAVE', 'CANCEL'];
 const SIGNATURE_PREFIX: Record<ReminderMoment, string> = {
   START: 'reminder',
   CHECK_IN: 'checkin',
@@ -125,7 +125,7 @@ export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> =
   }
 };
 
-export function categoriesFor(kind: SegmentKind): ReminderCategory[] {
+function categoriesFor(kind: SegmentKind): ReminderCategory[] {
   return REMINDER_CATEGORIES.filter((c) => {
     const k = REMINDER_CATEGORY[c].kind;
     return k === kind || k === null;
@@ -195,21 +195,6 @@ interface Plan {
   usefulUntilMillis: number;
 }
 
-/**
- * Everything due at [nowMillis]. [itinerary] is every booking of the trips
- * concerned: the time to leave for an airport depends on where the trip is
- * before the flight.
- */
-export function dueReminders(
-  itinerary: readonly Segment[],
-  preferences: ReminderPreferences,
-  nowMillis: number
-): DueReminder[] {
-  return plans(itinerary, preferences)
-    .filter((p) => nowMillis >= p.fireAtMillis && nowMillis < p.usefulUntilMillis)
-    .map((p) => reminderOf(p, nowMillis, itinerary));
-}
-
 function reminderOf(p: Plan, atMillis: number, itinerary: readonly Segment[]): DueReminder {
   const moment = REMINDER_CATEGORY[p.category].moment;
   return {
@@ -250,18 +235,6 @@ export function scheduledReminders(
     .sort((a, b) => a.fireAtMillis - b.fireAtMillis);
 }
 
-/** When the next reminder falls due after [nowMillis], or null if none ever will. */
-export function nextDueAt(
-  itinerary: readonly Segment[],
-  preferences: ReminderPreferences,
-  nowMillis: number
-): number | null {
-  const upcoming = plans(itinerary, preferences)
-    .map((p) => p.fireAtMillis)
-    .filter((t) => t > nowMillis);
-  return upcoming.length === 0 ? null : Math.min(...upcoming);
-}
-
 /** A reminder's text as of now — what the trip screen's banner says, live. */
 export function reminderHeadline(
   segment: Segment,
@@ -296,7 +269,7 @@ export function momentOf(signature: string): ReminderMoment {
   return REMINDER_MOMENTS.find((m) => signature.startsWith(`${SIGNATURE_PREFIX[m]}|`)) ?? 'START';
 }
 
-export function reminderSignature(moment: ReminderMoment, segment: Segment): string {
+function reminderSignature(moment: ReminderMoment, segment: Segment): string {
   return `${SIGNATURE_PREFIX[moment]}|${segment.id}|${segment.startEpochMillis}`;
 }
 
