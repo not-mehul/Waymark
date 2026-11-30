@@ -2,12 +2,13 @@
   // The single column the whole app exists to produce: days in order, the
   // time in the left gutter in mono, and the awkward gaps between bookings
   // named rather than left blank.
+  import { segmentIcon } from '../../util/segment-icon';
   import { airlineName } from '../../catalog/airlines';
   import { RISK_LABEL } from '../../domain/connection-risk';
   import {
     designator,
     displayName,
-    groundModeLabel,
+    groundLabel,
     initials,
     nights,
     segmentEnd,
@@ -31,18 +32,7 @@
   const party = $derived(model.party);
   const initialsById = $derived(new Map(party.map((t) => [t.id, initials(t)])));
 
-  function iconFor(s: Segment): IconName {
-    switch (s.kind) {
-      case 'FLIGHT':
-        return 'plane';
-      case 'LODGING':
-        return 'bed';
-      case 'GROUND':
-        return s.mode === 'TRAIN' || s.mode === 'TRANSIT' ? 'train' : 'car';
-      case 'EXPERIENCE':
-        return 'compass';
-    }
-  }
+  const iconFor = segmentIcon;
 
   function headline(s: Segment, role: EventRole): string {
     switch (s.kind) {
@@ -63,7 +53,7 @@
       case 'LODGING':
         return role === 'CHECK_OUT' ? s.origin.city || s.origin.name : (s.origin.address ?? s.origin.city);
       case 'GROUND':
-        return groundModeLabel(s.mode);
+        return groundLabel(s);
       case 'EXPERIENCE':
         return s.origin.address ?? (s.origin.city || s.category);
     }
@@ -84,7 +74,7 @@
     const kind =
       s.kind === 'FLIGHT'
         ? `${designator(s)} · ${s.operatedBy ?? airlineName(s.carrierCode)}`
-        : [groundModeLabel(s.mode), s.provider].filter(Boolean).join(' · ');
+        : [groundLabel(s), s.provider].filter(Boolean).join(' · ');
     return {
       kind,
       from,
@@ -144,8 +134,7 @@
     if (s.kind !== 'FLIGHT' && s.kind !== 'GROUND') return { title: '', detail: '' };
     const to = s.destination;
     const where = to.code ? `${to.code} · ${to.city || to.name}` : to.city || to.name;
-    const what =
-      s.kind === 'FLIGHT' ? designator(s) : [groundModeLabel(s.mode), s.provider].filter(Boolean).join(' ');
+    const what = s.kind === 'FLIGHT' ? designator(s) : [groundLabel(s), s.provider].filter(Boolean).join(' ');
     const left = `left ${s.origin.city || s.origin.name} ${dayCompact(segmentStart(s).toPlainDate())}, ${clock(segmentStart(s))}`;
     return {
       title: s.kind === 'FLIGHT' ? `Lands at ${where}` : `Arrives in ${where}`,

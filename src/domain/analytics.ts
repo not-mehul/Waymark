@@ -251,6 +251,7 @@ function groundFactor(mode: GroundMode): number {
     case 'TAXI':
     case 'RIDESHARE':
     case 'RENTAL_CAR':
+    case 'OTHER': // Not knowing how, the road is the likelier guess than the rails.
       return EMISSION_FACTORS.CAR;
     case 'FERRY':
       return EMISSION_FACTORS.FERRY;

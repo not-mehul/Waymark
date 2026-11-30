@@ -13,6 +13,7 @@ import { layout } from './layout.svelte';
 
 export type Screen =
   | { name: 'shelf' }
+  | { name: 'settings' }
   | { name: 'people' }
   /** A trip, and optionally one of its bookings open over it. */
   | {
@@ -28,11 +29,12 @@ export type Screen =
     };
 
 /** The trip's own screens beyond its tabs, reached from its menu. */
-export type TripView = 'map' | 'numbers' | 'notes' | 'checklist';
+export type TripView = 'map' | 'numbers' | 'notes';
 
-/** Where Back goes from a screen: a booking returns to its trip, anything else to the shelf. */
+/** Where Back goes from a screen: a booking returns to its trip, People to Settings, anything else to the shelf. */
 export function parentOf(screen: Screen): Screen | null {
   if (screen.name === 'shelf') return null;
+  if (screen.name === 'people') return { name: 'settings' };
   if (screen.name === 'trip' && (screen.segmentId || screen.adding || screen.view))
     return { name: 'trip', tripId: screen.tripId };
   return { name: 'shelf' };
@@ -106,15 +108,12 @@ const TOAST_EXIT_MS = 160;
 
 export type Modal =
   | { name: 'newTrip' }
-  | { name: 'shelfMenu' }
   | { name: 'about' }
   | { name: 'import'; bundles: TripBundle[]; existing: Set<string>; backup: boolean; skipped: number }
   | { name: 'problem'; title: string; detail: string }
   | { name: 'traveler'; traveler: Traveler }
   | { name: 'sharedBookings'; reading: BookingReading; tripId?: string }
-  | { name: 'search' }
-  | { name: 'lifetime' }
-  | { name: 'sync' };
+  | { name: 'lifetime' };
 
 class Ui {
   screen = $state<Screen>({ name: 'shelf' });

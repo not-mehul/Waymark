@@ -13,6 +13,7 @@
     type Traveler
   } from '../../domain/model';
   import { durationBetween, zoneLabel } from '../../domain/time-text';
+  import { MODE_ICON } from '../../util/segment-icon';
   import { applyForm, describeProblem, formOf } from '../../state/segment-form';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
@@ -203,14 +204,18 @@
         {#each GROUND_MODES as mode (mode)}
           <button
             type="button"
-            class="chip"
+            class="chip with-mark"
             aria-pressed={form.mode === mode}
             onclick={() => (form.mode = mode)}
           >
+            <Icon name={MODE_ICON[mode]} />
             {groundModeLabel(mode)}
           </button>
         {/each}
       </div>
+      {#if form.mode === 'OTHER'}
+        <Field label="Method" id="edit-method" placeholder="e.g. Tuk-tuk" bind:value={form.modeName} />
+      {/if}
       <Field
         label="Pick-up"
         id="edit-pickup"

@@ -15,7 +15,7 @@
 
 <section class="screen" aria-labelledby="people-title">
   <header class="screen-head">
-    <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.go({ name: 'shelf' })}>
+    <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.go({ name: 'settings' })}>
       <Icon name="arrowLeft" />
     </button>
     <h1 class="t-card-title" id="people-title">People</h1>

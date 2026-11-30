@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { buildSampleItinerary } from '../../src/catalog/sample-itinerary';
 import { localDate } from '../../src/domain/time';
 import {
-  backupFileName,
   MAX_FILE_BYTES,
   readTripCode,
   readTripFile,
@@ -41,10 +40,6 @@ describe('reading a trip file', () => {
     });
     expect(readTripText('not json')).toMatchObject({ detail: 'This is not a Waymark file.' });
   });
-});
-
-it('names a backup by the day it was made', () => {
-  expect(backupFileName(localDate(2026, 11, 1))).toBe('waymark-backup-2026-11-01.json');
 });
 
 describe('reading a scanned trip code', () => {

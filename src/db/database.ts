@@ -11,7 +11,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import {
   SEGMENT_KINDS,
-  type ChecklistItem,
   type ExchangeRate,
   type Expense,
   type Idea,
@@ -69,7 +68,6 @@ export type WaymarkDb = Dexie & {
   alerts: EntityTable<RaisedReminder, 'signature'>;
   weather: Table<WeatherRow, [string, string]>;
   documents: EntityTable<TripDocument, 'id'>;
-  checklist: EntityTable<ChecklistItem, 'id'>;
 };
 
 export function openDatabase(name = 'waymark'): WaymarkDb {
@@ -93,6 +91,8 @@ export function openDatabase(name = 'waymark'): WaymarkDb {
     documents: 'id, tripId, segmentId',
     checklist: 'id, tripId'
   });
+  // v3: the before-you-go list is gone, and its table with it.
+  db.version(3).stores({ checklist: null });
   return db;
 }
 
@@ -115,7 +115,11 @@ export function ideaRow(idea: Idea): IdeaRow {
 }
 
 export function ideaOf(row: IdeaRow): Idea {
-  return { ...row, plannedDate: row.plannedDate === null ? null : parseDate(row.plannedDate) };
+  return {
+    ...row,
+    cost: row.cost ?? null,
+    plannedDate: row.plannedDate === null ? null : parseDate(row.plannedDate)
+  };
 }
 
 export function expenseRow(expense: Expense): ExpenseRow {

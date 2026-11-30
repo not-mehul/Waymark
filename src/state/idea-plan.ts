@@ -10,8 +10,9 @@ import {
   tripStartDate,
   type IdeaKind,
   type Idea,
+  parseMoney,
+  type Money,
   type Place,
-  type PriceBand,
   type TripDossier
 } from '../domain/model';
 import { compareDates, todayIn, zoneOrUtc, type LocalDate } from '../domain/time';
@@ -25,7 +26,8 @@ export interface IdeaDraft {
   city: string;
   note: string;
   address: string;
-  priceBand: PriceBand | null;
+  /** What it costs each, as typed: "12", "0" for free. */
+  price: string;
   bestTime: string;
   minutes: string;
 }
@@ -37,7 +39,7 @@ export function newIdeaDraft(cities: readonly string[]): IdeaDraft {
     city: cities[0] ?? '',
     note: '',
     address: '',
-    priceBand: null,
+    price: '',
     bestTime: '',
     minutes: ''
   };
@@ -77,7 +79,17 @@ const positiveMinutes = (text: string) => {
  * The fields to store. The address is kept as typed, on its city's clock;
  * the city's centre is not the address, so nothing is pinned.
  */
-export function ideaFields(draft: IdeaDraft, dossier: TripDossier | null | undefined): NewIdea {
+/** A typed price in [currency]; "0" is free, anything unreadable is no price. */
+export function priceOf(text: string, currency: string): Money | null {
+  if (/^\s*0+([.,]0*)?\s*$/.test(text)) return { minor: 0, currency };
+  return parseMoney(text, currency);
+}
+
+export function ideaFields(
+  draft: IdeaDraft,
+  dossier: TripDossier | null | undefined,
+  currency: string
+): NewIdea {
   const city = draft.city.trim() || tripCities(dossier)[0] || '';
   const address = draft.address.trim();
   let where: Place | null = null;
@@ -97,7 +109,7 @@ export function ideaFields(draft: IdeaDraft, dossier: TripDossier | null | undef
     city,
     note: draft.note,
     place: where,
-    priceBand: draft.priceBand,
+    cost: priceOf(draft.price, currency),
     bestTime: draft.bestTime,
     typicalMinutes: positiveMinutes(draft.minutes)
   };

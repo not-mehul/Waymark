@@ -15,7 +15,7 @@ export interface Shelf {
   active: Trip[];
   upcoming: Trip[];
   past: Trip[];
-  /** Put away: off the shelf and quiet, but kept. */
+  /** Archived: off the shelf and quiet, but kept. */
   archived: Trip[];
 }
 
@@ -76,7 +76,6 @@ export function profileSummary(traveler: Traveler): string | null {
   const [first, ...rest] = traveler.loyaltyRefs;
   const parts = [
     traveler.seatPreference === 'NONE' ? null : SEAT_LABEL[traveler.seatPreference],
-    traveler.mealPreference,
     first === undefined ? null : rest.length > 0 ? `${first} +${rest.length}` : first,
     traveler.contactPhone
   ].filter((p): p is string => p !== null && p !== '');

@@ -125,7 +125,6 @@ export function buildSampleItinerary(departure: LocalDate): SampleBundle {
     fullName: 'Mara Ellison',
     nickname: 'Mara',
     seatPreference: 'WINDOW',
-    mealPreference: 'Vegetarian',
     contactPhone: '+1 415 555 0148'
   });
   const julian = traveler({

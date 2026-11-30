@@ -25,10 +25,14 @@ import kotlinx.coroutines.withContext
 object Exports {
 
     /** The page's text, as a file in cacheDir/exports, handed to the share sheet. */
-    suspend fun share(activity: Activity, name: String, text: String, mime: String, title: String) {
+    suspend fun share(activity: Activity, name: String, text: String, mime: String, title: String) =
+        share(activity, name, text.toByteArray(Charsets.UTF_8), mime, title)
+
+    /** The same for bytes: a picture made on the page, such as the map's share card. */
+    suspend fun share(activity: Activity, name: String, bytes: ByteArray, mime: String, title: String) {
         val file = withContext(Dispatchers.IO) {
             val dir = File(activity.cacheDir, "exports").apply { mkdirs() }
-            File(dir, sanitize(name)).apply { writeText(text) }
+            File(dir, sanitize(name)).apply { writeBytes(bytes) }
         }
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.exports", file)
         val send = Intent(Intent.ACTION_SEND)

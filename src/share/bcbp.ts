@@ -23,7 +23,10 @@ const DIGIT = /^[0-9]$/;
 
 /** Every flight on the pass, or empty when the text is not a boarding pass. */
 export function parseBoardingPass(text: string, today: LocalDate = Temporal.Now.plainDateISO()): BcbpLeg[] {
-  const data = text.replace(/[\n\r]+$/, '');
+  // Some QR passes wrap the BCBP string: a link around it, or a line before it.
+  const start = /M[1-9][^\n\r]{20}/u.exec(text)?.index ?? -1;
+  if (start < 0) return [];
+  const data = text.slice(start).replace(/[\n\r]+$/, '');
   if (data.length < HEADER + LEG || data[0] !== 'M') return [];
   const legs = DIGIT.test(data[1]!) ? Number(data[1]) : 0;
   if (legs < 1 || legs > 9) return [];

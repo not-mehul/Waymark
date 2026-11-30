@@ -12,7 +12,7 @@ test('a booking is removed at once, and Undo puts it back', async ({ page }) => 
   // The first booking is the outbound flight. It lands the next day, so it
   // has two cards: leaving, and landing on the day it lands.
   const before = await cards.count();
-  const own = await timeline.getByRole('button', { name: /BA286/ }).count();
+  const own = await cards.filter({ hasText: 'BA286' }).count();
   expect(own).toBe(2);
 
   await cards.first().click();
@@ -23,11 +23,11 @@ test('a booking is removed at once, and Undo puts it back', async ({ page }) => 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(timeline).toBeVisible();
   await expect(cards).toHaveCount(before - own);
-  await expect(timeline.getByRole('button', { name: /BA286/ })).toHaveCount(0);
+  await expect(cards.filter({ hasText: 'BA286' })).toHaveCount(0);
   await expect(page.getByText(`Removed “${title}”.`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(cards).toHaveCount(before);
-  await timeline.getByRole('button', { name: /BA286/ }).first().click();
+  await cards.filter({ hasText: 'BA286' }).first().click();
   await expect(page.locator('#segment-title')).toHaveText(title);
 });

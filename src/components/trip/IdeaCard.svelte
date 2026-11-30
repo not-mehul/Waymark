@@ -1,6 +1,15 @@
 <script lang="ts">
-  import { displayName, initials, PRICE_BAND_LABEL, type Idea } from '../../domain/model';
+  import { Select } from 'dusk-dawn';
+  import {
+    displayName,
+    formatMoney,
+    ideaBand,
+    initials,
+    PRICE_BAND_LABEL,
+    type Idea
+  } from '../../domain/model';
   import { dayCompact, duration } from '../../domain/time-text';
+  import { settings } from '../../state/app';
   import Icon from '../ui/Icon.svelte';
   import { useTrip } from './context';
   import { IDEA_ICON } from './idea-icons';
@@ -8,7 +17,7 @@
   let { idea, picked = false }: { idea: Idea; picked?: boolean } = $props();
   const { model, open } = useTrip();
   let expanded = $state(false);
-  // Chosen by "Pick one for me": opened, so what to do with it is one tap away.
+  // Chosen by "Pick one": opened, so what to do with it is one tap away.
   $effect(() => {
     if (picked) expanded = true;
   });
@@ -16,16 +25,22 @@
   const done = $derived(idea.status === 'DONE');
   const scheduled = $derived(idea.status === 'SCHEDULED');
   const setAside = $derived(idea.status === 'DISMISSED');
+  const band = $derived(ideaBand(idea, settings.prices));
   const facts = $derived(
     [
       idea.city.trim() || null,
       idea.place?.address ?? null,
-      idea.priceBand ? PRICE_BAND_LABEL[idea.priceBand] : null,
+      idea.cost && idea.cost.minor > 0 ? formatMoney(idea.cost) : null,
+      band ? PRICE_BAND_LABEL[band] : null,
       idea.typicalMinutes ? duration(idea.typicalMinutes) : null
     ]
       .filter((f) => f !== null)
       .join('  ·  ')
   );
+  const dayOptions = $derived([
+    { value: '', label: 'No day' },
+    ...model.days.map((day) => ({ value: day.toString(), label: dayCompact(day) }))
+  ]);
 </script>
 
 <div class="panel idea-card" id="idea-{idea.id}" class:done class:set-aside={setAside} class:picked>
@@ -37,10 +52,10 @@
       <span class="t-card-title idea-title">{idea.title}</span>
       {#if facts}<span class="t-data-small muted">{facts}</span>{/if}
     </span>
-    {#if setAside}
-      <span class="t-field-label dim">Not this trip</span>
+    {#if done}
+      <span class="idea-state dim" aria-label="Done"><Icon name="check" /></span>
     {:else if scheduled}
-      <span class="t-field-label sage">On the timeline</span>
+      <span class="idea-state sage" aria-label="On the timeline"><Icon name="calendar" /></span>
     {:else if idea.plannedDate}
       <span class="t-field-label accent">{dayCompact(idea.plannedDate)}</span>
     {/if}
@@ -53,77 +68,59 @@
       <p class="t-hint with-icon"><Icon name="clock" /> {idea.bestTime}</p>
     {/if}
 
-    {#if model.days.length > 0 && !scheduled}
-      <div class="field">
-        <span class="t-field-label">Pencil it in for</span>
-        <div class="chip-row">
-          {#each model.days as day (day.toString())}
-            {@const chosen = idea.plannedDate?.equals(day) ?? false}
-            <!-- Tapping the day it already holds rubs it out. -->
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={chosen}
-              onclick={() => model.pencilIdeaFor(idea.id, chosen ? null : day)}>{dayCompact(day)}</button
-            >
-          {/each}
-        </div>
-      </div>
+    {#if model.days.length > 0 && !scheduled && !done && !setAside}
+      <Select
+        label="Day for {idea.title}"
+        value={idea.plannedDate?.toString() ?? ''}
+        options={dayOptions}
+        onchange={(v) => model.pencilIdeaFor(idea.id, model.days.find((d) => d.toString() === v) ?? null)}
+      />
     {/if}
 
     {#if model.party.length > 1}
-      <div class="field">
-        <span class="t-field-label">Who wants this</span>
-        <div class="chip-row wrap">
-          {#each model.party as traveler (traveler.id)}
-            {@const keen = idea.interestedTravelerIds.includes(traveler.id)}
-            <button
-              type="button"
-              class="chip with-mark"
-              aria-pressed={keen}
-              onclick={() => model.toggleInterest(idea.id, traveler.id)}
-            >
-              <span class="party-mark tiny">{initials(traveler)}</span>{displayName(traveler)}
-            </button>
-          {/each}
-        </div>
+      <div class="chip-row wrap" role="group" aria-label="Who wants this">
+        {#each model.party as traveler (traveler.id)}
+          {@const keen = idea.interestedTravelerIds.includes(traveler.id)}
+          <button
+            type="button"
+            class="chip with-mark"
+            aria-pressed={keen}
+            onclick={() => model.toggleInterest(idea.id, traveler.id)}
+          >
+            <span class="party-mark tiny">{initials(traveler)}</span>{displayName(traveler)}
+          </button>
+        {/each}
       </div>
     {/if}
 
-    <div class="chip-row idea-actions">
+    <div class="idea-actions">
       {#if setAside}
-        <button type="button" class="btn btn-muted" onclick={() => model.setIdeaStatus(idea.id, 'SAVED')}>
-          <Icon name="plus" /> Bring it back
-        </button>
-      {:else}
-        {#if !scheduled}
-          <button type="button" class="btn btn-muted" onclick={() => open({ name: 'scheduleIdea', idea })}>
-            <Icon name="clock" /> Schedule
-          </button>
-        {/if}
         <button
           type="button"
-          class="btn btn-muted"
-          onclick={() => model.setIdeaStatus(idea.id, done ? 'SAVED' : 'DONE')}
+          class="btn-icon"
+          aria-label="Bring back {idea.title}"
+          onclick={() => model.setIdeaStatus(idea.id, 'SAVED')}><Icon name="plus" /></button
         >
-          <Icon name="check" />
-          {done ? 'Not yet' : 'Done'}
-        </button>
-        {#if !scheduled && !done}
-          <button
-            type="button"
-            class="btn btn-muted"
-            onclick={() => model.setIdeaStatus(idea.id, 'DISMISSED')}
-          >
-            <Icon name="archive" /> Not this trip
-          </button>
-        {/if}
+      {:else if scheduled}
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="Unschedule {idea.title}"
+          onclick={() => model.unscheduleIdea(idea)}><Icon name="calendarMinus" /></button
+        >
+      {:else if !done}
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label="Schedule {idea.title}"
+          onclick={() => open({ name: 'scheduleIdea', idea })}><Icon name="calendarPlus" /></button
+        >
       {/if}
       <!-- Removed at once, with Undo in the toast. -->
       <button
         type="button"
         class="btn-icon"
-        aria-label="Remove {idea.title}"
+        aria-label="Delete {idea.title}"
         onclick={() => model.deleteIdea(idea.id)}><Icon name="trash" /></button
       >
     </div>
@@ -177,6 +174,12 @@
     color: var(--text-dim);
   }
   .idea-actions {
-    align-items: center;
+    display: flex;
+    justify-content: center;
+    gap: var(--space-4);
+  }
+  .idea-state {
+    display: inline-flex;
+    padding-top: 2px;
   }
 </style>

@@ -33,7 +33,8 @@ const AVERAGE_SPEED_KMH: Record<GroundMode, number> = {
   RENTAL_CAR: 45,
   SHUTTLE: 26,
   FERRY: 32,
-  TRAIN: 95
+  TRAIN: 95,
+  OTHER: 30
 };
 
 /** Fixed minutes spent not moving: finding the rank, queueing, buying a ticket. */
@@ -46,7 +47,8 @@ const OVERHEAD_MINUTES: Record<GroundMode, number> = {
   RENTAL_CAR: 25,
   SHUTTLE: 15,
   FERRY: 15,
-  TRAIN: 18
+  TRAIN: 18,
+  OTHER: 10
 };
 
 /** Straight-line distance understates road distance; dense cities wander more. */

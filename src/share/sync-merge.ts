@@ -67,8 +67,7 @@ function conflictingCopy(bundle: TripBundle, newId: (prefix: string) => string):
     },
     documents:
       bundle.documents?.map((d) => ({ ...d, id: newId('doc'), tripId, segmentId: segment(d.segmentId) })) ??
-      null,
-    checklist: bundle.checklist?.map((c) => ({ ...c, id: newId('chk'), tripId })) ?? null
+      null
   };
 }
 

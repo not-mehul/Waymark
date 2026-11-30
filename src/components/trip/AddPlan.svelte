@@ -1,10 +1,8 @@
 <script lang="ts">
-  // Adding a hotel, a train or a booked table as four short questions rather
-  // than one screen of eleven fields, in the order the answers arrive: what
-  // sort of thing, what it is called and where, when, and then the reference
-  // numbers somebody has to go and find. Only the first two are needed.
-  // The first question is also the timeline's add menu: a flight has its own
-  // screen, which reads a boarding pass or an email, so choosing one goes there.
+  // Adding a hotel, a train or a booked table in four short steps: what sort
+  // of thing, what it is called and where, when, and the reference numbers.
+  // Only the first two are needed. The first step is also the timeline's add
+  // menu: a flight has its own screen, so choosing one goes there.
   import { displayName, initials, type GroundMode, type SegmentKind } from '../../domain/model';
   import { systemZone, todayIn, type LocalDate } from '../../domain/time';
   import {
@@ -19,7 +17,7 @@
     type StayNights
   } from '../../state/plan';
   import type { IconName } from '../../util/icons';
-  import ChoiceCard from '../ui/ChoiceCard.svelte';
+  import { MODE_ICON } from '../../util/segment-icon';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -36,23 +34,24 @@
 
   const { model, close } = useTrip();
   const party = model.party;
-  const STEPS = ['Kind', 'What', 'When', 'Details'];
-  const KINDS: { kind: SegmentKind; title: string; detail: string; icon: IconName }[] = [
-    {
-      kind: 'LODGING',
-      title: 'Somewhere to stay',
-      detail: "Hotel, rental, a friend's spare room",
-      icon: 'bed'
-    },
-    { kind: 'GROUND', title: 'Getting around', detail: 'Train, taxi, ferry, hire car', icon: 'train' },
-    {
-      kind: 'EXPERIENCE',
-      title: 'Something booked',
-      detail: 'A tour, a table, a show, a ticket',
-      icon: 'ticket'
-    }
+  const STEPS = ['Kind', 'What', 'When', 'More'];
+  // Nothing is chosen until the traveler chooses: the first step is a menu.
+  const KINDS: { kind: SegmentKind | 'FLIGHT'; title: string; icon: IconName }[] = [
+    { kind: 'FLIGHT', title: 'Flight', icon: 'plane' },
+    { kind: 'LODGING', title: 'Stay', icon: 'bed' },
+    { kind: 'GROUND', title: 'Transport', icon: 'train' },
+    { kind: 'EXPERIENCE', title: 'Booking', icon: 'ticket' }
   ];
-  const MODES: GroundMode[] = ['TRAIN', 'TRANSIT', 'TAXI', 'FERRY'];
+  const MODES: { mode: GroundMode; title: string }[] = [
+    { mode: 'TRAIN', title: 'Train' },
+    { mode: 'TRANSIT', title: 'Transit' },
+    { mode: 'BUS', title: 'Bus' },
+    { mode: 'FERRY', title: 'Ferry' },
+    { mode: 'TAXI', title: 'Taxi' },
+    { mode: 'RENTAL_CAR', title: 'Car' },
+    { mode: 'WALK', title: 'Walk' },
+    { mode: 'OTHER', title: 'Other' }
+  ];
 
   // svelte-ignore state_referenced_locally
   const given = stay;
@@ -104,42 +103,32 @@
   }
 </script>
 
-<ModalHead eyebrow={STEPS[step]} title="Add a plan" />
+<ModalHead eyebrow={STEPS[step]} title="Add" />
 <StepRail steps={STEPS} index={step} onstep={(s) => (step = s)} />
 
 <div class="step-body">
   {#if step === 0}
-    <p class="step-question">What are you adding?</p>
-    <ChoiceCard
-      title="A flight"
-      detail="From a boarding pass, an email, or the flight number"
-      icon="plane"
-      selected={false}
-      onclick={() => {
-        close();
-        ui.go({ name: 'trip', tripId: model.tripId, adding: 'flight' });
-      }}
-    />
-    {#each KINDS as option (option.kind)}
-      <ChoiceCard
-        title={option.title}
-        detail={option.detail}
-        icon={option.icon}
-        selected={draft.kind === option.kind}
-        onclick={() => {
-          draft = withKind(draft, option.kind);
-          step = 1;
-        }}
-      />
-    {/each}
+    <div class="kind-grid">
+      {#each KINDS as option (option.kind)}
+        <button
+          type="button"
+          class="kind-tile"
+          onclick={() => {
+            if (option.kind === 'FLIGHT') {
+              close();
+              ui.go({ name: 'trip', tripId: model.tripId, adding: 'flight' });
+              return;
+            }
+            draft = withKind(draft, option.kind);
+            step = 1;
+          }}
+        >
+          <Icon name={option.icon} />
+          <span>{option.title}</span>
+        </button>
+      {/each}
+    </div>
   {:else if step === 1}
-    <p class="step-question">
-      {draft.kind === 'LODGING'
-        ? 'Where are you staying?'
-        : draft.kind === 'GROUND'
-          ? 'What is the journey?'
-          : 'What is booked?'}
-    </p>
     <Field
       label="Name"
       id="plan-title"
@@ -153,18 +142,26 @@
     />
     {#if draft.kind === 'GROUND'}
       <div class="chip-row wrap" role="group" aria-label="How">
-        {#each MODES as mode (mode)}
+        {#each MODES as option (option.mode)}
           <button
             type="button"
             class="chip with-mark"
-            aria-pressed={draft.mode === mode}
-            onclick={() => set({ mode })}
+            aria-pressed={draft.mode === option.mode}
+            onclick={() => set({ mode: option.mode })}
           >
-            <Icon name={mode === 'TRAIN' || mode === 'TRANSIT' ? 'train' : 'car'} />
-            {mode.charAt(0) + mode.slice(1).toLowerCase()}
+            <Icon name={MODE_ICON[option.mode]} />
+            {option.title}
           </button>
         {/each}
       </div>
+      {#if draft.mode === 'OTHER'}
+        <Field
+          label="Method"
+          id="plan-method"
+          placeholder="e.g. Tuk-tuk"
+          bind:value={() => draft.modeName, (v) => set({ modeName: v })}
+        />
+      {/if}
       <Field
         label="From"
         id="plan-from"
@@ -176,6 +173,7 @@
         {context}
         chosen={draft.wherePlace}
         onchoose={(p) => set({ wherePlace: p })}
+        label="From"
       />
       <Field
         label="To"
@@ -188,12 +186,13 @@
         {context}
         chosen={draft.destinationPlace}
         onchoose={(p) => set({ destinationPlace: p })}
+        label="To"
       />
     {:else}
       <Field
         label="Where"
         id="plan-where"
-        placeholder="e.g. Bloomsbury, London"
+        placeholder="Bloomsbury, London"
         bind:value={() => draft.where, (v) => set({ where: v, wherePlace: null })}
       />
       <PlaceReading
@@ -201,11 +200,11 @@
         {context}
         chosen={draft.wherePlace}
         onchoose={(p) => set({ wherePlace: p })}
+        label="Where"
       />
     {/if}
     <StepFooter onback={() => (step = 0)} label="Next" enabled={named} onforward={toWhen} />
   {:else if step === 2}
-    <p class="step-question">{draft.kind === 'LODGING' ? 'Which nights?' : 'When is it?'}</p>
     {#if draft.kind === 'LODGING'}
       <div class="field-row">
         <DateField label="Check in" id="plan-start" value={draft.startDate} onchange={moveCheckIn} />
@@ -258,7 +257,6 @@
     {/if}
     <StepFooter onback={() => (step = 1)} label="Next" enabled onforward={() => (step = 3)} />
   {:else}
-    <p class="step-question">Anything else?</p>
     <Field
       label="Booked with"
       id="plan-vendor"
@@ -280,7 +278,7 @@
       bind:value={() => draft.note, (v) => set({ note: v })}
     />
     {#if !segment}
-      <p class="t-hint form-problem">It ends before it starts. Go back a step and check the times.</p>
+      <p class="t-hint form-problem">Ends before it starts.</p>
     {/if}
     <StepFooter onback={() => (step = 2)} label="Add" enabled={segment !== null} finishing onforward={add} />
   {/if}

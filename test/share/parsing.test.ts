@@ -96,6 +96,11 @@ describe('Parsing', () => {
     expect(leg.date).toEqual(date(2026, 11, 22));
   });
 
+  it('a QR pass with a line before the barcode text is still read', () => {
+    const pass = 'Boarding pass\nM1DESMARAIS/LUC       EABC123 YULFRAAC 0834 326J001A0025 100';
+    expect(parseBoardingPass(pass, today)[0]?.designator).toBe('AC834');
+  });
+
   it('two legs on one pass are both read, past the variable field', () => {
     const first = 'ABC123 SFOLHRBA 0286 134Y021A0012 100';
     const second = 'ABC123 LHRCDGBA 0304 135Y003C0040 100';

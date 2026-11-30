@@ -89,7 +89,7 @@
       </button>
     </div>
   {/each}
-  {#if ($kept ?? []).length === 0}<p class="t-hint">{hint}</p>{/if}
+  {#if ($kept ?? []).length === 0 && hint}<p class="t-hint">{hint}</p>{/if}
   <button type="button" class="btn btn-secondary" disabled={adding} onclick={() => picker?.click()}>
     <Icon name="paperclip" />
     {adding ? 'Keeping…' : action}

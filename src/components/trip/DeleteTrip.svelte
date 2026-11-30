@@ -21,14 +21,14 @@
     await model.deleteTrip();
   }
 
-  async function putAway() {
+  async function archive() {
     close();
     ui.go({ name: 'shelf' });
     await model.setArchived(true);
   }
 </script>
 
-<ModalHead eyebrow="No undo" title="Delete this trip" />
+<ModalHead eyebrow="No undo" title="Delete" />
 {#if dossier}
   {@const { trip, segments } = dossier}
   <p class="t-body-small">{trip.name} · {dateRange(tripStartDate(trip), tripEndDate(trip))}</p>
@@ -38,10 +38,10 @@
     device.
   </p>
   <Field label="Type “{trip.name}” to confirm" id="delete-confirm" bind:value={typed} />
-  <!-- Most trips people delete are over. Putting one away keeps it, quiet, back in one tap. -->
+  <!-- Most trips people delete are over. Archiving one keeps it, quiet, back in one tap. -->
   {#if !trip.archived}
-    <button type="button" class="btn btn-muted btn-block" onclick={putAway}>
-      <Icon name="archive" /> Put it away instead
+    <button type="button" class="btn btn-muted btn-block" onclick={archive}>
+      <Icon name="archive" /> Archive instead
     </button>
   {/if}
   <div class="btn-row">

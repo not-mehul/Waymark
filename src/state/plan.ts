@@ -12,6 +12,7 @@ import {
   ground,
   lodging,
   placeZone,
+  place,
   positionOf,
   tripStartDate,
   type GroundMode,
@@ -31,6 +32,8 @@ export interface PlanDraft {
   where: string;
   destination: string;
   mode: GroundMode;
+  /** How an Other leg goes, in the traveler's words. */
+  modeName: string;
   startDate: LocalDate;
   startTime: LocalTime;
   endDate: LocalDate;
@@ -51,6 +54,7 @@ export function newPlanDraft(day: LocalDate, travelerIds: string[]): PlanDraft {
     where: '',
     destination: '',
     mode: 'TRAIN',
+    modeName: '',
     startDate: day,
     startTime: localTime(15),
     endDate: day.add({ days: 1 }),
@@ -161,10 +165,15 @@ export function draftPlace(draft: PlanDraft, dossier: TripDossier | null | undef
   return reading.match === 'TYPED' ? null : reading.place;
 }
 
+/** A place as typed: its words, on [zoneId]'s clock. */
+function asTyped(words: string, zoneId: string): Place {
+  return place({ name: words.trim() || 'Unnamed place', timeZoneId: zoneId });
+}
+
 /**
  * The booking a finished draft describes, or null when its times do not
- * make one. Each end is the reading the traveler picked, or the best one: a
- * station code, a city, or the text as typed in the zone the trip is in that
+ * make one. Each end is the reading the traveler picked from the
+ * suggestions, or the text as typed, on the clock of where the trip is that
  * day. Never the trip's home zone by default: a 15:00 check-in in Paris on a
  * trip created in San Francisco is 15:00 in Paris.
  */
@@ -175,12 +184,10 @@ export function planSegment(
 ): Segment | null {
   if (draft.title.trim() === '') return null;
   const context = planContext(dossier, draft.startDate);
-  const origin =
-    draft.wherePlace ?? resolvePlace(draft.where.trim() || draft.title, context.near, context.zoneId).place;
+  const origin = draft.wherePlace ?? asTyped(draft.where.trim() || draft.title, context.zoneId);
   const isGround = draft.kind === 'GROUND';
   const destination = isGround
-    ? (draft.destinationPlace ??
-      resolvePlace(draft.destination, positionOf(origin) ?? context.near, context.zoneId).place)
+    ? (draft.destinationPlace ?? asTyped(draft.destination, context.zoneId))
     : origin;
 
   const startZone = placeZone(origin);
@@ -213,6 +220,7 @@ export function planSegment(
         ...common,
         endZoneId: endZone,
         mode: draft.mode,
+        modeName: draft.mode === 'OTHER' ? draft.modeName.trim() || null : null,
         destination,
         provider: draft.title.trim() || common.bookedWith
       });

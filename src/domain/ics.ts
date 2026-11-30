@@ -2,7 +2,7 @@
 // UTC, which every calendar reads correctly; each UID is the booking's id, so
 // importing the same trip twice updates the events rather than doubling them.
 
-import { markdownFileName } from './markdown';
+import { tripFileStem } from './file-name';
 import {
   chronological,
   designator,
@@ -17,7 +17,7 @@ import {
 } from './model';
 
 export function icsFileName(dossier: TripDossier): string {
-  return markdownFileName(dossier).replace(/\.md$/, '') + '.ics';
+  return `${tripFileStem(dossier)}.ics`;
 }
 
 export function renderIcs(dossier: TripDossier, nowMillis: number = Date.now()): string {

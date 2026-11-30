@@ -1,6 +1,5 @@
-// Opening and writing trip files: a backup of every trip, or one somebody sent.
+// Opening trip files: a backup of every trip, or one somebody sent.
 
-import { todayIn, systemZone, type LocalDate } from '../domain/time';
 import { callNative } from '../platform/native';
 import { InvalidArchive, bundlesOf, decodeArchive, fromCode, type TripBundle } from './trip-archive';
 
@@ -76,16 +75,6 @@ function readArchive(decode: () => ReturnType<typeof decodeArchive>): Incoming {
       detail: 'Waymark could not read the trips in it.'
     };
   }
-}
-
-/** "waymark-backup-2026-11-01.json". */
-export function backupFileName(today: LocalDate = todayIn(systemZone())): string {
-  return `waymark-backup-${today.toString()}.json`;
-}
-
-/** A file to keep: the share sheet, where Files is one choice. */
-export function saveFile(name: string, text: string, type: string): void {
-  void shareFile(name, text, type, name);
 }
 
 /**

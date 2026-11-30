@@ -7,7 +7,7 @@ import { distanceKm } from './geo';
 import {
   chronological,
   designator,
-  groundModeLabel,
+  groundLabel,
   hasCoordinates,
   segmentStart,
   shortLabel,
@@ -50,7 +50,6 @@ export interface ReminderCategoryInfo {
   kind: SegmentKind | null;
   moment: ReminderMoment;
   label: string;
-  detail: string;
   default: Lead;
   choices: readonly Lead[];
 }
@@ -71,31 +70,27 @@ export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> =
     kind: 'FLIGHT',
     moment: 'START',
     label: 'Flights',
-    detail: 'Before a departure',
     default: 3 * 60,
     choices: LEAD_CHOICES
   },
   LEAVE: {
     kind: 'FLIGHT',
     moment: 'LEAVE',
-    label: 'Leave for the airport',
-    detail: 'Warning before it is time to go',
+    label: 'Leave',
     default: 30,
     choices: [0, 15, 30, 60]
   },
   CHECK_IN: {
     kind: 'FLIGHT',
     moment: 'CHECK_IN',
-    label: 'Online check-in',
-    detail: 'Before departure, when check-in usually opens',
+    label: 'Check-in',
     default: 24 * 60,
     choices: [0, 24 * 60, 36 * 60, 48 * 60]
   },
   GROUND: {
     kind: 'GROUND',
     moment: 'START',
-    label: 'Trains and transfers',
-    detail: 'Before a ground leg',
+    label: 'Transfers',
     default: 60,
     choices: LEAD_CHOICES
   },
@@ -103,7 +98,6 @@ export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> =
     kind: 'EXPERIENCE',
     moment: 'START',
     label: 'Bookings',
-    detail: 'Before a table, a tour, a ticket',
     default: 60,
     choices: LEAD_CHOICES
   },
@@ -111,15 +105,13 @@ export const REMINDER_CATEGORY: Record<ReminderCategory, ReminderCategoryInfo> =
     kind: 'LODGING',
     moment: 'START',
     label: 'Stays',
-    detail: 'Before a check-in',
     default: LEAD_OFF,
     choices: LEAD_CHOICES
   },
   CANCELLATION: {
     kind: null,
     moment: 'CANCEL',
-    label: 'Free cancellation ending',
-    detail: 'Before the last moment a booking can be cancelled for free',
+    label: 'Cancellation',
     default: 24 * 60,
     choices: [0, 3 * 60, 12 * 60, 24 * 60, 48 * 60, 72 * 60]
   }
@@ -153,15 +145,6 @@ export class ReminderPreferences {
   /** The stored form: only what differs from the defaults is kept. */
   toJSON(): Partial<Record<ReminderCategory, Lead>> {
     return { ...this.leads };
-  }
-
-  /** For the menu row: "Flights 3h · Bookings 1h", or what is off. */
-  summary(): string {
-    const on = REMINDER_CATEGORIES.filter(
-      (c) => isOn(this.get(c)) && REMINDER_CATEGORY[c].moment === 'START'
-    );
-    if (on.length === 0) return 'Off for everything';
-    return on.map((c) => `${REMINDER_CATEGORY[c].label} ${duration(this.get(c))}`).join(' · ');
   }
 }
 
@@ -356,7 +339,7 @@ function labelOf(s: Segment): string {
     case 'LODGING':
       return s.propertyName;
     case 'GROUND':
-      return groundModeLabel(s.mode);
+      return groundLabel(s);
     case 'EXPERIENCE':
       return s.name;
   }
@@ -370,7 +353,7 @@ function startHeadline(s: Segment, minutesOut: number): string {
     case 'LODGING':
       return `Check in at ${s.propertyName} ${whenText}`;
     case 'GROUND':
-      return `${groundModeLabel(s.mode)} to ${shortLabel(s.destination)} ${whenText}`;
+      return `${groundLabel(s)} to ${shortLabel(s.destination)} ${whenText}`;
     case 'EXPERIENCE':
       return `${s.name} ${whenText}`;
   }

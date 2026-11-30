@@ -22,19 +22,10 @@
   import { flightStatusUrl, mapsUrl, phoneUrl, placeWords, websiteLabel } from '../../domain/contact';
   import { timelineLinks } from '../../domain/timeline';
   import { zonedAt } from '../../domain/time';
-  import {
-    clock,
-    dayCompact,
-    duration,
-    durationBetween,
-    homeClock,
-    zoneLabel,
-    zoneShift
-  } from '../../domain/time-text';
+  import { clock, dayCompact, duration, durationBetween, zoneLabel, zoneShift } from '../../domain/time-text';
   import { totalMinutes, transitOptions } from '../../domain/transit';
   import { copyText } from '../../state/actions';
   import { openOutside } from '../../state/handoff';
-  import { settings } from '../../state/app';
   import type { IconName } from '../../util/icons';
   import { ui } from '../../state/ui.svelte';
   import NoticeBanner from '../ui/NoticeBanner.svelte';
@@ -49,8 +40,6 @@
 
   const segment = $derived(model.segment(segmentId));
   const party = $derived(model.party);
-  /** Home's zone, while the second clock is on. */
-  const home = $derived(settings.homeZone);
   let editing = $state(false);
 
   /** Back to the timeline, and the booking goes at once with Undo in the toast. */
@@ -246,18 +235,12 @@
             <span class="t-field-label">{endLabels(segment)[0]}</span>
             <span class="t-stat">{clock(start)}</span>
             <span class="t-data-small">{dayCompact(start.toPlainDate())} · {zoneLabel(start)}</span>
-            {#if home}{@const there = homeClock(start, home)}{#if there}<span class="t-hint home-time"
-                  >{there}</span
-                >{/if}{/if}
             <span class="t-body-small muted">{segment.origin.name}</span>
           </div>
           <div class="end-right">
             <span class="t-field-label">{endLabels(segment)[1]}</span>
             <span class="t-stat">{clock(end)}</span>
             <span class="t-data-small">{dayCompact(end.toPlainDate())} · {zoneLabel(end)}</span>
-            {#if home}{@const there = homeClock(end, home)}{#if there}<span class="t-hint home-time"
-                  >{there}</span
-                >{/if}{/if}
             <span class="t-body-small muted">{destination.name}</span>
           </div>
         </div>
@@ -350,7 +333,7 @@
                   type="button"
                   class="chip with-mark"
                   onclick={() => open({ name: 'expense', expense: inCosts })}
-                  ><Icon name="check" /> In costs</button
+                  ><Icon name="check" /> In expenses</button
                 >
               {:else}
                 {@const booking = segment}
@@ -358,7 +341,7 @@
                   type="button"
                   class="chip with-mark"
                   onclick={() => open({ name: 'expense', expense: null, fromBooking: booking })}
-                  ><Icon name="plus" /> Add to costs</button
+                  ><Icon name="plus" /> Expense</button
                 >
               {/if}
             </div>

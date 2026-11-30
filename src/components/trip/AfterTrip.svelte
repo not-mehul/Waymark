@@ -39,11 +39,9 @@
   }
 </script>
 
-<ModalHead eyebrow="After the trip" title="The cities you stayed in" />
+<ModalHead eyebrow={model.dossier?.trip.name} title="Rate" />
 {#if cities.length === 0}
-  <p class="t-hint">
-    No stays on this trip yet. A city shows here once a hotel is booked in it, or the trip spends a day there.
-  </p>
+  <p class="t-hint">No cities yet.</p>
 {:else}
   <ul class="after-list">
     {#each cities as c (c.city)}
@@ -54,13 +52,12 @@
         </div>
         <div class="btn-row">
           <button type="button" class="btn btn-secondary" onclick={() => rate(c)}>
-            {#if sent[`ledger:${c.city}`]}<Icon name="check" />{:else}<Icon name="star" />{/if} Rate in Ledger
+            {#if sent[`ledger:${c.city}`]}<Icon name="check" />{:else}<Icon name="star" />{/if} Ledger
           </button>
         </div>
       </li>
     {/each}
   </ul>
-  <p class="t-hint">Each opens Ledger with the city filled in. Nothing is kept there until you say so.</p>
 {/if}
 
 <style>

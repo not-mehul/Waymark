@@ -36,8 +36,13 @@ async function shot(page: Page, name: string, fullPage = false) {
 }
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
-const more = (page: Page, name: RegExp) =>
-  page.getByRole('navigation', { name: 'More of this trip' }).getByRole('button', { name }).click();
+const more = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'More' }).click();
+  await page
+    .getByRole('list', { name: 'More of this trip' })
+    .getByRole('button', { name, exact: true })
+    .click();
+};
 const back = (page: Page) => page.getByRole('button', { name: /^Back/ }).first().click();
 
 for (const theme of THEMES) {
@@ -50,9 +55,9 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Back to trips' }).click();
       await expect(page.locator('.trip-card')).toBeVisible();
       await shot(page, `${theme}-phone-shelf`);
-      await page.getByRole('button', { name: 'Every trip' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await shot(page, `${theme}-phone-shelf-menu`);
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await expect(page.locator('#settings-title')).toBeVisible();
+      await shot(page, `${theme}-phone-settings`, true);
     });
 
     test('a trip: its tabs and its menu', async ({ page }) => {
@@ -62,7 +67,7 @@ for (const theme of THEMES) {
       await shot(page, `${theme}-phone-ideas`);
       await tab(page, 'Party');
       await shot(page, `${theme}-phone-party`);
-      await tab(page, 'Costs');
+      await tab(page, 'Expenses');
       await shot(page, `${theme}-phone-costs`);
       await page.getByRole('button', { name: 'More' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -82,7 +87,7 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Add a plan' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await shot(page, `${theme}-phone-add-plan`);
-      await page.getByRole('button', { name: /A flight/ }).click();
+      await page.getByRole('button', { name: 'Flight', exact: true }).click();
       await expect(page.locator('#add-flight-title')).toBeVisible();
       await shot(page, `${theme}-phone-add-flight`);
     });
@@ -102,10 +107,7 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: 'Cancel' }).first().click();
       await back(page);
       await tab(page, 'Party');
-      await page
-        .getByRole('button', { name: /^Edit / })
-        .first()
-        .click();
+      await page.getByRole('tabpanel', { name: 'Party' }).locator('.traveler-card').first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await shot(page, `${theme}-phone-traveler`);
       await page.keyboard.press('Escape');
@@ -115,27 +117,24 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
       await tab(page, 'Timeline');
       await page.getByRole('button', { name: 'Add a plan' }).click();
-      await page.getByRole('button', { name: /Somewhere to stay/ }).click();
+      await page.getByRole('button', { name: 'Stay', exact: true }).click();
       await page.getByLabel('Name').fill('Casa do Alfama');
-      await page.getByLabel('Where').fill('Alfama, Lisbon');
+      await page.getByLabel('Where', { exact: true }).fill('Alfama, Lisbon');
       await page.locator('#modal-title').click();
+      await expect(page.getByRole('combobox', { name: 'Where: place' })).toBeVisible();
       await shot(page, `${theme}-phone-add-plan-place`);
     });
 
     test('the screens off the overview', async ({ page }) => {
       await start(page, theme);
-      await more(page, /Before you go/);
-      await expect(page.locator('#checklist-title')).toBeVisible();
-      await shot(page, `${theme}-phone-checklist`);
-      await back(page);
-      await more(page, /Numbers/);
+      await more(page, 'Numbers');
       await shot(page, `${theme}-phone-numbers`, true);
       await back(page);
-      await more(page, /Notes/);
+      await more(page, 'Details');
       await expect(page.locator('#notes-title')).toBeVisible();
       await shot(page, `${theme}-phone-notes`);
       await back(page);
-      await more(page, /Map/);
+      await more(page, 'Map');
       await expect(page.locator('.world-map canvas')).toBeVisible();
       await shot(page, `${theme}-phone-map`);
       await page.getByRole('button', { name: 'Show as a list' }).click();
@@ -152,7 +151,7 @@ for (const theme of THEMES) {
       await page.locator('.tl-card').first().click();
       await expect(page.locator('.pane-detail #segment-title')).toBeVisible();
       await shot(page, `${theme}-wide-booking`);
-      await more(page, /Map/);
+      await more(page, 'Map');
       await expect(page.locator('.world-map canvas')).toBeVisible();
       await shot(page, `${theme}-wide-map`);
       await back(page);
@@ -172,7 +171,7 @@ test.describe('DUSK at 200% text', () => {
     await expect(page.locator('#segment-title')).toBeVisible();
     await shot(page, 'DUSK-text200-booking', true);
     await back(page);
-    await tab(page, 'Costs');
+    await tab(page, 'Expenses');
     await shot(page, 'DUSK-text200-costs');
   });
 });

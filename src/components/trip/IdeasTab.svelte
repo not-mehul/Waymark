@@ -13,9 +13,9 @@
 
   type Grouping = 'KIND' | 'PLACE' | 'DAY';
   const GROUPINGS: { value: Grouping; label: string }[] = [
-    { value: 'KIND', label: 'By kind' },
-    { value: 'PLACE', label: 'By place' },
-    { value: 'DAY', label: 'By day' }
+    { value: 'KIND', label: 'Kind' },
+    { value: 'PLACE', label: 'Place' },
+    { value: 'DAY', label: 'Day' }
   ];
   /** A day with more than this pencilled in is a day nobody will keep. */
   const FULL_DAY_MINUTES = 480;
@@ -40,7 +40,7 @@
 </script>
 
 <div class="tab-body">
-  <div class="stats">
+  <div class="stats centered">
     <div>
       <span class="t-stat">{model.ideaTally.saved}</span><span class="t-field-label">On the list</span>
     </div>
@@ -53,9 +53,9 @@
   </div>
 
   {#if canPick}
-    <button type="button" class="link-button accent with-icon" onclick={pickOne}>
+    <button type="button" class="link-button accent with-icon pick" onclick={pickOne}>
       <Icon name="shuffle" />
-      {picked ? 'Pick another' : 'Pick one for me'}
+      {picked ? 'Another' : 'Pick one'}
     </button>
   {/if}
 
@@ -99,17 +99,27 @@
 
   {#if model.ideaTally.dismissed > 0}
     <button type="button" class="link-button" onclick={() => (model.showDismissed = !model.showDismissed)}>
-      {model.showDismissed ? 'Hide what was set aside' : `Show ${model.ideaTally.dismissed} set aside`}
+      {model.showDismissed ? 'Hide set aside' : `Set aside (${model.ideaTally.dismissed})`}
     </button>
   {/if}
 
   {#if model.ideaSections.length === 0}
     <div class="empty-state">
       <Icon name="lightbulb" />
-      <p class="empty-title">Nothing on the list yet</p>
-      <p class="empty-text">
-        Places to see, food to try, things to do: kept here, undated, until there is a day for them.
-      </p>
+      <p class="empty-title">No ideas yet</p>
     </div>
   {/if}
 </div>
+
+<style>
+  .stats.centered {
+    justify-content: space-around;
+    text-align: center;
+  }
+  .stats.centered > div {
+    align-items: center;
+  }
+  .pick {
+    align-self: center;
+  }
+</style>

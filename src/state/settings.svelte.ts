@@ -10,9 +10,12 @@ import {
   type ReminderCategory
 } from '../domain/reminders';
 import { setNativeTheme } from '../platform/native';
-import { isKnownZone } from '../domain/time';
+import { DEFAULT_PRICE_THRESHOLDS, type PriceThresholds } from '../domain/model';
 
 export type ThemeChoice = 'SYSTEM' | 'DUSK' | 'DAWN';
+/** How often trips are backed up, to Documents/Waymark or the folder chosen. */
+export type BackupEvery = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'OFF';
+export const BACKUP_EVERY: readonly BackupEvery[] = ['DAILY', 'WEEKLY', 'MONTHLY', 'OFF'];
 export type ThemeMode = 'dark' | 'light';
 
 const PREFIX = 'waymark.';
@@ -41,12 +44,9 @@ export class Settings {
   /** The folder a sync app keeps the same across phones, while sync is on. */
   syncFolder = $state<{ uri: string; name: string } | null>(null);
   lastSyncAt = $state<number | null>(null);
-  /**
-   * Where home is, for a second clock on bookings elsewhere: a zone id, or
-   * null while the setting is off. Fixed when it is set, so it stays home
-   * however far the phone travels.
-   */
-  homeZone = $state<string | null>(null);
+  backupEvery = $state<BackupEvery>('WEEKLY');
+  /** Where an idea's price stops being Cheap and starts being a Splurge. */
+  prices = $state<PriceThresholds>({ ...DEFAULT_PRICE_THRESHOLDS });
   /** What the system asks for, while the theme follows it. */
   systemDark = $state(true);
 
@@ -62,8 +62,11 @@ export class Settings {
     this.notificationsAsked = this.read('notifications.asked') === 'true';
     this.lastBackupAt = numberOr(this.read('backup.last'));
     this.lastSyncAt = numberOr(this.read('sync.last'));
-    const home = this.read('home.zone');
-    if (home && isKnownZone(home)) this.homeZone = home;
+    const every = this.read('backup.every');
+    if (BACKUP_EVERY.includes(every as BackupEvery)) this.backupEvery = every as BackupEvery;
+    const cheap = numberOr(this.read('prices.cheap'));
+    const splurge = numberOr(this.read('prices.splurge'));
+    if (cheap !== null && splurge !== null && cheap >= 0 && splurge > cheap) this.prices = { cheap, splurge };
     try {
       const folder = JSON.parse(this.read('sync.folder') ?? 'null') as {
         uri?: unknown;
@@ -98,9 +101,18 @@ export class Settings {
     this.write('online.extras', String(on));
   }
 
-  setHomeZone(zoneId: string | null): void {
-    this.homeZone = zoneId && isKnownZone(zoneId) ? zoneId : null;
-    this.write('home.zone', this.homeZone ?? '');
+  setBackupEvery(every: BackupEvery): void {
+    this.backupEvery = every;
+    this.write('backup.every', every);
+  }
+
+  /** Cheap under [cheap], Splurge from [splurge]; the two never cross. */
+  setPrices(cheap: number, splurge: number): void {
+    const low = Math.max(0, Math.round(cheap));
+    const high = Math.max(low + 1, Math.round(splurge));
+    this.prices = { cheap: low, splurge: high };
+    this.write('prices.cheap', String(low));
+    this.write('prices.splurge', String(high));
   }
 
   markNotificationsAsked(): void {

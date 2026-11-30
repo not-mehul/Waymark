@@ -92,6 +92,8 @@ export interface Trip {
   endEpochMillis: number;
   homeZoneId: string;
   archived: boolean;
+  /** What is worth knowing about someone on this trip only, by traveler id. */
+  partyNotes?: Record<string, string>;
 }
 
 export function trip(
@@ -149,11 +151,10 @@ export interface Traveler {
   fullName: string;
   nickname: string | null;
   seatPreference: SeatPreference;
-  mealPreference: string | null;
   /** Frequent-flyer and hotel programme numbers, as printed: "BA 12345678". */
   loyaltyRefs: string[];
   contactPhone: string | null;
-  /** Passports and visas, each with the day it runs out: what the checklist warns about. */
+  /** Passports and visas, each with the day it runs out: what the person view warns about. */
   identityDocs: IdentityDoc[];
 }
 
@@ -171,7 +172,6 @@ export function traveler(fields: Partial<Traveler> & { id: string; fullName: str
   return {
     nickname: null,
     seatPreference: 'NONE',
-    mealPreference: null,
     loyaltyRefs: [],
     contactPhone: null,
     identityDocs: [],
@@ -210,7 +210,7 @@ export type SegmentKind = 'FLIGHT' | 'LODGING' | 'GROUND' | 'EXPERIENCE';
 export const SEGMENT_KINDS: readonly SegmentKind[] = ['FLIGHT', 'LODGING', 'GROUND', 'EXPERIENCE'];
 
 export type GroundMode =
-  'TRAIN' | 'TRANSIT' | 'BUS' | 'FERRY' | 'TAXI' | 'RIDESHARE' | 'RENTAL_CAR' | 'SHUTTLE' | 'WALK';
+  'TRAIN' | 'TRANSIT' | 'BUS' | 'FERRY' | 'TAXI' | 'RIDESHARE' | 'RENTAL_CAR' | 'SHUTTLE' | 'WALK' | 'OTHER';
 export const GROUND_MODES: readonly GroundMode[] = [
   'TRAIN',
   'TRANSIT',
@@ -220,12 +220,18 @@ export const GROUND_MODES: readonly GroundMode[] = [
   'RIDESHARE',
   'RENTAL_CAR',
   'SHUTTLE',
-  'WALK'
+  'WALK',
+  'OTHER'
 ];
 
 export function groundModeLabel(mode: GroundMode): string {
   const words = mode.toLowerCase().replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** How a leg goes, in words: its mode, or for Other the name the traveler gave it ("Tuk-tuk"). */
+export function groundLabel(s: Pick<Ground, 'mode' | 'modeName'>): string {
+  return s.mode === 'OTHER' ? s.modeName?.trim() || 'Other' : groundModeLabel(s.mode);
 }
 
 /**
@@ -286,6 +292,8 @@ export interface Lodging extends SegmentCommon {
 export interface Ground extends SegmentCommon {
   kind: 'GROUND';
   mode: GroundMode;
+  /** For OTHER, how it goes, as the traveler put it; null otherwise. */
+  modeName: string | null;
   destination: Place;
   provider: string | null;
   pickupInstruction: string | null;
@@ -373,8 +381,17 @@ export function lodging(fields: Init<Lodging, CommonDefaults | 'roomDescription'
   return { kind: 'LODGING', ...COMMON_DEFAULTS, roomDescription: null, checkInNote: null, ...fields };
 }
 
-export function ground(fields: Init<Ground, CommonDefaults | 'provider' | 'pickupInstruction'>): Ground {
-  return { kind: 'GROUND', ...COMMON_DEFAULTS, provider: null, pickupInstruction: null, ...fields };
+export function ground(
+  fields: Init<Ground, CommonDefaults | 'provider' | 'pickupInstruction' | 'modeName'>
+): Ground {
+  return {
+    kind: 'GROUND',
+    ...COMMON_DEFAULTS,
+    provider: null,
+    pickupInstruction: null,
+    modeName: null,
+    ...fields
+  };
 }
 
 export function experience(fields: Init<Experience, CommonDefaults | 'curatedBy'>): Experience {
@@ -415,7 +432,7 @@ export function segmentTitle(s: Segment): string {
     case 'LODGING':
       return s.propertyName;
     case 'GROUND':
-      return `${groundModeLabel(s.mode)} · ${shortLabel(s.origin)} → ${shortLabel(s.destination)}`;
+      return `${groundLabel(s)} · ${shortLabel(s.origin)} → ${shortLabel(s.destination)}`;
     case 'EXPERIENCE':
       return s.name;
   }
@@ -509,6 +526,29 @@ export const IDEA_STATUSES: readonly IdeaStatus[] = ['SAVED', 'SCHEDULED', 'DONE
 export type PriceBand = 'FREE' | 'LOW' | 'MEDIUM' | 'HIGH';
 export const PRICE_BANDS: readonly PriceBand[] = ['FREE', 'LOW', 'MEDIUM', 'HIGH'];
 
+/**
+ * Where Cheap ends and Splurge begins, in whole units of whatever currency
+ * the price is in: under [cheap] is Cheap, [splurge] and over is Splurge.
+ */
+export interface PriceThresholds {
+  cheap: number;
+  splurge: number;
+}
+export const DEFAULT_PRICE_THRESHOLDS: PriceThresholds = { cheap: 20, splurge: 80 };
+
+/** A price's band: nothing is Free, and the thresholds split the rest. */
+export function priceBandOf(cost: Money, thresholds: PriceThresholds): PriceBand {
+  const amount = moneyAmount(cost);
+  if (amount <= 0) return 'FREE';
+  if (amount < thresholds.cheap) return 'LOW';
+  return amount >= thresholds.splurge ? 'HIGH' : 'MEDIUM';
+}
+
+/** An idea's band: from its price when it has one, or the band it was given. */
+export function ideaBand(i: Pick<Idea, 'cost' | 'priceBand'>, thresholds: PriceThresholds): PriceBand | null {
+  return i.cost ? priceBandOf(i.cost, thresholds) : i.priceBand;
+}
+
 /** Deliberately not currency: a band survives a change of country. */
 export const PRICE_BAND_LABEL: Record<PriceBand, string> = {
   FREE: 'Free',
@@ -529,7 +569,10 @@ export interface Idea {
   city: string;
   place: Place | null;
   note: string | null;
+  /** A band given without a price: ideas from before prices, or from a guide. */
   priceBand: PriceBand | null;
+  /** What it costs each, as typed. Its band comes from the thresholds in Settings. */
+  cost: Money | null;
   typicalMinutes: number | null;
   bestTime: string | null;
   /** A day without a time: "the market, Tuesday, sometime". */
@@ -545,6 +588,7 @@ export function idea(fields: Partial<Idea> & Pick<Idea, 'id' | 'tripId' | 'title
     place: null,
     note: null,
     priceBand: null,
+    cost: null,
     typicalMinutes: null,
     bestTime: null,
     plannedDate: null,
@@ -598,7 +642,7 @@ export function moneyAmountText(m: Money): string {
 }
 
 /** The amount in whole units, as a number (for charts and conversions, not sums). */
-function moneyAmount(m: Money): number {
+export function moneyAmount(m: Money): number {
   return m.minor / 10 ** currencyDigits(m.currency);
 }
 
@@ -879,19 +923,3 @@ export interface TripDocument {
 export const isPicture = (d: Pick<TripDocument, 'mime'>) => d.mime.startsWith('image/');
 
 // — Before you go ———————————————————————————————————————————————————————
-
-/** One line of a trip's packing and before-you-go list. */
-export interface ChecklistItem {
-  id: string;
-  tripId: string;
-  text: string;
-  done: boolean;
-  position: number;
-  /** Whose it is to pack or do; null for the party's shared list. */
-  travelerId: string | null;
-}
-
-/** A line saved before lines had owners is the shared list's. */
-export function checklistItemOf(row: ChecklistItem): ChecklistItem {
-  return { ...row, travelerId: row.travelerId ?? null };
-}

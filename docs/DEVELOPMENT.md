@@ -28,17 +28,19 @@ as a raw hex outside the token blocks would be.
 | All-caps tracked mono labels | `SectionHeader`, and the field labels in `Field` |
 | Material 3 Expressive corner scale (style.md §6.4) | `--corner-*` and `--radius` (12px) from the tokens; buttons, chips and the theme toggle are pills from `components.css` and morph under the finger |
 | Modal: amber hairline, corner brackets, fade + settle | `Modal` |
-| Theme choice | System / Dusk / Dawn in the shelf and trip menus (`ThemeSetting`), with Home time beside it in the shelf menu (`HomeTimeSetting`); the shelf header keeps only Find and the menu |
+| Theme choice | System / Dusk / Dawn, full width, at the top of Settings (`ThemeSetting`); the shelf header keeps only the Settings gear |
+| Settings is one screen | `SettingsScreen`: Theme, Trips (People, Stats, Import), Prices (the Cheap / Mid / Splurge meter, `PriceMeter`), Backup (folder, how often, Restore, Back up now), Permissions (Allow all) and About |
+| Fewer words, more icons | Trip tabs are icons (`IconTabs`); first steps of Add are two-by-two tiles (`.kind-grid`, `.kind-tile`); idea actions are icon buttons; step questions and explanatory hints are gone |
 | A setting that takes effect at once is a switch (style.md §8.18) | `Switch`, for Online extras |
 | Undo instead of asking, one toast at a time | `Toast`, through `ui.notify` |
 | Segmented control for a real choice, quiet rail for navigation | `OptionChips` vs `TabRail` |
 | Motion answers the reader, on springs (style.md §11) | Package components ride the `--spring-*` tokens; Waymark's own transitions still use the `--dur-*` and `--ease-*` tokens, and nothing outside them |
-| One add per screen, a FAB (style.md §8.1) | `Fab`: on the shelf and on each trip tab, named for what it adds; the timeline's opens the add menu (a flight, a stay, getting around, something booked) |
-| A trip opens on where it stands | `TripOverview`: the countdown or the day of the trip, the next booking once under way, and chips for Before you go (with what is still to do), Map, Numbers and Notes. The trip menu keeps Share (send, code, calendar, print, text), the trip's settings (edit, online extras, reminders, go again) and, last, Delete |
+| One add per screen, a FAB (style.md §8.1) | `Fab`: on the shelf and on each trip tab, named for what it adds; the timeline's opens the add menu (Flight, Stay, Transport, Booking), with nothing chosen until one is tapped |
+| A trip opens on where it stands | `TripOverview`: a hero with the day of the trip (or the countdown) large, a progress bar, and the next thing. The trip menu keeps Share (send, code, calendar, print), More (Map, Numbers, Details, Rate), the trip's settings (edit, online, reminders), Archive and, last, Delete |
 | Screens move, and Back follows the finger (style.md §11) | `ui.go` wraps each move in a View Transition: deeper slides in from the right, Back from the left, across cross-fades, and a booking grows out of its card. The shell forwards Android's predictive Back gesture (`backProgress`, `backCancel`), and `predictive-back.ts` shrinks whatever Back would close as the finger moves |
 | A flight reads as a journey | Timeline cards for flights and long ground legs show both ends with their codes, the duration on a dashed route line and the arrival clock; at large text sizes the route drops under the ends (`@container card`) |
 | The details that matter at the gate sit above the fold | A booking's terminals, gates, cabin, aircraft and seats are a two-column fact grid (`.facts.fact-grid`) |
-| Removing is the last thing on a screen | Remove booking and Remove from this trip are full-width `.btn-danger` buttons at the foot, never an icon in a header or a row |
+| Removing is the last thing on a screen | Remove booking is a full-width `.btn-danger` button at the foot; Remove from this trip is the last tile in the person view |
 | A placeholder says what to type | Serif italic in `--text-faint`, phrased as “e.g. BA286” or a description, never a bare sample that reads as a value |
 | A row that opens something says so | `.row-opens`: a faint chevron at the row's end |
 | Wide screens get their own layout (840px and up, `state/layout.svelte.ts`) | A trip is two panes (`.two-pane` in `TripRoute`): the timeline at about 420px, the open booking beside it, each scrolling on its own; Back closes the booking, and the move animates only that pane (`data-nav="pane"`). The open booking's card is marked `aria-current`. The shelf's trips sit in a grid (`.trip-grid`) under a full-width Up next, and the map keeps its list in a side panel. Dialogs stay centred modals, as style.md §8.11 has it from 900px; ideas and expenses still open in them rather than in the right pane |
@@ -90,9 +92,9 @@ Which screen starts from which shared pattern:
 | Two panes from 840px | `TripRoute` (`.two-pane`) | Trip and booking |
 | Side panel beside a full-bleed view | `MapScreen` (`.map-panel`) | Map |
 | Grid of cards under a full-width lead card | `Shelf` (`.trip-grid`) | Shelf |
-| Panel of facts, label over value (`.facts`, `.stats`, `.ends`) | `app.css`, Facts and figures | Booking, Party, Notes, Numbers, Checklist, Sync |
+| Panel of facts, label over value (`.facts`, `.stats`, `.ends`) | `app.css`, Facts and figures | Booking, Party, Notes, Numbers |
 | Two-column fact grid (`.facts.fact-grid`) | `SegmentScreen` | Booking |
-| Row that opens something (`.expense-row`, `.row-opens` with a chevron) | `app.css` | Costs, People, Map list |
+| Row that opens something (`.expense-row`, `.row-opens` with a chevron) | `app.css` | Expenses, People, Party, Map list |
 | Section header with a trailing figure | `SectionHeader` | Every tab and screen with sections |
 | One question at a time (`StepRail`, `ChoiceCard`, `StepFooter`) | Their components | Add plan, New trip |
 | Segmented control for a real choice (`.segmented`) | dusk-dawn, `.segmented.full` in `app.css` | Whose timeline, Ideas views, Map projection, Theme |
@@ -264,8 +266,8 @@ The supplied table had lost its accented letters to an encoding fault, so
 Montréal shipped as "Montral". They were restored once, for 720 stations, from
 OurAirports: a name was changed only where the file's text was exactly
 OurAirports' spelling with the non-ASCII letters taken out, so letters were
-added back and nothing else touched. A unit test keeps them. Search folds
-accents, so "sao paulo" still finds São Paulo.
+added back and nothing else touched. A unit test keeps them. Station search
+folds accents, so "sao paulo" still finds São Paulo.
 
 **The basemap.** `src/catalog/coastline-data.ts` holds Natural Earth's public-domain 1:110m land
 polygons, reduced by Ramer–Douglas–Peucker to 1,403 vertices across 50 rings —
@@ -404,10 +406,9 @@ from the Kotlin app on an emulator.
   fields, and a concert ticket not taken for a flight
 - `import-merge` — the same trip twice changes nothing, a merge adds, updates
   and keeps, and expenses merge by id while this phone keeps its currency
-- `nights`, `lifetime`, `search`, `contact` — nights with nowhere to stay and
-  two stays on one night; every trip counted, only trips begun; ideas, costs
-  and travelers found; directions, phone numbers, websites and flight status
-  handed to the right app
+- `nights`, `lifetime`, `contact` — nights with nowhere to stay and two stays
+  on one night; every trip counted, only trips begun; directions, phone
+  numbers, websites and flight status handed to the right app
 - `segment-form` — editing a booking: a new airport moves it into that
   airport's zone, an end a little before the start runs past midnight, seats
   are kept only for the people on the flight
@@ -457,9 +458,7 @@ from the Kotlin app on an emulator.
   lazy country-to-zone table gets wrong, and **a check that each station's UTC
   offset agrees with its longitude**, which is what catches a transposed
   latitude and longitude
-- `markdown-export` — sections, chronology, checkbox states, a filename safe
-  on any filesystem, and that **every booking reference in the fixture appears
-  in the exported document**
+- `file-name` — a trip's file name safe on any filesystem
 - `label-placer` — no two labels overlapping, no label covering a foreign
   mark, everything inside the viewport, priority winning a contested slot, and
   forty marks in one cluster yielding some labels rather than all or none

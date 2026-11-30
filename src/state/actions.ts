@@ -1,38 +1,18 @@
 // What the shelf's buttons do, kept out of the components so each is one call.
 
-import { encodeArchive, archiveOf, MIME } from '../share/trip-archive';
 import { systemZone, todayIn, type LocalDate } from '../domain/time';
 import { newId } from '../db/trips';
 import { foundCount, readBookingText, type BookingReading } from '../share/booking-text';
 import { bookingOf, type FoundBooking } from '../share/booking-reading';
 import { loadCatalog } from '../catalog/load';
 import { segmentTitle, type Segment } from '../domain/model';
-import {
-  backupFileName,
-  MAX_FILE_BYTES,
-  readTripCode,
-  readTripFile,
-  saveFile,
-  type Incoming
-} from '../share/files';
+import { MAX_FILE_BYTES, readTripCode, readTripFile, type Incoming } from '../share/files';
 import { readIncomingBytes, type FileReading } from '../share/incoming-file';
 import { readCode } from '../share/read-code';
 import { seedSample } from '../db/seed';
 import type { TripBundle } from '../share/trip-archive';
 import { trips } from './app';
 import { ui } from './ui.svelte';
-
-/** Every trip, in one file the traveler keeps. */
-export async function backUpEveryTrip(): Promise<void> {
-  try {
-    const bundles = await trips.bundles();
-    saveFile(backupFileName(), encodeArchive(archiveOf(bundles, Date.now(), { backup: true })), MIME);
-    ui.notify(bundles.length === 1 ? 'One trip backed up.' : `${bundles.length} trips backed up.`, 'success');
-  } catch (error) {
-    console.error('Backup failed', error);
-    ui.notify('The backup could not be written there.', 'error');
-  }
-}
 
 /**
  * A file picked from the device — a backup, a shared trip, a calendar file or

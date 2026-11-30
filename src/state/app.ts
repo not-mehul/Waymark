@@ -2,7 +2,6 @@
 // own against fake-indexeddb; nothing under src/db reaches for this module.
 
 import { AlertRepository } from '../db/alerts';
-import { ChecklistRepository } from '../db/checklist';
 import { CostRepository } from '../db/costs';
 import { openDatabase } from '../db/database';
 import { DocumentRepository } from '../db/documents';
@@ -17,7 +16,6 @@ export const ideas = new IdeaRepository(db);
 export const costs = new CostRepository(db);
 export const alerts = new AlertRepository(db);
 export const documents = new DocumentRepository(db);
-export const checklist = new ChecklistRepository(db);
 export const weather = new WeatherRepository(db);
 export const settings = new Settings();
 

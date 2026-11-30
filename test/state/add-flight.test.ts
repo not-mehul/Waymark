@@ -66,7 +66,7 @@ describe('fromBoardingPass', () => {
       departTime: null,
       arriveTime: null
     });
-    expect(read.notice).toContain('Add the departure and arrival times');
+    expect(read.notice).toContain('Add the times');
   });
 
   it('puts the seat on no one when the flight has more than one traveller', () => {

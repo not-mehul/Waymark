@@ -1,11 +1,9 @@
 <script lang="ts">
-  // What is done to a trip rather than read in it, in three groups: sending
-  // it somewhere, how it behaves, and taking it off the shelf. The trip's
-  // other screens (Before you go, the map, the numbers, the notes) are on the
-  // overview at the top of its timeline.
+  // What is done to a trip rather than read in it: sending it somewhere, its
+  // other screens, how it behaves, and taking it off the shelf. One word each.
   import { settings } from '../../state/app';
-  import { printItinerary, shareCalendar, shareMarkdown, shareTripFile } from '../../state/exports';
-  import { ui } from '../../state/ui.svelte';
+  import { printItinerary, shareCalendar, shareTripFile } from '../../state/exports';
+  import { ui, type TripView } from '../../state/ui.svelte';
   import type { IconName } from '../../util/icons';
   import Icon from '../ui/Icon.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
@@ -13,83 +11,76 @@
   import { useTrip, type TripSheet } from './context';
 
   const { model, open, close } = useTrip();
-  const archived = $derived(model.dossier?.trip.archived === true);
+  const trip = $derived(model.dossier?.trip);
+  const archived = $derived(trip?.archived === true);
 
+  interface Tile {
+    icon: IconName;
+    title: string;
+    label: string;
+    act: () => void;
+  }
   interface Row {
     icon: IconName;
     title: string;
-    detail: string;
+    value?: string;
     danger?: boolean;
     act: () => void;
   }
   const opens = (sheet: TripSheet) => () => open(sheet);
-
   const exports = (act: () => unknown) => () => {
     close();
     void act();
   };
-  // Five ways out, as tiles: each is one tap and needs no explaining past its name.
-  const shareTiles: { icon: IconName; title: string; label: string; act: () => void }[] = [
-    {
-      icon: 'share',
-      title: 'Send',
-      label: 'Send the trip to the party',
-      act: exports(() => shareTripFile(model))
-    },
-    { icon: 'qr', title: 'Code', label: 'Show as a code to scan', act: opens({ name: 'tripCode' }) },
+  const view = (v: TripView) => () => {
+    close();
+    ui.go({ name: 'trip', tripId: model.tripId, view: v });
+  };
+
+  const shareTiles: Tile[] = [
+    { icon: 'share', title: 'Send', label: 'Send the trip', act: exports(() => shareTripFile(model)) },
+    { icon: 'qr', title: 'Code', label: 'Show as a code', act: opens({ name: 'tripCode' }) },
     {
       icon: 'calendar',
       title: 'Calendar',
-      label: 'Add every booking to a calendar',
+      label: 'Add to a calendar',
       act: exports(() => shareCalendar(model))
     },
     {
       icon: 'printer',
       title: 'Print',
-      label: 'Print the itinerary, or save it as a PDF',
+      label: 'Print or save as PDF',
       act: exports(() => printItinerary(model))
-    },
-    {
-      icon: 'fileText',
-      title: 'Text',
-      label: 'Export the trip as markdown text',
-      act: exports(() => shareMarkdown(model))
     }
   ];
+  const viewTiles: Tile[] = $derived([
+    { icon: 'map', title: 'Map', label: 'Map', act: view('map') },
+    { icon: 'chart', title: 'Numbers', label: 'Numbers', act: view('numbers') },
+    { icon: 'fileText', title: 'Details', label: 'Details', act: view('notes') },
+    ...(trip && trip.startEpochMillis <= model.now
+      ? [{ icon: 'star' as const, title: 'Rate', label: 'Rate the trip', act: opens({ name: 'afterTrip' }) }]
+      : [])
+  ]);
 
   const settingsRows: Row[] = $derived([
-    {
-      icon: 'edit',
-      title: 'Edit this trip',
-      detail: 'Name, destinations, first and last day',
-      act: opens({ name: 'edit' })
-    },
+    { icon: 'edit', title: 'Edit', act: opens({ name: 'edit' }) },
     {
       icon: 'globe',
-      title: 'Online extras',
-      detail: settings.onlineExtras
-        ? 'On: weather and live exchange rates'
-        : 'Off: Waymark makes no network request',
+      title: 'Online',
+      value: settings.onlineExtras ? 'On' : 'Off',
       act: opens({ name: 'online' })
     },
     {
       icon: 'bell',
       title: 'Reminders',
-      detail: settings.reminders.summary(),
+      value: settings.reminders.anyOn ? 'On' : 'Off',
       act: opens({ name: 'reminders' })
     }
   ]);
   const tripRows: Row[] = $derived([
     {
-      icon: 'copy',
-      title: 'Go again',
-      detail: 'A new trip with this party, list and ideas',
-      act: opens({ name: 'copy' })
-    },
-    {
       icon: 'archive',
-      title: archived ? 'Bring it back' : 'Put it away',
-      detail: archived ? 'Back on the shelf with the others' : 'Off the shelf, kept whole, quiet',
+      title: archived ? 'Unarchive' : 'Archive',
       act: () => {
         close();
         if (!archived) ui.go({ name: 'shelf' });
@@ -97,15 +88,22 @@
       }
     },
     // Last, and the only row in the danger colour.
-    {
-      icon: 'trash',
-      title: 'Delete this trip',
-      detail: 'Everything on it goes with it',
-      danger: true,
-      act: opens({ name: 'delete' })
-    }
+    { icon: 'trash', title: 'Delete', danger: true, act: opens({ name: 'delete' }) }
   ]);
 </script>
+
+{#snippet tiles(list: Tile[], label: string)}
+  <ul class="share-tiles" aria-label={label}>
+    {#each list as tile (tile.title)}
+      <li>
+        <button type="button" class="share-tile" aria-label={tile.label} onclick={tile.act}>
+          <Icon name={tile.icon} />
+          <span>{tile.title}</span>
+        </button>
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 {#snippet rows(list: Row[])}
   <ul class="menu-list">
@@ -113,10 +111,8 @@
       <li>
         <button type="button" class="menu-item" class:danger={row.danger} onclick={row.act}>
           <Icon name={row.icon} />
-          <span class="menu-text">
-            <span class="t-body-small">{row.title}</span>
-            <span class="t-hint">{row.detail}</span>
-          </span>
+          <span class="menu-text"><span class="t-body-small">{row.title}</span></span>
+          {#if row.value}<span class="t-data-small dim">{row.value}</span>{/if}
           <Icon name="chevronRight" />
         </button>
       </li>
@@ -124,29 +120,22 @@
   </ul>
 {/snippet}
 
-<ModalHead title="This trip" />
+<ModalHead title={trip?.name ?? 'This trip'} />
 <SectionHeader label="Share" />
-<ul class="share-tiles">
-  {#each shareTiles as tile (tile.title)}
-    <li>
-      <button type="button" class="share-tile" aria-label={tile.label} onclick={tile.act}>
-        <Icon name={tile.icon} />
-        <span>{tile.title}</span>
-      </button>
-    </li>
-  {/each}
-</ul>
+{@render tiles(shareTiles, 'Share')}
+<SectionHeader label="Open" />
+{@render tiles(viewTiles, 'More of this trip')}
 <SectionHeader label="Settings" />
 {@render rows(settingsRows)}
-<SectionHeader label="Off the shelf" />
+<hr class="hairline" />
 {@render rows(tripRows)}
 
 <style>
-  /* The trip menu's ways out: five tiles in a row, each a full touch target. */
+  /* The trip menu's tiles: four in a row, each a full touch target. */
   .share-tiles {
     display: grid;
-    /* Five across on a phone; fewer, and wrapping, as the text grows. */
-    grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+    /* Four across on a phone; fewer, and wrapping, as the text grows. */
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
     gap: var(--space-2);
     margin: 0;
     padding: 0;

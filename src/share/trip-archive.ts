@@ -31,7 +31,6 @@ import {
   tripCosts,
   tripWithSaneTimes,
   withSaneTimes,
-  type ChecklistItem,
   type IdentityDoc,
   type Idea,
   type Place,
@@ -70,8 +69,6 @@ export interface TripBundle {
   costs: TripCosts | null;
   /** Tickets and documents; absent or null when the file says nothing about them. */
   documents?: TripDocument[] | null;
-  /** The before-you-go list; absent or null when the file says nothing about it. */
-  checklist?: ChecklistItem[] | null;
 }
 
 // — The file's own shapes ———————————————————————————————————————————————
@@ -100,11 +97,12 @@ export interface ArchiveTrip {
   archived: boolean;
   /** Traveler ids, in the party's order. */
   party: string[];
+  /** Notes about someone on this trip only, by traveler id. */
+  partyNotes?: Record<string, string>;
   segments: ArchiveSegment[];
   ideas: ArchiveIdea[];
   costs: ArchiveCosts | null;
   documents: ArchiveDocument[] | null;
-  checklist: ArchiveCheck[] | null;
 }
 
 export interface ArchiveDocument {
@@ -118,14 +116,6 @@ export interface ArchiveDocument {
   data: string;
   code: string | null;
   added: number;
-}
-
-export interface ArchiveCheck {
-  id: string;
-  text: string;
-  done: boolean;
-  /** Whose line it is; absent for the shared list. */
-  traveler?: string | null;
 }
 
 export interface ArchiveCosts {
@@ -171,7 +161,6 @@ export interface ArchiveTraveler {
   fullName: string;
   nickname: string | null;
   seat: string;
-  meal: string | null;
   loyalty: string[];
   phone: string | null;
   ids: ArchiveIdentityDoc[];
@@ -226,6 +215,8 @@ export interface ArchiveSegment {
   room: string | null;
   checkInNote: string | null;
   mode: string | null;
+  /** How an OTHER leg goes, as the traveler put it. */
+  modeName?: string | null;
   provider: string | null;
   pickup: string | null;
   category: string | null;
@@ -247,6 +238,8 @@ export interface ArchiveIdea {
   place: ArchivePlace | null;
   note: string | null;
   price: string | null;
+  costMinor?: number | null;
+  costCurrency?: string | null;
   minutes: number | null;
   bestTime: string | null;
   plannedDay: string | null;
@@ -312,6 +305,7 @@ const SEGMENT: Schema = [
   nul('room', 'string'),
   nul('checkInNote', 'string'),
   nul('mode', 'string'),
+  nul('modeName', 'string'),
   nul('provider', 'string'),
   nul('pickup', 'string'),
   nul('category', 'string'),
@@ -331,6 +325,8 @@ const IDEA: Schema = [
   nul('place', PLACE),
   nul('note', 'string'),
   nul('price', 'string'),
+  nul('costMinor', 'number'),
+  nul('costCurrency', 'string'),
   nul('minutes', 'number'),
   nul('bestTime', 'string'),
   nul('plannedDay', 'string'),
@@ -375,7 +371,6 @@ const TRAVELER: Schema = [
   req('fullName', 'string'),
   nul('nickname', 'string'),
   opt('seat', 'string', 'NONE'),
-  nul('meal', 'string'),
   opt('loyalty', 'strings', []),
   nul('phone', 'string'),
   opt('ids', { list: [req('kind', 'string'), opt('label', 'string', ''), req('expires', 'string')] }, [])
@@ -392,13 +387,6 @@ const DOCUMENT: Schema = [
   opt('added', 'number', 0)
 ];
 
-const CHECK: Schema = [
-  req('id', 'string'),
-  req('text', 'string'),
-  opt('done', 'boolean', false),
-  nul('traveler', 'string')
-];
-
 const TRIP: Schema = [
   req('id', 'string'),
   req('name', 'string'),
@@ -408,11 +396,11 @@ const TRIP: Schema = [
   req('homeZone', 'string'),
   opt('archived', 'boolean', false),
   opt('party', 'strings', []),
+  opt('partyNotes', 'map', {}),
   opt('segments', { list: SEGMENT }, []),
   opt('ideas', { list: IDEA }, []),
   nul('costs', COSTS),
-  nul('documents', { list: DOCUMENT }),
-  nul('checklist', { list: CHECK })
+  nul('documents', { list: DOCUMENT })
 ];
 
 const ARCHIVE: Schema = [
@@ -535,6 +523,7 @@ export function archiveOf(
       homeZone: b.trip.homeZoneId,
       archived: b.trip.archived,
       party: b.travelers.map((t) => t.id),
+      partyNotes: { ...(b.trip.partyNotes ?? {}) },
       segments: b.segments.map(segmentToArchive),
       ideas: b.ideas.map(ideaToArchive),
       costs: b.costs ? costsToArchive(b.costs) : null,
@@ -548,10 +537,7 @@ export function archiveOf(
           data: d.dataBase64,
           code: d.code,
           added: d.addedAtMillis
-        })) ?? null,
-      checklist:
-        b.checklist?.map((c) => ({ id: c.id, text: c.text, done: c.done, traveler: c.travelerId ?? null })) ??
-        null
+        })) ?? null
     }))
   };
 }
@@ -625,7 +611,8 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
         startEpochMillis: t.start,
         endEpochMillis: t.end,
         homeZoneId: knownZoneOrUtc(t.homeZone),
-        archived: t.archived
+        archived: t.archived,
+        ...partyNotesOf(t)
       }),
       segments
     );
@@ -649,16 +636,7 @@ export function bundlesOf(archive: WaymarkArchive): TripBundle[] {
             dataBase64: d.data,
             code: d.code,
             addedAtMillis: d.added
-          })) ?? null,
-      checklist:
-        t.checklist?.map((c, position) => ({
-          id: c.id,
-          tripId: t.id,
-          text: c.text,
-          done: c.done,
-          position,
-          travelerId: c.traveler ?? null
-        })) ?? null
+          })) ?? null
     });
   }
   return out;
@@ -1005,7 +983,6 @@ function travelerToArchive(t: Traveler): ArchiveTraveler {
     fullName: t.fullName,
     nickname: t.nickname,
     seat: t.seatPreference,
-    meal: t.mealPreference,
     loyalty: [...t.loyaltyRefs],
     phone: t.contactPhone,
     ids: t.identityDocs.map((d) => ({ kind: d.kind, label: d.label, expires: d.expires }))
@@ -1020,7 +997,6 @@ function travelerFromArchive(t: ArchiveTraveler): Traveler {
     seatPreference: (SEAT_PREFERENCES as readonly string[]).includes(t.seat)
       ? (t.seat as Traveler['seatPreference'])
       : 'NONE',
-    mealPreference: t.meal,
     loyaltyRefs: [...t.loyalty],
     contactPhone: t.phone,
     identityDocs: t.ids
@@ -1096,7 +1072,13 @@ function segmentToArchive(s: Segment): ArchiveSegment {
     case 'LODGING':
       return { ...base, name: s.propertyName, room: s.roomDescription, checkInNote: s.checkInNote };
     case 'GROUND':
-      return { ...base, mode: s.mode, provider: s.provider, pickup: s.pickupInstruction };
+      return {
+        ...base,
+        mode: s.mode,
+        modeName: s.mode === 'OTHER' ? s.modeName : null,
+        provider: s.provider,
+        pickup: s.pickupInstruction
+      };
     case 'EXPERIENCE':
       return { ...base, name: s.name, category: s.category, tips: s.curatedBy };
   }
@@ -1159,6 +1141,7 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
         mode: (GROUND_MODES as readonly string[]).includes(row.mode ?? '')
           ? (row.mode as (typeof GROUND_MODES)[number])
           : 'TAXI',
+        modeName: row.modeName ?? null,
         origin,
         destination,
         provider: row.provider,
@@ -1177,6 +1160,14 @@ function segmentFromArchive(row: ArchiveSegment, tripId: string): Segment | null
   }
 }
 
+/** Notes kept only for people still on the trip, and only ones with words in them. */
+function partyNotesOf(t: ArchiveTrip): { partyNotes?: Record<string, string> } {
+  const notes = Object.entries(t.partyNotes ?? {}).filter(
+    ([id, note]) => t.party.includes(id) && typeof note === 'string' && note.trim() !== ''
+  );
+  return notes.length > 0 ? { partyNotes: Object.fromEntries(notes) } : {};
+}
+
 function ideaToArchive(i: Idea): ArchiveIdea {
   return {
     id: i.id,
@@ -1186,6 +1177,8 @@ function ideaToArchive(i: Idea): ArchiveIdea {
     place: i.place ? placeToArchive(i.place) : null,
     note: i.note,
     price: i.priceBand,
+    costMinor: i.cost?.minor ?? null,
+    costCurrency: i.cost?.currency ?? null,
     minutes: i.typicalMinutes,
     bestTime: i.bestTime,
     plannedDay: i.plannedDate?.toString() ?? null,
@@ -1209,6 +1202,13 @@ function ideaFromArchive(row: ArchiveIdea, tripId: string): Idea | null {
     priceBand: (PRICE_BANDS as readonly string[]).includes(row.price ?? '')
       ? (row.price as Idea['priceBand'])
       : null,
+    cost:
+      typeof row.costMinor === 'number' &&
+      typeof row.costCurrency === 'string' &&
+      Number.isInteger(row.costMinor) &&
+      row.costMinor >= 0
+        ? { minor: row.costMinor, currency: row.costCurrency }
+        : null,
     typicalMinutes: row.minutes,
     bestTime: row.bestTime,
     plannedDate: parseDate(row.plannedDay),

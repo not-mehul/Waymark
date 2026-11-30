@@ -1,7 +1,9 @@
-// Keeping trips safe off this phone's database: a dated backup each week in
-// Documents/Waymark/Backups, and, when a folder is picked, sync through that
-// folder with whatever keeps it the same across phones (Syncthing, Drive,
-// Nextcloud). Both beside the backup file the shelf menu writes on demand.
+// Keeping trips safe off this phone's database, as Ledger does it: one
+// frequency, and one place. Until a folder is picked that is
+// Documents/Waymark/Backups, a dated file each time with the newest five kept.
+// A folder that a sync app (Syncthing, Drive, Nextcloud) keeps the same across
+// phones gets one file instead, merged trip by trip with what the other phones
+// wrote, so every phone that backs up there stays in step.
 
 import { FolderSync, type SyncFolderIO } from '../platform/folder';
 import { callNative } from '../platform/native';
@@ -9,17 +11,23 @@ import { fingerprint, mergeTrips } from '../share/sync-merge';
 import { archiveOf, bundlesOf, decodeArchive, encodeArchive } from '../share/trip-archive';
 import type { TripRepository } from '../db/trips';
 import { settings, trips } from './app';
-import type { Settings } from './settings.svelte';
+import type { BackupEvery, Settings } from './settings.svelte';
 
 const HOUR = 3_600_000;
-/** A backup a week, with an hour of slack so it doesn't drift later each week. */
-const BACKUP_EVERY = 7 * 24 * HOUR - HOUR;
+const DAY = 24 * HOUR;
+/** Each with an hour of slack, so a backup doesn't drift later each time. */
+const INTERVAL: Record<Exclude<BackupEvery, 'OFF'>, number> = {
+  DAILY: DAY - HOUR,
+  WEEKLY: 7 * DAY - HOUR,
+  MONTHLY: 30 * DAY - HOUR
+};
 /** The newest backups kept in the folder. */
 const BACKUPS_KEPT = 5;
 const SYNC_FILE = 'waymark-sync.json';
 
-function backupDue(last: number | null, now: number): boolean {
-  return last === null || now - last >= BACKUP_EVERY;
+export function backupDue(every: BackupEvery, last: number | null, now: number): boolean {
+  if (every === 'OFF') return false;
+  return last === null || now - last >= INTERVAL[every];
 }
 
 /** "waymark-backup-2026-11-13-0935.json": sorts by time, and never collides within a day. */
@@ -43,14 +51,16 @@ export async function backupToDocuments(at = Date.now()): Promise<string> {
 
 let backingUp = false;
 
-/** On launch and on coming back to the app: a backup when a week has gone by and there is a trip to keep. */
+/** On launch and on coming back to the app: a backup when one is due and there is a trip to keep. */
 async function autoBackupIfDue(): Promise<void> {
-  if (backingUp || !backupDue(settings.lastBackupAt, Date.now())) return;
+  const last = folderSync.on ? settings.lastSyncAt : settings.lastBackupAt;
+  if (backingUp || !backupDue(settings.backupEvery, last, Date.now())) return;
   backingUp = true;
   try {
-    if ((await trips.trips()).length > 0) await backupToDocuments();
+    if (folderSync.on) await folderSync.now();
+    else if ((await trips.trips()).length > 0) await backupToDocuments();
   } catch (err) {
-    console.warn('The weekly backup could not be written', err);
+    console.warn('The backup could not be written', err);
   } finally {
     backingUp = false;
   }
@@ -103,11 +113,6 @@ export class FolderSyncState {
   now(): Promise<SyncResult> {
     this.running ??= this.run().finally(() => (this.running = null));
     return this.running;
-  }
-
-  /** On the way out of Waymark: the same read, merge and write, joined to one already under way. */
-  push(): Promise<SyncResult> {
-    return this.now();
   }
 
   private async run(): Promise<SyncResult> {
@@ -174,14 +179,10 @@ export class FolderSyncState {
 
 export const folderSync = new FolderSyncState();
 
-/** Backups and sync on launch and on coming back; the sync file written on the way out. */
+/** A backup on launch and on coming back, when one is due. */
 export function startKeeping(): void {
   void autoBackupIfDue();
-  if (folderSync.on) void folderSync.now();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      void autoBackupIfDue();
-      if (folderSync.on) void folderSync.now();
-    } else if (folderSync.on) void folderSync.push();
+    if (document.visibilityState === 'visible') void autoBackupIfDue();
   });
 }

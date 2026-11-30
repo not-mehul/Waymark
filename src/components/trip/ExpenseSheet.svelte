@@ -20,8 +20,10 @@
   import { compareDates, systemZone, todayIn } from '../../domain/time';
   import { tripDays } from '../../state/idea-plan';
   import { currencyOn, isCurrency } from '../../state/costs-logic';
+  import { Select } from 'dusk-dawn';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
+  import Icon from '../ui/Icon.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
   import { useTrip } from './context';
 
@@ -86,7 +88,8 @@
         )
       : {}
   );
-  const SPLIT_LABEL: Record<SplitBy, string> = { EVEN: 'Evenly', SHARES: 'By shares', AMOUNTS: 'By amounts' };
+  const SPLIT_LABEL: Record<SplitBy, string> = { EVEN: 'Even', SHARES: 'Shares', AMOUNTS: 'Amounts' };
+  const OTHER = 'OTHER';
   /** The split as stored, or the reason it is not one yet. */
   const split = $derived.by((): { split: ExpenseSplit | null } | { problem: string } => {
     if (splitBy === 'EVEN' || among.length < 2) return { split: null };
@@ -96,20 +99,17 @@
       const n = splitBy === 'SHARES' ? Number(text) : parseMoney(text || '0', currency)?.minor;
       if (n === undefined || !Number.isSafeInteger(n) || n < 0) {
         return {
-          problem:
-            splitBy === 'SHARES'
-              ? 'A share is a whole number: 1, 2, 3.'
-              : `Each part is an amount of ${currency}.`
+          problem: splitBy === 'SHARES' ? 'Whole numbers: 1, 2, 3.' : `Amounts of ${currency}.`
         };
       }
       if (n > 0) parts[id] = n;
     }
-    if (Object.keys(parts).length === 0) return { problem: 'Somebody has to have a part of it.' };
+    if (Object.keys(parts).length === 0) return { problem: 'Give someone a part.' };
     if (splitBy === 'AMOUNTS' && money) {
       const sum = Object.values(parts).reduce((a, b) => a + b, 0);
       if (sum !== money.minor) {
         const gap = formatMoney({ minor: Math.abs(money.minor - sum), currency });
-        return { problem: sum < money.minor ? `${gap} still to share out.` : `${gap} more than it cost.` };
+        return { problem: sum < money.minor ? `${gap} left.` : `${gap} over.` };
       }
     }
     return { split: { by: splitBy, parts } };
@@ -158,7 +158,7 @@
   }
 </script>
 
-<ModalHead eyebrow="Costs" title={existing ? 'Edit the expense' : 'Add an expense'} />
+<ModalHead eyebrow="Expense" title={existing ? 'Edit expense' : 'Add expense'} />
 <form
   class="modal-form"
   onsubmit={(ev) => {
@@ -166,48 +166,40 @@
     void save();
   }}
 >
-  <Field
-    label="What it was"
-    id="expense-what"
-    placeholder="e.g. Dinner, the taxi from the station"
-    bind:value={description}
-  />
-  <Field
-    label="How much, in {currency}"
-    id="expense-amount"
-    placeholder="0.00"
-    mono
-    inputmode="decimal"
-    hint={amount.trim() === ''
-      ? undefined
-      : money === null
-        ? `That is not an amount of ${currency}.`
-        : /[.,]/.test(amount)
-          ? `Reads as ${formatMoney(money)}.`
-          : undefined}
-    bind:value={amount}
-  />
-  <div class="chip-row" role="group" aria-label="Currency">
-    {#each offered as code (code)}
-      <button
-        type="button"
-        class="chip"
-        aria-pressed={code === currency && !otherCurrency}
-        onclick={() => {
-          currency = code;
-          otherCurrency = false;
-        }}>{code}</button
-      >
-    {/each}
-    <button type="button" class="chip" aria-pressed={otherCurrency} onclick={() => (otherCurrency = true)}
-      >Other</button
-    >
+  <div class="amount-row">
+    <input
+      id="expense-amount"
+      class="input amount-input"
+      aria-label="Amount ({currency})"
+      placeholder="0.00"
+      inputmode="decimal"
+      enterkeyhint="next"
+      autocomplete="off"
+      bind:value={amount}
+    />
+    <div class="amount-currency">
+      <Select
+        label="Currency"
+        value={otherCurrency ? OTHER : currency}
+        options={[...offered.map((code) => ({ value: code, label: code })), { value: OTHER, label: 'Other' }]}
+        onchange={(v) => {
+          if (v === OTHER) otherCurrency = true;
+          else {
+            currency = v;
+            otherCurrency = false;
+          }
+        }}
+      />
+    </div>
   </div>
+  {#if amount.trim() !== '' && money === null}
+    <p class="t-hint critical amount-hint">Not an amount of {currency}.</p>
+  {/if}
   {#if otherCurrency}
     <Field
       label="Currency code"
       id="expense-currency"
-      placeholder="e.g. CHF, JPY, THB…"
+      placeholder="e.g. CHF"
       mono
       hint={typed.length === 3 && !isCurrency(typed) ? 'Not a currency code.' : undefined}
       bind:value={
@@ -220,92 +212,107 @@
     />
   {/if}
 
-  <DateField label="Day" id="expense-day" value={day} onchange={(d) => (day = d)} />
+  <Field label="What" id="expense-what" placeholder="e.g. Dinner" bind:value={description} />
 
-  <div class="field">
-    <span class="t-field-label">Paid by</span>
-    <div class="chip-row wrap">
-      {#each party as traveler (traveler.id)}
-        <button
-          type="button"
-          class="chip"
-          aria-pressed={traveler.id === paidBy}
-          onclick={() => (paidBy = traveler.id)}>{displayName(traveler)}</button
-        >
-      {/each}
+  <div class="field-row">
+    <DateField label="Day" id="expense-day" value={day} onchange={(d) => (day = d)} />
+    <div class="field">
+      <span class="t-field-label" id="expense-kind-label">Kind</span>
+      <Select
+        labelledby="expense-kind-label"
+        value={category}
+        options={SPENDING_CATEGORIES.map((kind) => ({ value: kind, label: EXPENSE_CATEGORY_LABEL[kind] }))}
+        onchange={(kind) => (category = kind)}
+      />
     </div>
   </div>
 
-  <div class="field">
-    <span class="t-field-label">For</span>
-    <div class="chip-row wrap">
-      {#each party as traveler (traveler.id)}
-        {@const selected = among.includes(traveler.id)}
-        <button
-          type="button"
-          class="chip"
-          aria-pressed={selected}
-          onclick={() =>
-            (among = selected ? among.filter((id) => id !== traveler.id) : [...among, traveler.id])}
-          >{displayName(traveler)}</button
-        >
-      {/each}
+  {#if party.length > 1}
+    <div class="field">
+      <span class="t-field-label" id="expense-paid-label">Paid by</span>
+      <Select
+        labelledby="expense-paid-label"
+        value={paidBy}
+        options={party.map((t) => ({ value: t.id, label: displayName(t) }))}
+        onchange={(id) => (paidBy = id)}
+      />
     </div>
-    {#if among.length === 0}<p class="t-hint critical">Somebody has to share it.</p>{/if}
-    {#if among.length > 1}
-      <div class="segmented full split-by" role="radiogroup" aria-label="How it is shared">
-        {#each ['EVEN', 'SHARES', 'AMOUNTS'] as const as by (by)}
-          <button type="button" role="radio" aria-checked={splitBy === by} onclick={() => (splitBy = by)}
-            >{SPLIT_LABEL[by]}</button
+
+    <div class="field">
+      <span class="t-field-label">For</span>
+      <div class="chip-row wrap" role="group" aria-label="For">
+        {#each party as traveler (traveler.id)}
+          {@const selected = among.includes(traveler.id)}
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={selected}
+            onclick={() =>
+              (among = selected ? among.filter((id) => id !== traveler.id) : [...among, traveler.id])}
+            >{displayName(traveler)}</button
           >
         {/each}
       </div>
-      {#if splitBy !== 'EVEN'}
-        <div class="split-parts">
-          {#each party.filter((t) => among.includes(t.id)) as traveler (traveler.id)}
-            <Field
-              label={displayName(traveler)}
-              id="expense-part-{traveler.id}"
-              placeholder={splitBy === 'SHARES' ? '1' : '0.00'}
-              mono
-              inputmode={splitBy === 'SHARES' ? 'numeric' : 'decimal'}
-              bind:value={
-                () => partText[traveler.id] ?? '', (v) => (partText = { ...partText, [traveler.id]: v })
-              }
-            />
+      {#if among.length === 0}<p class="t-hint critical">Pick someone.</p>{/if}
+      {#if among.length > 1}
+        <div class="segmented full split-by" role="radiogroup" aria-label="Split">
+          {#each ['EVEN', 'SHARES', 'AMOUNTS'] as const as by (by)}
+            <button type="button" role="radio" aria-checked={splitBy === by} onclick={() => (splitBy = by)}
+              >{SPLIT_LABEL[by]}</button
+            >
           {/each}
         </div>
-        {#if splitProblem}<p class="t-hint critical">{splitProblem}</p>{/if}
+        {#if splitBy !== 'EVEN'}
+          <div class="split-parts">
+            {#each party.filter((t) => among.includes(t.id)) as traveler (traveler.id)}
+              <Field
+                label={displayName(traveler)}
+                id="expense-part-{traveler.id}"
+                placeholder={splitBy === 'SHARES' ? '1' : '0.00'}
+                mono
+                inputmode={splitBy === 'SHARES' ? 'numeric' : 'decimal'}
+                bind:value={
+                  () => partText[traveler.id] ?? '', (v) => (partText = { ...partText, [traveler.id]: v })
+                }
+              />
+            {/each}
+          </div>
+          {#if splitProblem}<p class="t-hint critical">{splitProblem}</p>{/if}
+        {/if}
       {/if}
-    {/if}
-  </div>
-
-  <div class="field">
-    <span class="t-field-label">Kind</span>
-    <div class="chip-row wrap">
-      {#each SPENDING_CATEGORIES as kind (kind)}
-        <button type="button" class="chip" aria-pressed={kind === category} onclick={() => (category = kind)}
-          >{EXPENSE_CATEGORY_LABEL[kind]}</button
-        >
-      {/each}
     </div>
-  </div>
-
-  <Documents
-    segmentId={null}
-    {expenseId}
-    label="Receipt"
-    hint="A photo of the receipt or the PDF, kept with this expense."
-    action="Add a receipt"
-  />
-
-  <button type="submit" class="btn btn-primary btn-block" disabled={!valid}>Save</button>
-  {#if existing}
-    <button type="button" class="btn btn-danger btn-block" onclick={remove}>Remove</button>
   {/if}
+
+  <Documents segmentId={null} {expenseId} label="Receipt" hint="" action="Receipt" />
+
+  <div class="expense-foot">
+    {#if existing}
+      <button type="button" class="btn-icon danger" aria-label="Delete expense" onclick={remove}
+        ><Icon name="trash" /></button
+      >
+    {/if}
+    <button type="submit" class="btn btn-primary expense-save" disabled={!valid}
+      ><Icon name="check" /> Save</button
+    >
+  </div>
 </form>
 
 <style>
+  .amount-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .amount-input {
+    min-height: 64px;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .amount-hint {
+    margin-top: calc(-1 * var(--space-2));
+  }
   .split-by {
     margin-top: var(--space-2);
   }
@@ -314,5 +321,17 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
     gap: var(--space-2);
     margin-top: var(--space-2);
+  }
+  .expense-foot {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .expense-save {
+    flex: 1;
+    justify-content: center;
+  }
+  .danger {
+    color: var(--danger);
   }
 </style>

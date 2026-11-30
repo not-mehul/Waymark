@@ -5,10 +5,9 @@
 
 import { mount, unmount } from 'svelte';
 import PrintItinerary from '../components/share/PrintItinerary.svelte';
-import { tripReport } from '../domain/analytics';
 import { buildItineraryDocument } from '../domain/itinerary-document';
 import { icsFileName, renderIcs } from '../domain/ics';
-import { markdownFileName, renderMarkdown } from '../domain/markdown';
+import { tripFileStem } from '../domain/file-name';
 import type { WeatherDay } from '../domain/model';
 import { systemZone, todayIn } from '../domain/time';
 import { weatherStops } from '../domain/weather';
@@ -36,7 +35,7 @@ export function shareTripFile(model: TripModel): Promise<Outcome> | null {
       }
     ])
   );
-  const name = markdownFileName(d).replace(/\.md$/, '') + '.waymark.json';
+  const name = `${tripFileStem(d)}.waymark.json`;
   return shareFile(name, text, MIME, d.trip.name);
 }
 
@@ -44,14 +43,6 @@ export function shareTripFile(model: TripModel): Promise<Outcome> | null {
 export function shareCalendar(model: TripModel): Promise<Outcome> | null {
   const d = model.dossier;
   return d ? shareFile(icsFileName(d), renderIcs(d), 'text/calendar', d.trip.name) : null;
-}
-
-/** The itinerary as markdown, to read, keep or edit. */
-export function shareMarkdown(model: TripModel): Promise<Outcome> | null {
-  const d = model.dossier;
-  if (!d) return null;
-  const text = renderMarkdown({ dossier: d, ideas: model.ideas, analytics: tripReport(d, model.ideas) });
-  return shareFile(markdownFileName(d), text, 'text/markdown', d.trip.name);
 }
 
 /** The weather already kept for the trip's days, by ISO date; nothing is fetched for it. */

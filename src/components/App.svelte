@@ -18,9 +18,7 @@
   import Shelf from './shelf/Shelf.svelte';
   import SharedBookings from './shelf/SharedBookings.svelte';
   import Lifetime from './shelf/Lifetime.svelte';
-  import Search from './shelf/Search.svelte';
-  import SyncSheet from './shelf/SyncSheet.svelte';
-  import ShelfMenu from './shelf/ShelfMenu.svelte';
+  import SettingsScreen from './settings/SettingsScreen.svelte';
   import TripRoute from './trip/TripRoute.svelte';
   import IdleDock from './ui/IdleDock.svelte';
   import Modal from './ui/Modal.svelte';
@@ -58,7 +56,7 @@
           name: 'problem',
           title: 'Your earlier trips are not here yet',
           detail:
-            'This version of Waymark cannot read the earlier one’s storage directly. Open a backup from the menu: “Back up every trip” in the earlier version made one.'
+            'This version of Waymark cannot read the earlier one’s storage directly. Restore a backup from Settings: “Back up every trip” in the earlier version made one.'
         });
       }
       // After the handover, so a trip shared in at launch opens over the moved trips.
@@ -69,7 +67,9 @@
   });
 </script>
 
-{#if ui.screen.name === 'people'}
+{#if ui.screen.name === 'settings'}
+  <SettingsScreen onpickfile={() => filePicker.click()} />
+{:else if ui.screen.name === 'people'}
   <People />
 {:else if ui.screen.name === 'trip'}
   {#key ui.screen.tripId}
@@ -92,8 +92,6 @@
     {#key ui.modalKey}
       {#if modal.name === 'newTrip'}
         <NewTrip />
-      {:else if modal.name === 'shelfMenu'}
-        <ShelfMenu onpickfile={() => filePicker.click()} />
       {:else if modal.name === 'about'}
         <About />
       {:else if modal.name === 'import'}
@@ -111,10 +109,6 @@
         <SharedBookings reading={modal.reading} tripId={modal.tripId} />
       {:else if modal.name === 'lifetime'}
         <Lifetime />
-      {:else if modal.name === 'search'}
-        <Search />
-      {:else if modal.name === 'sync'}
-        <SyncSheet />
       {/if}
     {/key}
   </Modal>

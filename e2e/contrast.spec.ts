@@ -153,7 +153,7 @@ for (const theme of ['DUSK', 'DAWN'] as const) {
       await page.getByRole('button', { name: 'Load the worked example' }).click();
       await expect(page.locator('#trip-title')).toBeVisible();
       await holdsContrast(page, 'timeline');
-      for (const name of ['Ideas', 'Party', 'Costs']) {
+      for (const name of ['Ideas', 'Party', 'Expenses']) {
         await page.getByRole('tab', { name }).click();
         await holdsContrast(page, name);
       }
@@ -169,13 +169,15 @@ for (const theme of ['DUSK', 'DAWN'] as const) {
       await holdsContrast(page, 'edit booking');
       await page.getByRole('button', { name: 'Cancel' }).first().click();
       await page.getByRole('button', { name: /^Back/ }).first().click();
-      const more = page.getByRole('navigation', { name: 'More of this trip' });
       for (const [chip, title] of [
-        [/Before you go/, '#checklist-title'],
-        [/Numbers/, '#numbers-title'],
-        [/Notes/, '#notes-title']
+        ['Numbers', '#numbers-title'],
+        ['Details', '#notes-title']
       ] as const) {
-        await more.getByRole('button', { name: chip }).click();
+        await page.getByRole('button', { name: 'More' }).click();
+        await page
+          .getByRole('list', { name: 'More of this trip' })
+          .getByRole('button', { name: chip })
+          .click();
         await expect(page.locator(title)).toBeVisible();
         await holdsContrast(page, title);
         await page.getByRole('button', { name: /^Back/ }).first().click();

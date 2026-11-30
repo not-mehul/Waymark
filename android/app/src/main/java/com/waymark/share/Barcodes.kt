@@ -21,7 +21,7 @@ object Barcodes {
 
     private const val MAX_SIDE = 2048
 
-    /** The text of the first QR, Aztec or PDF417 code in [image], or null when none can be read. */
+    /** The text of the first QR, Aztec, PDF417 or Data Matrix code in [image], or null when none can be read. */
     fun read(image: ByteArray): String? {
         val bitmap = decodeScaled(image) ?: return null
         val pixels = IntArray(bitmap.width * bitmap.height)
@@ -36,6 +36,8 @@ object Barcodes {
                 BarcodeFormat.DATA_MATRIX,
             ),
             DecodeHintType.TRY_HARDER to true,
+            // A pass screenshotted in dark mode is light on dark.
+            DecodeHintType.ALSO_INVERTED to true,
         )
         // The hybrid binarizer suits screenshots; the global one copes better
         // with a photo of paper under uneven light. Try one, then the other.

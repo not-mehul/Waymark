@@ -5,7 +5,7 @@ import { TripRepository } from '../../src/db/trips';
 import type { SyncFolderIO } from '../../src/platform/folder';
 import { installNativeBridge } from '../../src/platform/native';
 import { conflictName } from '../../src/share/sync-merge';
-import { FolderSyncState } from '../../src/state/keeping.svelte';
+import { backupDue, FolderSyncState } from '../../src/state/keeping.svelte';
 import { Settings, type KeyValueStore } from '../../src/state/settings.svelte';
 import { sample } from '../helpers';
 
@@ -72,7 +72,7 @@ describe('Sync through a folder, between two phones', () => {
     await rename(b, 'Edited on B');
     await b.sync.now();
     // A was open the whole time, and is now left.
-    await a.sync.push();
+    await a.sync.now();
     await b.sync.now();
     expect(await names(b)).toEqual(['Edited on B']);
     await a.sync.now();
@@ -83,7 +83,7 @@ describe('Sync through a folder, between two phones', () => {
     const [trip] = await b.trips.trips();
     await b.trips.deleteTrip(trip!.id);
     await b.sync.now();
-    await a.sync.push();
+    await a.sync.now();
     await b.sync.now();
     expect(await names(b)).toEqual([]);
     expect(await names(a)).toEqual([]);
@@ -118,5 +118,19 @@ describe('Sync through a folder, between two phones', () => {
     expect(theirs).toHaveLength(ours.length);
     expect(theirs.every((s) => s.tripId === copy.id)).toBe(true);
     expect(theirs.some((s) => ours.some((o) => o.id === s.id))).toBe(false);
+  });
+});
+
+describe('How often a backup is due', () => {
+  const DAY = 86_400_000;
+  it('daily, weekly and monthly, each with an hour of slack; never when off; at once the first time', () => {
+    const now = 100 * DAY;
+    expect(backupDue('DAILY', now - DAY + 3_600_000, now)).toBe(true);
+    expect(backupDue('DAILY', now - DAY / 2, now)).toBe(false);
+    expect(backupDue('WEEKLY', now - 6 * DAY, now)).toBe(false);
+    expect(backupDue('WEEKLY', now - 7 * DAY, now)).toBe(true);
+    expect(backupDue('MONTHLY', now - 29 * DAY, now)).toBe(false);
+    expect(backupDue('MONTHLY', null, now)).toBe(true);
+    expect(backupDue('OFF', null, now)).toBe(false);
   });
 });

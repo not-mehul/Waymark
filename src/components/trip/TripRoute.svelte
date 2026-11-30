@@ -16,11 +16,11 @@
   import SegmentScreen from '../segment/SegmentScreen.svelte';
   import ReferenceCard from '../segment/ReferenceCard.svelte';
   import DocumentViewer from '../docs/DocumentViewer.svelte';
-  import ChecklistScreen from '../checklist/ChecklistScreen.svelte';
   import AfterTrip from './AfterTrip.svelte';
   import Modal from '../ui/Modal.svelte';
   import { provideTrip, type TripSheet } from './context';
   import TravelerProfile from '../people/TravelerProfile.svelte';
+  import TripPerson from './TripPerson.svelte';
   import AddPlan from './AddPlan.svelte';
   import AddIdea from './AddIdea.svelte';
   import CurrencySheet from './CurrencySheet.svelte';
@@ -32,7 +32,6 @@
   import RemoveTraveler from './RemoveTraveler.svelte';
   import DeleteTrip from './DeleteTrip.svelte';
   import EditTrip from './EditTrip.svelte';
-  import CopyTrip from './CopyTrip.svelte';
   import OnlineExtras from './OnlineExtras.svelte';
   import Reminders from './Reminders.svelte';
   import TripMenu from './TripMenu.svelte';
@@ -96,8 +95,6 @@
   <NumbersScreen />
 {:else if view === 'notes'}
   <NotesScreen />
-{:else if view === 'checklist'}
-  <ChecklistScreen />
 {:else if layout.wide}
   <!-- Two panes: the trip on the left, the open booking beside it. Each
        scrolls on its own, and Back closes the booking, not the trip. -->
@@ -137,8 +134,6 @@
         <TripMenu />
       {:else if current.name === 'edit'}
         <EditTrip />
-      {:else if current.name === 'copy'}
-        <CopyTrip />
       {:else if current.name === 'reminders'}
         <Reminders />
       {:else if current.name === 'online'}
@@ -167,12 +162,9 @@
       {:else if current.name === 'addTraveler'}
         <AddTraveler />
       {:else if current.name === 'editTraveler'}
-        {@const traveler = current.traveler}
-        <TravelerProfile
-          {traveler}
-          onclose={close}
-          onremove={() => open({ name: 'removeTraveler', traveler })}
-        />
+        <TravelerProfile traveler={current.traveler} onclose={close} />
+      {:else if current.name === 'person'}
+        <TripPerson traveler={current.traveler} />
       {:else if current.name === 'removeTraveler'}
         <RemoveTraveler traveler={current.traveler} />
       {:else if current.name === 'addPlan'}

@@ -1,9 +1,8 @@
 // How a span reads, at every scale a trip actually produces — from a tight
 // connection to a season away.
 import { describe, expect, it } from 'vitest';
-import { duration, durationBetween, homeClock, zoneLabel, zoneTitle } from '../../src/domain/time-text';
-import { zonedAt, zonedOf } from '../../src/domain/time';
-import { date, t } from '../helpers';
+import { duration, durationBetween, zoneLabel, zoneTitle } from '../../src/domain/time-text';
+import { zonedAt } from '../../src/domain/time';
 
 const hour = 60;
 const day = 24 * hour;
@@ -91,15 +90,5 @@ describe('Zone names', () => {
     expect(zoneLabel(zonedAt(Date.UTC(2026, 11, 14), 'Asia/Tokyo'))).toBe('UTC+9');
     expect(zoneLabel(zonedAt(Date.UTC(2026, 6, 14), 'Europe/London'))).toBe('BST');
     expect(zoneTitle('Asia/Tokyo', Date.UTC(2026, 11, 14))).toBe('Tokyo time, UTC+9');
-  });
-});
-
-describe('Home time', () => {
-  it('a booking elsewhere also reads on the clock at home, with the day when it is another one', () => {
-    const tokyo = zonedOf(date(2026, 5, 15), t('09:00'), 'Asia/Tokyo');
-    expect(homeClock(tokyo, 'Europe/London')).toBe('At home 01:00');
-    const late = zonedOf(date(2026, 5, 15), t('07:00'), 'Asia/Tokyo');
-    expect(homeClock(late, 'Europe/London')).toMatch(/^At home 23:00 · .*14 May/);
-    expect(homeClock(zonedOf(date(2026, 5, 15), t('09:00'), 'Europe/Dublin'), 'Europe/London')).toBeNull();
   });
 });

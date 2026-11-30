@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { citiesVisited } from '../../src/domain/after-trip';
-import { documentWarnings, suggestedChecklist, warningText } from '../../src/domain/before-you-go';
+import { documentWarnings, warningText } from '../../src/domain/before-you-go';
 import type { IdentityDoc } from '../../src/domain/model';
 import { date, dossierOf, sample } from '../helpers';
 
@@ -40,15 +40,6 @@ describe('documentWarnings', () => {
         ])
       )
     ).toEqual([]);
-  });
-});
-
-describe('suggestedChecklist', () => {
-  it('asks for an adapter for the sockets abroad, and the money', () => {
-    const lines = suggestedChecklist(dossierOf(bundle));
-    expect(lines).toContain('Passport');
-    expect(lines.some((l) => l.startsWith('Plug adapter (Type'))).toBe(true);
-    expect(lines.some((l) => l.includes('GBP'))).toBe(true);
   });
 });
 
