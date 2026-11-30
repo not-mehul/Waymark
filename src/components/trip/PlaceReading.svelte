@@ -5,9 +5,9 @@
   // could be more than one place the others are offered beside it, and a place
   // nobody could look up can have its clock set by hand.
   import { Select } from 'dusk-dawn';
-  import { placeCandidates, resolvedLabel, type ResolvedPlace } from '../../catalog/places';
+  import { distinctLabels, placeCandidates, resolvedLabel, type ResolvedPlace } from '../../catalog/places';
   import { samePlace, type Place } from '../../domain/model';
-  import { utcOffset } from '../../domain/time-text';
+  import { zoneTitle } from '../../domain/time-text';
   import type { PlanContext } from '../../state/plan';
 
   interface Props {
@@ -36,6 +36,9 @@
   // A typed place whose clock was set by hand is still the typed reading.
   const currentReading = $derived(current ? readings.find((r) => samePlace(r.place, current)) : undefined);
   const typedOnly = $derived((currentReading?.match ?? 'TYPED') === 'TYPED');
+  // Two readings that would read the same ("Kyoto, Japan" the city and the
+  // prefecture) say which is which.
+  const labels = $derived(distinctLabels(readings));
   let pickingZone = $state(false);
 
   const zones = (() => {
@@ -46,9 +49,8 @@
     }
   })();
 
-  /** "Europe/Paris" → "Paris time, UTC+1". */
-  const zoneName = (zoneId: string) =>
-    `${zoneId.slice(zoneId.lastIndexOf('/') + 1).replace(/_/g, ' ')} time, ${utcOffset(zoneId)}`;
+  /** "Europe/Paris" → "Paris time, CET": named as the timeline names it. */
+  const zoneName = (zoneId: string) => zoneTitle(zoneId);
 </script>
 
 {#if current && readings.length > 0}
@@ -67,7 +69,7 @@
             aria-pressed={reading.match === 'TYPED' ? typedOnly : samePlace(reading.place, current)}
             onclick={() => onchoose(reading.place)}
           >
-            {reading.match === 'TYPED' ? 'As typed' : resolvedLabel(reading)}
+            {reading.match === 'TYPED' ? 'As typed' : labels[i]}
           </button>
         {/each}
       </div>

@@ -156,7 +156,7 @@
       {:else if current.name === 'removeTraveler'}
         <RemoveTraveler traveler={current.traveler} />
       {:else if current.name === 'addPlan'}
-        <AddPlan />
+        <AddPlan stay={current.stay} />
       {:else if current.name === 'reference'}
         <ReferenceCard label={current.label} code={current.code} onclose={close} />
       {:else if current.name === 'document'}

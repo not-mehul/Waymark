@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { experience, flight, lodging, place } from '../../src/domain/model';
+import { experience, flight, lodging, place, segmentEnd, segmentStart } from '../../src/domain/model';
+import { daysBetween } from '../../src/domain/time';
 import {
   buildTimeline,
   type DayBreak,
@@ -24,11 +25,14 @@ describe('TimelineBuilder', () => {
     expect(keys).toEqual([...keys].sort((a, b) => a - b));
   });
 
-  it('every segment appears exactly once, and lodging twice', () => {
+  it('every segment appears once, a stay twice, and a leg landing on a later day twice', () => {
     const entries = events(buildTimeline(dossier, { nowMillis: duringTrip }));
     for (const segment of bundle.segments) {
       const appearances = entries.filter((e) => e.segment.id === segment.id).length;
-      expect(appearances, `${segment.id} appearances`).toBe(segment.kind === 'LODGING' ? 2 : 1);
+      const landsLater =
+        (segment.kind === 'FLIGHT' || segment.kind === 'GROUND') &&
+        daysBetween(segmentStart(segment).toPlainDate(), segmentEnd(segment).toPlainDate()) > 0;
+      expect(appearances, `${segment.id} appearances`).toBe(segment.kind === 'LODGING' || landsLater ? 2 : 1);
     }
   });
 

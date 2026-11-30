@@ -112,14 +112,12 @@
     text-align: left;
     color: var(--text-body);
   }
+  /* Four links wrap onto a second row rather than scroll out of the card:
+     a row that scrolls gave no sign that Notes was there. */
   .overview-links {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
-    overflow-x: auto;
-    /* Runs to the panel's edges, so a chip half out of view says there is more. */
-    margin: 0 calc(-1 * var(--space-5));
-    padding: 0 var(--space-5);
-    scrollbar-width: none;
   }
   .overview-links .chip {
     flex-shrink: 0;

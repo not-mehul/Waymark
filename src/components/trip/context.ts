@@ -3,6 +3,7 @@
 
 import { getContext, setContext } from 'svelte';
 import type { Expense, Idea, Traveler } from '../../domain/model';
+import type { StayNights } from '../../state/plan';
 import type { TripModel } from '../../state/trip.svelte';
 
 export type TripSheet =
@@ -11,7 +12,7 @@ export type TripSheet =
   | { name: 'reminders' }
   | { name: 'online' }
   | { name: 'delete' }
-  | { name: 'addPlan' }
+  | { name: 'addPlan'; stay?: StayNights }
   | { name: 'addTraveler' }
   | { name: 'addIdea' }
   | { name: 'tripCode' }

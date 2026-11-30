@@ -31,7 +31,7 @@ Waymark is a travel-logistics app for Android. Every flight, stay, transfer and 
 
 ### Read the trip
 
-- **One timeline.** A single column of days with the time in the gutter, and between the bookings the parts that go wrong: the connection with a minimum-connection-time verdict, the transfer with a duration estimate, the hours that belong to nobody. Days are numbered, clock changes are called out, and a trip under way has a shortcut to now.
+- **One timeline.** A single column of days with the time in the gutter, and between the bookings the parts that go wrong: the connection with a minimum-connection-time verdict, the transfer with a duration estimate, the hours that belong to nobody. Days are numbered, the day an overnight flight lands has its own heading, and clock changes are called out there. Nights with nowhere booked to sleep are named, with the city and dates, and one tap starts a stay for exactly those nights; two stays booked for the same night are flagged. A trip under way has a shortcut to now.
 - **Bookings open read only.** Edit turns the screen into a form with Save and Cancel, and nothing is written until Save.
 - **Tickets on the booking.** Add a boarding pass picture, a PDF e-ticket or a voucher to any booking, and documents for the whole trip (insurance, a visa). A boarding pass read to fill in a flight is kept with it. At the gate it opens on white at full brightness, with the screen kept on.
 - **Find anything.** Search every trip at once by place, hotel, airline, flight or confirmation code.
