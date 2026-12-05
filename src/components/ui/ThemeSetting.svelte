@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The theme: System follows the device, Dusk and Dawn stay put. The full
-  // width of wherever it sits.
+  // The theme: System follows the device, Dusk and Dawn stay put. It sits on
+  // the right of Settings' theme row (style.md §8.17).
   import { settings } from '../../state/app';
   import type { ThemeChoice } from '../../state/settings.svelte';
 
@@ -11,7 +11,7 @@
   ];
 </script>
 
-<div class="segmented full" role="radiogroup" aria-label="Theme">
+<div class="segmented" role="radiogroup" aria-label="Theme">
   {#each CHOICES as choice (choice.value)}
     <button
       type="button"

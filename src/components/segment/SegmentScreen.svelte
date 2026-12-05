@@ -212,7 +212,7 @@
   <section class="screen" aria-labelledby="segment-title">
     <header class="screen-head">
       <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.back()}>
-        <Icon name="arrowLeft" />
+        <Icon name="chevronLeft" />
       </button>
       <h1 class="t-card-title ellipsis" id="segment-title">{segment ? segmentTitle(segment) : 'Booking'}</h1>
       {#if segment}

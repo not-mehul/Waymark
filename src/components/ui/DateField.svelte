@@ -85,8 +85,8 @@
   >
     <Icon name="calendar" />
     {#if value}
-      <span class="t-data" id="{id}-value">{dayCompact(value)}</span>
-      <span class="t-data-small">{value.year}</span>
+      <span class="picker-value" id="{id}-value">{dayCompact(value)}</span>
+      <span class="picker-aside">{value.year}</span>
     {:else}
       <span class="picker-placeholder" id="{id}-value">Choose a date</span>
     {/if}
@@ -148,32 +148,8 @@
 {/if}
 
 <style>
-  /* Waymark's pickers carry an icon and a trailing year. */
-  .picker-field {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .picker-placeholder {
-    flex: 1;
-    font-family: var(--font-serif);
-    font-style: italic;
-    color: var(--text-faint);
-  }
-  .picker-field > :global(svg) {
-    color: var(--text-dim);
-    flex-shrink: 0;
-  }
-  .picker-field .t-data {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .picker-field .t-data-small {
-    color: var(--text-dim);
-  }
+  /* The face is the package's (style.md §8.6): the icon, the day in mono,
+     the year aside. */
   /* Two date fields side by side on a phone leave no room for the year: drop
    it rather than wrap the day onto two lines (the calendar still shows it). */
   .picker-field {

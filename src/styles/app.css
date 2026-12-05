@@ -332,7 +332,7 @@ button.panel:active {
   min-width: 0;
 }
 @container (max-width: 190px) {
-  .picker-field .t-data-small {
+  .picker-field .picker-aside {
     display: none;
   }
 }
@@ -355,16 +355,6 @@ button.panel:active {
 }
 /* ─── Menu list ───────────────────────────────────────────── */
 
-.menu-list {
-  display: flex;
-  flex-direction: column;
-}
-.menu-list > li {
-  list-style: none;
-}
-.menu-list > li + li {
-  border-top: 1px solid var(--border-faint);
-}
 .menu-item {
   display: flex;
   align-items: center;
@@ -601,12 +591,6 @@ button.panel:active {
 }
 /* ─── Small shared modifiers ──────────────────────────────── */
 
-.segmented.full {
-  display: flex;
-}
-.segmented.full button {
-  flex: 1;
-}
 .sage {
   color: var(--accent-sage);
 }
@@ -889,11 +873,7 @@ button.panel:active {
 }
 /* — Large text (style.md §15: layouts hold at 200% text) ————————————— */
 
-/* A label wraps rather than pushing the page sideways at the largest text sizes. */
-.btn {
-  max-width: 100%;
-  white-space: normal;
-}
+/* (A button label wraps in the package.) */
 
 /* — Tick lists: the packing list, bookings read from an email ——————— */
 

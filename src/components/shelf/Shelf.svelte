@@ -4,14 +4,13 @@
   import { loadExample } from '../../state/actions';
   import { arrangeShelf } from '../../state/shelf';
   import { segmentStart, segmentTitle } from '../../domain/model';
-  import { systemZone, todayIn } from '../../domain/time';
-  import { clock, day, dayCompact, relative } from '../../domain/time-text';
+  import { clock, dayCompact, relative } from '../../domain/time-text';
   import { ui } from '../../state/ui.svelte';
   import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
   import Waiting from '../ui/Waiting.svelte';
-  import { konami, play, secretTaps } from 'dusk-dawn';
+  import { eyebrowDate, konami, play, secretTaps } from 'dusk-dawn';
   import { flyBy, hatch } from '../../util/delight';
   import TripCard from './TripCard.svelte';
 
@@ -19,7 +18,7 @@
   let showArchived = $state(false);
 
   const now = Date.now();
-  const today = day(todayIn(systemZone(), now));
+  const today = eyebrowDate(new Date(now));
   // The one booking that comes next, whichever trip it is on: what the widget shows.
   const upNext = liveQuery(() => trips.nextAcrossTrips(Date.now(), 1));
   const next = $derived($upNext?.[0] ?? null);
@@ -50,14 +49,9 @@
 <section class="screen shelf" aria-labelledby="shelf-title">
   <header class="masthead">
     <div>
-      <span class="t-section-label shelf-eyebrow">{today}</span>
-      <h1
-        class="t-page-title title-word"
-        id="shelf-title"
-        bind:this={title}
-        use:secretTaps={{ count: 7, onunlock: youAreHere }}
-      >
-        Waymark
+      <p class="eyebrow shelf-eyebrow">{today}</p>
+      <h1 class="t-page-title" id="shelf-title" use:secretTaps={{ count: 7, onunlock: youAreHere }}>
+        <em class="title-word" bind:this={title}>Waymark</em>
       </h1>
       <p class="t-tagline">Your whole trip, offline.</p>
     </div>
@@ -155,7 +149,7 @@
     <Waiting label="Reading the shelf" />
   {/if}
 
-  <Fab label="Add trip" wide onclick={() => ui.open({ name: 'newTrip' })} />
+  <Fab label="Add trip" onclick={() => ui.open({ name: 'newTrip' })} />
 </section>
 
 <style>
@@ -225,7 +219,7 @@
   }
   /* The title that spins when you find where you are (an easter egg). */
   .title-word {
-    width: fit-content;
+    display: inline-block;
   }
   .masthead > :first-child {
     flex: 1 1 12rem;

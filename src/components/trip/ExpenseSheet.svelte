@@ -20,7 +20,7 @@
   import { compareDates, systemZone, todayIn } from '../../domain/time';
   import { tripDays } from '../../state/idea-plan';
   import { currencyOn, isCurrency } from '../../state/costs-logic';
-  import { Select } from 'dusk-dawn';
+  import { fitSegments, Select } from 'dusk-dawn';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -255,7 +255,7 @@
       </div>
       {#if among.length === 0}<p class="t-hint critical">Pick someone.</p>{/if}
       {#if among.length > 1}
-        <div class="segmented full split-by" role="radiogroup" aria-label="Split">
+        <div class="segmented full split-by" role="radiogroup" aria-label="Split" use:fitSegments>
           {#each ['EVEN', 'SHARES', 'AMOUNTS'] as const as by (by)}
             <button type="button" role="radio" aria-checked={splitBy === by} onclick={() => (splitBy = by)}
               >{SPLIT_LABEL[by]}</button

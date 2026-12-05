@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitSegments } from 'dusk-dawn';
   import { tripEndDate, tripStartDate } from '../../domain/model';
   import { dateRange } from '../../domain/time-text';
   import type { TripBundle } from '../../share/trip-archive';
@@ -105,7 +106,7 @@
     <span class="t-field-label" id="import-mode"
       >{bundles.length === 1 ? 'This trip is' : 'Some of these are'} already here</span
     >
-    <div class="segmented full" role="radiogroup" aria-labelledby="import-mode">
+    <div class="segmented full" role="radiogroup" aria-labelledby="import-mode" use:fitSegments>
       <button type="button" role="radio" aria-checked={mode === 'merge'} onclick={() => (mode = 'merge')}
         >Merge</button
       >

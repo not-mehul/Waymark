@@ -253,7 +253,7 @@
 <section class="screen" aria-labelledby="add-flight-title">
   <header class="screen-head">
     <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.back()}>
-      <Icon name="arrowLeft" />
+      <Icon name="chevronLeft" />
     </button>
     <h1 class="t-card-title" id="add-flight-title">Add flight</h1>
   </header>

@@ -58,7 +58,7 @@
 <section class="screen" aria-labelledby="edit-title">
   <header class="screen-head">
     <button type="button" class="btn-icon" aria-label="Cancel" onclick={oncancel}
-      ><Icon name="arrowLeft" /></button
+      ><Icon name="chevronLeft" /></button
     >
     <h1 class="t-card-title" id="edit-title">Edit booking</h1>
   </header>

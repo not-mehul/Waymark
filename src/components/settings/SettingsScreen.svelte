@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitSegments } from 'dusk-dawn';
   // Settings, laid out as Ledger's: the theme, the people and numbers across
   // every trip, backup (where, how often, now, and restoring), permissions,
   // and the version.
@@ -91,21 +92,26 @@
 <section class="screen settings" aria-labelledby="settings-title">
   <header class="screen-head">
     <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.go({ name: 'shelf' })}>
-      <Icon name="arrowLeft" />
+      <Icon name="chevronLeft" />
     </button>
     <h1 class="t-card-title" id="settings-title">Settings</h1>
   </header>
 
-  <SectionHeader label="Theme" />
-  <ThemeSetting />
+  <SectionHeader label="Appearance" />
+  <div class="panel settings-group">
+    <div class="settings-row">
+      <span class="settings-row-text"><span class="settings-row-title">Theme</span></span>
+      <ThemeSetting />
+    </div>
+  </div>
 
   <SectionHeader label="Trips" />
   <div class="panel settings-group">
     {#each rows as row (row.label)}
       <button type="button" class="settings-row" onclick={row.act}>
-        <Icon name={row.icon} />
-        <span class="settings-row-title">{row.label}</span>
-        <Icon name="chevronRight" />
+        <span class="settings-row-icon"><Icon name={row.icon} /></span>
+        <span class="settings-row-text"><span class="settings-row-title">{row.label}</span></span>
+        <span class="settings-row-chevron"><Icon name="chevronRight" /></span>
       </button>
     {/each}
   </div>
@@ -116,10 +122,12 @@
   <SectionHeader label="Backup" />
   <div class="panel settings-group">
     <div class="settings-row">
-      <Icon name="folder" />
+      <span class="settings-row-icon"><Icon name="folder" /></span>
       <span class="settings-row-text">
         <span class="settings-row-title">Folder</span>
-        <span class="t-hint" id="backup-folder">{settings.syncFolder?.name || 'Documents/Waymark'}</span>
+        <span class="settings-row-hint" id="backup-folder"
+          >{settings.syncFolder?.name || 'Documents/Waymark'}</span
+        >
       </span>
       {#if settings.syncFolder}
         <button
@@ -136,7 +144,7 @@
       </button>
     </div>
   </div>
-  <div class="segmented full every" role="radiogroup" aria-label="Back up">
+  <div class="segmented full every" role="radiogroup" aria-label="Back up" use:fitSegments>
     {#each BACKUP_EVERY as every (every)}
       <button
         type="button"
@@ -147,7 +155,7 @@
     {/each}
   </div>
   <p class="t-hint backup-status" class:critical={failed} role="status" aria-live="polite">{status}</p>
-  <div class="backup-actions">
+  <div class="btn-row backup-actions">
     <button type="button" class="btn btn-muted" onclick={onpickfile}>
       <Icon name="upload" /> Restore
     </button>
@@ -160,10 +168,10 @@
   <SectionHeader label="Permissions" />
   <div class="panel settings-group">
     <div class="settings-row">
-      <Icon name="bell" />
+      <span class="settings-row-icon"><Icon name="bell" /></span>
       <span class="settings-row-text">
         <span class="settings-row-title">Notifications</span>
-        <span class="t-hint">{allowed === null ? '…' : allowed ? 'Allowed' : 'Off'}</span>
+        <span class="settings-row-hint">{allowed === null ? '…' : allowed ? 'Allowed' : 'Off'}</span>
       </span>
       {#if allowed !== true}
         <button type="button" class="btn btn-secondary" onclick={allowAll}>
@@ -176,44 +184,17 @@
   <SectionHeader label="About" />
   <div class="panel settings-group">
     <button type="button" class="settings-row" onclick={() => ui.open({ name: 'about' })}>
-      <Icon name="info" />
-      <span class="settings-row-title">Waymark {APP_VERSION}</span>
-      <Icon name="chevronRight" />
+      <span class="settings-row-icon"><Icon name="info" /></span>
+      <span class="settings-row-text"><span class="settings-row-title">Waymark {APP_VERSION}</span></span>
+      <span class="settings-row-chevron"><Icon name="chevronRight" /></span>
     </button>
   </div>
 </section>
 
 <style>
-  .settings-group {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-  .settings-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 56px;
-    padding: var(--space-2) var(--space-4);
-    color: var(--text-heading);
-    text-align: left;
-    background: none;
-    border: 0;
-  }
-  .settings-row + .settings-row {
-    border-top: 1px solid var(--border-subtle);
-  }
-  button.settings-row {
-    cursor: pointer;
-  }
-  .settings-row-text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .settings-row-title {
-    flex: 1;
+  /* The rows are the package's (style.md §8.17). */
+  .settings-row > :global(.segmented) {
+    max-width: 100%;
   }
   .every {
     margin-top: var(--space-3);
@@ -222,13 +203,6 @@
     margin: var(--space-2) 0 0;
   }
   .backup-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
     margin-top: var(--space-2);
-  }
-  .backup-actions .btn {
-    justify-content: center;
-    min-width: 0;
   }
 </style>

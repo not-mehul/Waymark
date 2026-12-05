@@ -4,7 +4,6 @@
 // shows here without asking; the clock ticks once a minute for the "now"
 // line and the countdowns.
 
-import type { IconName } from '../util/icons';
 import { askForReminders } from './shell.svelte';
 import { ui } from './ui.svelte';
 import { liveQuery, type Subscription } from 'dexie';
@@ -32,20 +31,18 @@ export type TripTab = 'TIMELINE' | 'IDEAS' | 'PARTY' | 'COSTS';
 export const TRIP_TABS: readonly {
   id: TripTab;
   label: string;
-  icon: IconName;
   domId: string;
   controls: string;
 }[] = [
   {
     id: 'TIMELINE',
     label: 'Timeline',
-    icon: 'route',
     domId: 'trip-tab-timeline',
     controls: 'trip-tab-panel'
   },
-  { id: 'IDEAS', label: 'Ideas', icon: 'lightbulb', domId: 'trip-tab-ideas', controls: 'trip-tab-panel' },
-  { id: 'PARTY', label: 'Party', icon: 'users', domId: 'trip-tab-party', controls: 'trip-tab-panel' },
-  { id: 'COSTS', label: 'Expenses', icon: 'wallet', domId: 'trip-tab-costs', controls: 'trip-tab-panel' }
+  { id: 'IDEAS', label: 'Ideas', domId: 'trip-tab-ideas', controls: 'trip-tab-panel' },
+  { id: 'PARTY', label: 'Party', domId: 'trip-tab-party', controls: 'trip-tab-panel' },
+  { id: 'COSTS', label: 'Expenses', domId: 'trip-tab-costs', controls: 'trip-tab-panel' }
 ];
 
 const MINUTE = 60_000;
