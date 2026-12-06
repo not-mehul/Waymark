@@ -3,6 +3,7 @@
 // it holds no trip data, which comes live from IndexedDB.
 
 import { flushSync } from 'svelte';
+import { draftChanged, showNew } from 'dusk-dawn';
 import type { BookingReading } from '../share/booking-text';
 import type { FlightDraft } from './add-flight';
 import type { TripTab } from './trip.svelte';
@@ -168,6 +169,55 @@ class Ui {
     });
   }
 
+  private drafts = new Map<string, unknown>();
+  /** A booking whose edit form Undo asked to reopen, as its screen opens. */
+  reopenEdit: string | null = null;
+
+  takeReopenEdit(segmentId: string): boolean {
+    const asked = this.reopenEdit === segmentId;
+    if (asked) this.reopenEdit = null;
+    return asked;
+  }
+
+  /**
+   * A form closed with something typed and not saved: it goes, with Undo,
+   * which keeps the draft for the form to take and reopens it (style.md §8.12).
+   */
+  discarded(key: string, draft: unknown, reopen: () => void, gone?: () => void): void {
+    this.notify('Discarded your draft.', 'info', {
+      label: 'Undo',
+      run: () => {
+        this.drafts.set(key, draft);
+        reopen();
+      },
+      dismissed: gone
+    });
+  }
+
+  /** The draft Undo brought back for this form, once. */
+  takeDraft<T>(key: string): T | undefined {
+    const draft = this.drafts.get(key) as T | undefined;
+    this.drafts.delete(key);
+    return draft;
+  }
+
+  /**
+   * Brings something just added into view and lights it for a moment
+   * (style.md §11.2), once the dialog or the move that added it is over and
+   * the list has drawn it.
+   */
+  spotlight(selector: string): void {
+    if (typeof document === 'undefined') return;
+    let frames = 0;
+    const land = () => {
+      const busy = document.querySelector('dialog[open]') || document.documentElement.dataset.nav;
+      const el = busy ? null : document.querySelector(selector);
+      if (el) showNew(el);
+      else if (++frames < 120) requestAnimationFrame(land);
+    };
+    requestAnimationFrame(land);
+  }
+
   back(): void {
     const parent = parentOf(this.screen);
     if (parent) this.go(parent);
@@ -226,3 +276,33 @@ class Ui {
 }
 
 export const ui = new Ui();
+
+/** How a form's draft is kept (keepDraft). */
+export interface DraftKeeping<T> {
+  /** The answers now. */
+  read: () => T;
+  /** Whether they were kept on purpose (saved), so there is nothing to discard. */
+  saved: () => boolean;
+  /** Opens the form again, for Undo. */
+  reopen: () => void;
+  /** What counts as typed: not which step the form was on, say. */
+  typed?: (answers: T) => unknown;
+  /** Runs once the Undo is gone untaken: what the draft held on to can go too. */
+  gone?: () => void;
+}
+
+/**
+ * Call during a form's init: a form closed half-filled is discarded with
+ * Undo, which reopens it as it was (style.md §8.12). Returns what Undo kept,
+ * for the form to start from.
+ */
+export function keepDraft<T>(key: string, blank: T, keeping: DraftKeeping<T>): T | undefined {
+  const typed = keeping.typed ?? ((answers: T) => answers);
+  $effect(() => () => {
+    if (keeping.saved()) return;
+    const answers = keeping.read();
+    if (draftChanged(typed(blank), typed(answers))) ui.discarded(key, answers, keeping.reopen, keeping.gone);
+    else keeping.gone?.();
+  });
+  return ui.takeDraft<T>(key);
+}

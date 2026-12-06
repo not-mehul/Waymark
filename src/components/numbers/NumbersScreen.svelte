@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { countUp } from 'dusk-dawn';
   // The trip, counted, and turned once on its axis. Ported from
   // AnalyticsScreen.kt.
   import {
@@ -64,15 +65,18 @@
         />
         <div class="numbers-stats">
           <div>
-            <span class="t-stat accent">{report.countriesVisited.length}</span><span class="t-field-label"
-              >Countries</span
-            >
+            <span class="t-stat accent" use:countUp={{ value: report.countriesVisited.length }}
+              >{report.countriesVisited.length}</span
+            ><span class="t-field-label">Countries</span>
           </div>
           <div>
-            <span class="t-stat">{report.clockChanges}</span><span class="t-field-label">Clock changes</span>
+            <span class="t-stat" use:countUp={{ value: report.clockChanges }}>{report.clockChanges}</span
+            ><span class="t-field-label">Clock changes</span>
           </div>
           <div>
-            <span class="t-stat">{report.dayLoads.length}</span><span class="t-field-label">Days</span>
+            <span class="t-stat" use:countUp={{ value: report.dayLoads.length }}
+              >{report.dayLoads.length}</span
+            ><span class="t-field-label">Days</span>
           </div>
         </div>
       </div>
@@ -148,16 +152,19 @@
       <div class="panel stack">
         <div class="stats spread">
           <div>
-            <span class="t-stat">{report.ideasOutstanding}</span><span class="t-field-label">On the list</span
-            >
+            <span class="t-stat" use:countUp={{ value: report.ideasOutstanding }}
+              >{report.ideasOutstanding}</span
+            ><span class="t-field-label">On the list</span>
           </div>
           <div>
-            <span class="t-stat accent">{report.ideasScheduled}</span><span class="t-field-label"
-              >Scheduled</span
-            >
+            <span class="t-stat accent" use:countUp={{ value: report.ideasScheduled }}
+              >{report.ideasScheduled}</span
+            ><span class="t-field-label">Scheduled</span>
           </div>
           <div>
-            <span class="t-stat">{report.ideasDone}</span><span class="t-field-label">Done</span>
+            <span class="t-stat" use:countUp={{ value: report.ideasDone }}>{report.ideasDone}</span><span
+              class="t-field-label">Done</span
+            >
           </div>
         </div>
         <Meter

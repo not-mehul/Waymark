@@ -149,8 +149,14 @@ export class TripModel {
     return trips.setArchived(this.tripId, archived);
   }
 
-  deleteTrip(): Promise<void> {
-    return trips.deleteTrip(this.tripId);
+  /** Deleted at once, and offered back for a few seconds (style.md §8.12): Undo, not a typed confirmation. */
+  async deleteTrip(): Promise<void> {
+    const removed = await trips.deleteTrip(this.tripId);
+    if (!removed) return;
+    ui.notify(`Deleted “${removed.trip.name}”.`, 'info', {
+      label: 'Undo',
+      run: () => void trips.restoreTrip(removed)
+    });
   }
 
   dismissBanner(segmentId: string): Promise<void> {
@@ -169,7 +175,7 @@ export class TripModel {
   async deleteSegment(segmentId: string): Promise<void> {
     const removed = await trips.deleteSegment(segmentId);
     if (!removed) return;
-    ui.notify(`Removed “${segmentTitle(removed.segment)}”.`, 'info', {
+    ui.notify(`Deleted “${segmentTitle(removed.segment)}”.`, 'info', {
       label: 'Undo',
       run: () => void trips.restoreSegment(removed)
     });
@@ -177,9 +183,9 @@ export class TripModel {
 
   // — Ideas ——————————————————————————————————————————————————————————————
 
-  async addIdea(draft: IdeaDraft): Promise<void> {
-    if (draft.title.trim() === '') return;
-    await ideas.add(this.tripId, ideaFields(draft, this.dossier, this.costs.settle));
+  async addIdea(draft: IdeaDraft): Promise<Idea | null> {
+    if (draft.title.trim() === '') return null;
+    return ideas.add(this.tripId, ideaFields(draft, this.dossier, this.costs.settle));
   }
 
   setIdeaStatus(ideaId: string, status: IdeaStatus): Promise<void> {
@@ -198,7 +204,7 @@ export class TripModel {
   async deleteIdea(ideaId: string): Promise<void> {
     const removed = await ideas.delete(ideaId);
     if (!removed) return;
-    ui.notify(`Removed “${removed.title}”.`, 'info', { label: 'Undo', run: () => void ideas.save(removed) });
+    ui.notify(`Deleted “${removed.title}”.`, 'info', { label: 'Undo', run: () => void ideas.save(removed) });
   }
 
   /** A note about one person, for this trip only. Empty takes it away. */

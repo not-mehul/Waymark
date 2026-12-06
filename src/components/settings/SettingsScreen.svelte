@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fitSegments } from 'dusk-dawn';
+  import { Switch, WavyProgress, fitSegments } from 'dusk-dawn';
   // Settings, laid out as Ledger's: the theme, the people and numbers across
   // every trip, backup (where, how often, now, and restoring), permissions,
   // and the version.
@@ -42,10 +42,14 @@
   async function backUpNow() {
     working = true;
     try {
-      if (folderSync.on) report(await folderSync.now());
-      else {
+      if (folderSync.on) {
+        const result = await folderSync.now();
+        report(result);
+        if (result === 'synced') ui.notify('Synced.', 'success');
+      } else {
         await backupToDocuments();
         failed = false;
+        ui.notify('Backed up.', 'success');
       }
     } catch (err) {
       console.error('Backup', err);
@@ -103,6 +107,13 @@
       <span class="settings-row-text"><span class="settings-row-title">Theme</span></span>
       <ThemeSetting />
     </div>
+    <Switch
+      id="switch-haptics"
+      checked={settings.haptics}
+      label="Haptics"
+      hint="A light tick when you choose something or save a booking, and a buzz at a milestone."
+      onchange={(on) => settings.setHaptics(on)}
+    />
   </div>
 
   <SectionHeader label="Trips" />
@@ -154,6 +165,8 @@
       >
     {/each}
   </div>
+  <!-- Long work shows it is going, with words saying what, then a toast (style.md §8.21). -->
+  {#if working}<WavyProgress label={settings.syncFolder ? 'Syncing…' : 'Backing up…'} />{/if}
   <p class="t-hint backup-status" class:critical={failed} role="status" aria-live="polite">{status}</p>
   <div class="btn-row backup-actions">
     <button type="button" class="btn btn-muted" onclick={onpickfile}>

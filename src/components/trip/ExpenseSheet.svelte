@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { keepDraft, ui } from '../../state/ui.svelte';
   import {
     categoryOfBooking,
     displayName,
@@ -28,7 +28,7 @@
   import { useTrip } from './context';
 
   let { existing, fromBooking }: { existing: Expense | null; fromBooking?: Segment } = $props();
-  const { model, close } = useTrip();
+  const { model, close, open } = useTrip();
   const costs = model.costs;
   const party = costs.party;
   // A new expense starts on today when the trip is under way, else on the
@@ -48,36 +48,28 @@
   const start = existing;
   // svelte-ignore state_referenced_locally
   const booking = fromBooking ?? null;
-  // A new expense has its id from the start, so a receipt can be kept before Save.
-  const expenseId = start?.id ?? newId('exp');
-  let saved = false;
-  let description = $state(start?.description ?? (booking ? segmentTitle(booking) : ''));
-  let day = $state(start?.spentOn ?? (booking ? segmentStart(booking).toPlainDate() : today));
-  let currency = $state(
-    start?.amount.currency ?? booking?.price?.currency ?? currencyOn(model.dossier, today, costs.settle)
-  );
-  let amount = $state(
-    start ? moneyAmountText(start.amount) : booking?.price ? moneyAmountText(booking.price) : ''
-  );
-  let paidBy = $state(start?.paidBy ?? party[0]?.id ?? '');
-  let among = $state.raw<string[]>(
-    start && start.splitAmong.length > 0
-      ? [...start.splitAmong]
-      : start?.split
-        ? Object.keys(start.split.parts)
-        : booking && booking.travelerIds.length > 0
-          ? [...booking.travelerIds]
-          : party.map((t) => t.id)
-  );
-  let category = $state<ExpenseCategory>(
-    start?.category ?? (booking ? categoryOfBooking(booking.kind) : 'FOOD')
-  );
-
   // Evenly, by shares, or by exact amounts; each part as typed.
   type SplitBy = 'EVEN' | ExpenseSplit['by'];
-  let splitBy = $state<SplitBy>(start?.split?.by ?? 'EVEN');
-  let partText = $state<Record<string, string>>(
-    start?.split
+  const blank = {
+    // A new expense has its id from the start, so a receipt can be kept before Save.
+    expenseId: start?.id ?? newId('exp'),
+    description: start?.description ?? (booking ? segmentTitle(booking) : ''),
+    day: start?.spentOn ?? (booking ? segmentStart(booking).toPlainDate() : today),
+    currency:
+      start?.amount.currency ?? booking?.price?.currency ?? currencyOn(model.dossier, today, costs.settle),
+    amount: start ? moneyAmountText(start.amount) : booking?.price ? moneyAmountText(booking.price) : '',
+    paidBy: start?.paidBy ?? party[0]?.id ?? '',
+    among:
+      start && start.splitAmong.length > 0
+        ? [...start.splitAmong]
+        : start?.split
+          ? Object.keys(start.split.parts)
+          : booking && booking.travelerIds.length > 0
+            ? [...booking.travelerIds]
+            : party.map((t) => t.id),
+    category: (start?.category ?? (booking ? categoryOfBooking(booking.kind) : 'FOOD')) as ExpenseCategory,
+    splitBy: (start?.split?.by ?? 'EVEN') as SplitBy,
+    partText: (start?.split
       ? Object.fromEntries(
           Object.entries(start.split.parts).map(([id, n]) => [
             id,
@@ -86,8 +78,46 @@
               : String(n)
           ])
         )
-      : {}
+      : {}) as Record<string, string>
+  };
+  // Closed half-filled, the draft goes with Undo, which reopens it (style.md §8.12). A receipt
+  // kept for an expense that is then not saved goes with it, once the Undo has gone.
+  let saved = false;
+  const back: typeof blank | undefined = keepDraft<typeof blank>(
+    `expense:${start?.id ?? 'new'}:${booking?.id ?? ''}`,
+    blank,
+    {
+      read: (): typeof blank => ({
+        expenseId,
+        description,
+        day,
+        currency,
+        amount,
+        paidBy,
+        among,
+        category,
+        splitBy,
+        partText: $state.snapshot(partText)
+      }),
+      saved: () => saved,
+      reopen: () => open({ name: 'expense', expense: start, fromBooking: booking ?? undefined }),
+      typed: ({ expenseId: _id, ...answers }) => answers,
+      gone: () => {
+        if (!start) void costs.dropReceipts(expenseId);
+      }
+    }
   );
+  const from = back ?? blank;
+  const expenseId = from.expenseId;
+  let description = $state(from.description);
+  let day = $state(from.day);
+  let currency = $state(from.currency);
+  let amount = $state(from.amount);
+  let paidBy = $state(from.paidBy);
+  let among = $state.raw<string[]>(from.among);
+  let category = $state<ExpenseCategory>(from.category);
+  let splitBy = $state<SplitBy>(from.splitBy);
+  let partText = $state<Record<string, string>>(from.partText);
   const SPLIT_LABEL: Record<SplitBy, string> = { EVEN: 'Even', SHARES: 'Shares', AMOUNTS: 'Amounts' };
   const OTHER = 'OTHER';
   /** The split as stored, or the reason it is not one yet. */
@@ -116,10 +146,6 @@
   });
   const splitProblem = $derived('problem' in split ? split.problem : null);
 
-  // A receipt kept for an expense that was then not saved goes with it.
-  onDestroy(() => {
-    if (!saved && !start) void costs.dropReceipts(expenseId);
-  });
   let otherCurrency = $state(false);
   let typed = $state('');
 
@@ -149,12 +175,15 @@
       existing,
       expenseId
     );
+    if (!existing) ui.spotlight(`.expense-row[data-expense="${CSS.escape(expenseId)}"]`);
   }
 
   async function remove() {
     if (!existing) return;
+    // Gone on purpose: nothing to offer back as a draft; the delete's own Undo does that.
+    saved = true;
     close();
-    await costs.delete(existing.id);
+    await costs.remove(existing);
   }
 </script>
 

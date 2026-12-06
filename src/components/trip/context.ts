@@ -11,7 +11,6 @@ export type TripSheet =
   | { name: 'edit' }
   | { name: 'reminders' }
   | { name: 'online' }
-  | { name: 'delete' }
   | { name: 'addPlan'; stay?: StayNights }
   | { name: 'addTraveler' }
   | { name: 'addIdea' }

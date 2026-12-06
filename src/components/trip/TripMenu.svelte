@@ -87,8 +87,17 @@
         void model.setArchived(!archived);
       }
     },
-    // Last, and the only row in the danger colour.
-    { icon: 'trash', title: 'Delete', danger: true, act: opens({ name: 'delete' }) }
+    // Last, and the only row in the danger colour. It goes at once, with Undo in the toast (style.md §8.12).
+    {
+      icon: 'trash',
+      title: 'Delete',
+      danger: true,
+      act: () => {
+        close();
+        ui.go({ name: 'shelf' });
+        void model.deleteTrip();
+      }
+    }
   ]);
 </script>
 

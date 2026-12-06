@@ -24,7 +24,7 @@ test('a booking is removed at once, and Undo puts it back', async ({ page }) => 
   await expect(timeline).toBeVisible();
   await expect(cards).toHaveCount(before - own);
   await expect(cards.filter({ hasText: 'BA286' })).toHaveCount(0);
-  await expect(page.getByText(`Removed “${title}”.`)).toBeVisible();
+  await expect(page.getByText(`Deleted “${title}”.`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(cards).toHaveCount(before);

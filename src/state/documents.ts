@@ -95,5 +95,5 @@ export function setBright(on: boolean): void {
 /** Removes a document, with Undo in the toast. */
 export async function removeDocument(d: TripDocument): Promise<void> {
   await documents.remove(d.id);
-  ui.notify(`${d.name} removed.`, 'info', { label: 'Undo', run: () => void documents.restore(d) });
+  ui.notify(`Deleted “${d.name}”.`, 'info', { label: 'Undo', run: () => void documents.restore(d) });
 }

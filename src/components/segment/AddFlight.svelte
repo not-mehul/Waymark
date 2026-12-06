@@ -29,7 +29,7 @@
     type FlightDraft,
     type FlightEntry
   } from '../../state/add-flight';
-  import { ui } from '../../state/ui.svelte';
+  import { keepDraft, ui } from '../../state/ui.svelte';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -47,8 +47,17 @@
     model.dossier ? defaultFlightDate(model.dossier.trip, today) : today,
     party.map((t) => t.id)
   );
+  // Left half-filled, the flight goes with Undo, which comes back to it (style.md §8.12).
+  // Handed on to the list of bookings, or saved, it is not a draft.
+  let handedOn = false;
   // svelte-ignore state_referenced_locally
-  let entry = $state.raw<FlightEntry>(draft ? prefill(started, draft) : started);
+  const blank = draft ? prefill(started, draft) : started;
+  const back: typeof blank | undefined = keepDraft<typeof blank>(`addFlight:${model.tripId}`, blank, {
+    read: (): typeof blank => entry,
+    saved: () => handedOn,
+    reopen: () => ui.go({ name: 'trip', tripId: model.tripId, adding: 'flight' })
+  });
+  let entry = $state.raw<FlightEntry>(back ?? blank);
   const set = (changes: Partial<FlightEntry>) => (entry = { ...entry, ...changes });
 
   let showDetail = $state(false);
@@ -62,7 +71,7 @@
     { way: 'manual', title: 'Manual', icon: 'edit' }
   ];
   // svelte-ignore state_referenced_locally
-  let way = $state<Way>(draft ? 'manual' : 'pass');
+  let way = $state<Way>(draft || back ? 'manual' : 'pass');
   let pasted = $state('');
   let saving = $state(false);
 
@@ -106,6 +115,7 @@
     const found = reading.flights[0];
     // More than one flight, or a hotel or a train with it: the list to tick, for this trip.
     if (foundCount(reading) > 1 || (!found && foundCount(reading) > 0)) {
+      handedOn = true;
       ui.back();
       ui.open({ name: 'sharedBookings', reading, tripId: model.tripId });
       return;
@@ -182,6 +192,7 @@
       way = 'manual';
       return;
     }
+    handedOn = true;
     ui.back();
     await showFileReading(read, model.tripId);
   }
@@ -207,6 +218,7 @@
     );
     if (!flight || saving) return;
     saving = true;
+    handedOn = true;
     await model.saveSegment(flight);
     if (pass) {
       await keepFile(pass.file, model.tripId, flight.id, pass.code || null).catch((err: unknown) =>
@@ -214,6 +226,7 @@
       );
     }
     ui.back();
+    ui.spotlight(`.tl-card[data-segment="${CSS.escape(flight.id)}"]`);
   }
 </script>
 

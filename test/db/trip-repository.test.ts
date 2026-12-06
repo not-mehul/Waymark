@@ -100,6 +100,22 @@ describe('TripRepository', () => {
     expect(await db.travelers.count()).toBe(0);
   });
 
+  it('a deleted trip comes back whole with Undo, and only while it is gone', async () => {
+    const before = await trips.bundles();
+    const removal = (await trips.deleteTrip(sample.trip.id))!;
+    expect(removal.trip).toEqual(sample.trip);
+    expect(await trips.bundles()).toEqual([]);
+
+    await trips.restoreTrip(removal);
+    expect(await trips.bundles()).toEqual(before);
+    expect(await db.travelers.count()).toBe(sample.travelers.length);
+
+    // Back already: a second Undo changes nothing.
+    await trips.restoreTrip({ ...removal, trip: { ...removal.trip, name: 'Changed' } });
+    expect((await db.trips.get(sample.trip.id))!.name).toBe(sample.trip.name);
+    expect(await trips.deleteTrip('no-such-trip')).toBeNull();
+  });
+
   it('an archived trip stays quiet', async () => {
     await trips.setArchived(sample.trip.id, true);
     const now = sample.trip.startEpochMillis - 86_400_000;

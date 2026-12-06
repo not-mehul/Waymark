@@ -49,6 +49,8 @@ export class Settings {
   prices = $state<PriceThresholds>({ ...DEFAULT_PRICE_THRESHOLDS });
   /** What the system asks for, while the theme follows it. */
   systemDark = $state(true);
+  /** A tick under the finger (style.md §11.4): on unless turned off. */
+  haptics = $state(true);
 
   /** The side the page is actually showing. */
   readonly mode: ThemeMode = $derived(
@@ -59,6 +61,7 @@ export class Settings {
     const theme = this.read('theme');
     if (theme === 'DUSK' || theme === 'DAWN') this.theme = theme;
     this.onlineExtras = this.read('online.extras') === 'true';
+    this.haptics = this.read('haptics') !== 'false';
     this.notificationsAsked = this.read('notifications.asked') === 'true';
     this.lastBackupAt = numberOr(this.read('backup.last'));
     this.lastSyncAt = numberOr(this.read('sync.last'));
@@ -99,6 +102,11 @@ export class Settings {
   setOnlineExtras(on: boolean): void {
     this.onlineExtras = on;
     this.write('online.extras', String(on));
+  }
+
+  setHaptics(on: boolean): void {
+    this.haptics = on;
+    this.write('haptics', String(on));
   }
 
   setBackupEvery(every: BackupEvery): void {

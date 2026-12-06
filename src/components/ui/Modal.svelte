@@ -15,6 +15,7 @@
 
 <script lang="ts">
   import { setContext, tick, type Snippet } from 'svelte';
+  import { dialogOut } from 'dusk-dawn';
   import { pushBackHandler } from '../../platform/native';
   import Icon from './Icon.svelte';
 
@@ -47,7 +48,8 @@
 
   // One native <dialog> for the whole session of dialogs: showModal() gives the
   // top layer, an inert background and Escape (`cancel`). Focus returns to
-  // whatever opened the first one, and Android Back closes it.
+  // whatever opened the first one, and Android Back closes it. It leaves with
+  // motion (dialogOut, style.md §8.10).
   $effect(() => {
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
@@ -55,7 +57,9 @@
     return () => {
       release();
       if (dialog.open) dialog.close();
-      if (returnTo?.isConnected) returnTo.focus();
+      // Back to where it was opened from, unless the traveler has already moved on while it left.
+      const now = document.activeElement;
+      if (returnTo?.isConnected && (!now || now === document.body || dialog.contains(now))) returnTo.focus();
     };
   });
 
@@ -70,6 +74,7 @@
   bind:this={dialog}
   class="modal-dialog"
   aria-labelledby="modal-title"
+  out:dialogOut|global
   onclick={(ev) => {
     // The dialog box fills the viewport; a click on it outside the card dismisses.
     if (ev.target === dialog) onclose();

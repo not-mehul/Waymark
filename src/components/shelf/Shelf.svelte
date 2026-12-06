@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** The shelf settles in card after card once a launch, never again on coming back to it. */
+  let settled = false;
+</script>
+
 <script lang="ts">
   import { liveQuery } from 'dexie';
   import { trips } from '../../state/app';
@@ -28,6 +33,15 @@
     shelf !== null && shelf.active.length > 0 && (shelf.upcoming.length > 0 || shelf.past.length > 0)
   );
   const open = (tripId: string) => ui.go({ name: 'trip', tripId });
+
+  // The first time the shelf appears its trips rise one after another (style.md §11.2).
+  let arriving = $state(!settled);
+  $effect(() => {
+    if (!arriving || !shelf) return;
+    settled = true;
+    const done = setTimeout(() => (arriving = false), 1000);
+    return () => clearTimeout(done);
+  });
 
   // Easter eggs (style.md §11.3). The Konami code clears a paper plane for
   // take-off; seven taps on the title find where you are.
@@ -92,7 +106,7 @@
   {#if shelf}
     {#if shelf.active.length > 0}
       {#if grouped}<SectionHeader label="Under way" />{/if}
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.active as trip (trip.id)}
           <TripCard {trip} {now} onclick={() => open(trip.id)} />
         {/each}
@@ -116,7 +130,7 @@
       {/if}
     {:else}
       {#if grouped && shelf.upcoming.length > 0}<SectionHeader label="Ahead" />{/if}
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.upcoming as trip (trip.id)}
           <TripCard {trip} {now} onclick={() => open(trip.id)} />
         {/each}
@@ -125,7 +139,7 @@
 
     {#if shelf.past.length > 0}
       <SectionHeader label="Behind" />
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.past as trip (trip.id)}
           <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
         {/each}
@@ -138,7 +152,7 @@
         {showArchived ? 'Hide archived' : `Archived (${shelf.archived.length})`}
       </button>
       {#if showArchived}
-        <div class="trip-grid">
+        <div class="trip-grid" class:dd-stagger={arriving}>
           {#each shelf.archived as trip (trip.id)}
             <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
           {/each}

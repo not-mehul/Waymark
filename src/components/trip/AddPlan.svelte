@@ -25,14 +25,14 @@
   import StepFooter from '../ui/StepFooter.svelte';
   import StepRail from '../ui/StepRail.svelte';
   import TimeField from '../ui/TimeField.svelte';
-  import { ui } from '../../state/ui.svelte';
+  import { keepDraft, ui } from '../../state/ui.svelte';
   import { useTrip } from './context';
   import PlaceReading from './PlaceReading.svelte';
 
   // A stay offered from a run of unbooked nights arrives with its city and nights.
   let { stay }: { stay?: StayNights } = $props();
 
-  const { model, close } = useTrip();
+  const { model, close, open } = useTrip();
   const party = model.party;
   const STEPS = ['Kind', 'What', 'When', 'More'];
   // Nothing is chosen until the traveler chooses: the first step is a menu.
@@ -55,9 +55,10 @@
 
   // svelte-ignore state_referenced_locally
   const given = stay;
-  let step = $state(given ? 1 : 0);
-  let draft = $state.raw(
-    given
+  // Closed half-filled, the draft goes with Undo, which reopens it on the step it was on (style.md §8.12).
+  let added = false;
+  const blank = {
+    draft: given
       ? stayDraft(
           given,
           party.map((t) => t.id)
@@ -65,11 +66,21 @@
       : newPlanDraft(
           defaultPlanDay(model.dossier, todayIn(systemZone())),
           party.map((t) => t.id)
-        )
-  );
+        ),
+    step: given ? 1 : 0,
+    nightsChosen: given !== undefined
+  };
+  const back: typeof blank | undefined = keepDraft<typeof blank>(given ? 'addPlan:stay' : 'addPlan', blank, {
+    read: (): typeof blank => ({ draft, step, nightsChosen }),
+    saved: () => added,
+    reopen: () => open({ name: 'addPlan', stay: given }),
+    typed: (kept) => kept.draft
+  });
+  let step = $state(back?.step ?? blank.step);
+  let draft = $state.raw(back?.draft ?? blank.draft);
   // Until the nights are chosen by hand, a stay's are read from where it is:
   // the nights the trip spends in that city with nowhere booked.
-  let nightsChosen = $state(given !== undefined);
+  let nightsChosen = $state(back?.nightsChosen ?? blank.nightsChosen);
   function toWhen() {
     if (draft.kind === 'LODGING' && !nightsChosen) {
       const nights = suggestedStay(model.dossier, draftPlace(draft, model.dossier));
@@ -93,8 +104,10 @@
 
   async function add() {
     if (!segment) return;
+    added = true;
     close();
     await model.saveSegment(segment);
+    ui.spotlight(`.tl-card[data-segment="${CSS.escape(segment.id)}"]`);
   }
 
   function moveCheckIn(day: LocalDate) {

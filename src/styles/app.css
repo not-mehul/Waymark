@@ -51,9 +51,6 @@
   gap: var(--space-4);
   animation: settle-in var(--dur-settle) var(--ease-settle);
 }
-.tab-settle {
-  animation: settle-in var(--dur-settle) var(--ease-settle);
-}
 
 /* ─── Moving between screens (style.md §11) ───────────────────
    ui.go wraps each move in a View Transition. The screen is its own layer:

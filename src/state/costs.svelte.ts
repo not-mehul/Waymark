@@ -17,6 +17,7 @@ import { systemZone, todayIn, type LocalDate } from '../domain/time';
 import { newId } from '../db/trips';
 import { refreshLiveRates, type FetchText, fetchText } from '../online/rates';
 import { costs as repository, documents, settings } from './app';
+import { ui } from './ui.svelte';
 import {
   bookedNotLogged,
   expenseFrom,
@@ -109,6 +110,20 @@ export class CostsModel {
     await repository.save(expense);
     if (expense.amount.currency !== this.settle) await this.refreshRates();
     return expense;
+  }
+
+  /** Deleted at once with its receipts, and offered back for a few seconds (style.md §8.12). */
+  async remove(expense: Expense): Promise<void> {
+    const receipts = await documents.forExpense(this.tripId, expense.id);
+    await this.delete(expense.id);
+    ui.notify(`Deleted “${expense.description}”.`, 'info', {
+      label: 'Undo',
+      run: () =>
+        void (async () => {
+          await repository.save(expense);
+          for (const receipt of receipts) await documents.restore(receipt);
+        })()
+    });
   }
 
   /** An expense goes with its receipts. */

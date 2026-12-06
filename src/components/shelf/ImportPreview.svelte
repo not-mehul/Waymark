@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fitSegments } from 'dusk-dawn';
+  import { WavyProgress, fitSegments } from 'dusk-dawn';
   import { tripEndDate, tripStartDate } from '../../domain/model';
   import { dateRange } from '../../domain/time-text';
   import type { TripBundle } from '../../share/trip-archive';
@@ -132,6 +132,8 @@
     {skipped === 1 ? 'is' : 'are'} left out.
   </p>
 {/if}
+<!-- Long work shows it is going, with words saying what (style.md §8.21). -->
+{#if busy}<WavyProgress label={mode === 'merge' && overlapping ? 'Merging…' : 'Adding the trips…'} />{/if}
 <div class="btn-row">
   <button type="button" class="btn btn-muted" onclick={() => ui.close()}>Cancel</button>
   <button type="button" class="btn btn-primary" disabled={busy || !ready} onclick={confirm}>

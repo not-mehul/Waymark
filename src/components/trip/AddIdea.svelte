@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keepDraft, ui } from '../../state/ui.svelte';
   // Add something somebody heard about in three short steps: what kind, its
   // name (and city, when the trip has more than one), and whatever else is
   // worth knowing. Only the first two are needed.
@@ -20,12 +21,21 @@
   import { useTrip } from './context';
   import { IDEA_ICON } from './idea-icons';
 
-  const { model, close } = useTrip();
+  const { model, close, open } = useTrip();
   const cities = model.cities;
   const STEPS = ['Kind', 'What', 'Details'];
 
-  let step = $state(0);
-  let draft = $state.raw<IdeaDraft>(newIdeaDraft(cities));
+  // Closed half-filled, the draft goes with Undo, which reopens it on the step it was on (style.md §8.12).
+  let added = false;
+  const blank = { draft: newIdeaDraft(cities), step: 0 };
+  const back: typeof blank | undefined = keepDraft<typeof blank>('addIdea', blank, {
+    read: (): typeof blank => ({ draft, step }),
+    saved: () => added,
+    reopen: () => open({ name: 'addIdea' }),
+    typed: (kept) => kept.draft
+  });
+  let step = $state(back?.step ?? 0);
+  let draft = $state.raw<IdeaDraft>(back?.draft ?? blank.draft);
   const set = (changes: Partial<IdeaDraft>) => (draft = { ...draft, ...changes });
   const named = $derived(draft.title.trim() !== '');
   const currency = $derived(model.costs.settle);
@@ -41,8 +51,10 @@
 
   async function add() {
     if (!named) return;
+    added = true;
     close();
-    await model.addIdea(draft);
+    const idea = await model.addIdea(draft);
+    if (idea) ui.spotlight(`#idea-${CSS.escape(idea.id)}`);
   }
 </script>
 

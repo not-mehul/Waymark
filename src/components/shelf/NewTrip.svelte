@@ -10,7 +10,7 @@
   } from '../../domain/time';
   import { cheer, hatch } from '../../util/delight';
   import { trips } from '../../state/app';
-  import { ui } from '../../state/ui.svelte';
+  import { keepDraft, ui } from '../../state/ui.svelte';
   import DateField from '../ui/DateField.svelte';
   import Field from '../ui/Field.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -19,11 +19,18 @@
   const zone = systemZone();
   const fortnight = todayIn(zone).add({ weeks: 2 });
 
-  let name = $state('');
-  let destination = $state('');
-  let start = $state(fortnight);
-  let end = $state(fortnight.add({ days: 6 }));
+  // Closed half-filled, the draft goes with Undo, which reopens it here (style.md §8.12).
+  const blank = { name: '', destination: '', start: fortnight, end: fortnight.add({ days: 6 }) };
   let busy = $state(false);
+  const back: typeof blank | undefined = keepDraft<typeof blank>('newTrip', blank, {
+    read: (): typeof blank => ({ name, destination, start, end }),
+    saved: () => busy,
+    reopen: () => ui.open({ name: 'newTrip' })
+  });
+  let name = $state(back?.name ?? blank.name);
+  let destination = $state(back?.destination ?? blank.destination);
+  let start = $state(back?.start ?? blank.start);
+  let end = $state(back?.end ?? blank.end);
 
   const days = $derived(daysBetween(start, end) + 1);
   const ready = $derived(name.trim() !== '' || destination.trim() !== '');
