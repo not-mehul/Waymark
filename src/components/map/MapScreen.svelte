@@ -114,7 +114,7 @@
   <section class="screen" aria-labelledby="map-list-title">
     <header class="screen-head">
       <button type="button" class="btn-icon" aria-label="Back to the map" onclick={() => (asList = false)}>
-        <Icon name="arrowLeft" />
+        <Icon name="chevronLeft" />
       </button>
       <h1 id="map-list-title" class="t-card-title">Where the trip goes</h1>
     </header>
@@ -131,7 +131,7 @@
     />
     <div class="map-top">
       <button type="button" class="btn-icon map-button" aria-label="Back" onclick={back}>
-        <Icon name="arrowLeft" />
+        <Icon name="chevronLeft" />
       </button>
       <span class="map-actions">
         <button type="button" class="btn-icon map-button" aria-label="Share the map" onclick={shareMap}>

@@ -21,18 +21,42 @@
   import SectionHeader from '../ui/SectionHeader.svelte';
   import TimeField from '../ui/TimeField.svelte';
   import { useTrip } from '../trip/context';
+  import { keepDraft, ui } from '../../state/ui.svelte';
 
   interface Props {
     original: Segment;
     party: Traveler[];
     oncancel: () => void;
     onsaved: () => void;
+    /** Opens the form again, for Undo after it was left with changes. */
+    onreopen: () => void;
   }
-  let { original, party, oncancel, onsaved }: Props = $props();
+  let { original, party, oncancel, onsaved, onreopen }: Props = $props();
   const { model } = useTrip();
 
+  // Left with changes unsaved, they go with Undo, which comes back to the form on them (style.md §8.12).
+  let saved = false;
   // svelte-ignore state_referenced_locally
-  let form = $state(formOf(original, party));
+  const blank = formOf(original, party);
+  // svelte-ignore state_referenced_locally
+  const where = { tripId: model.tripId, segmentId: original.id };
+  const back: typeof blank | undefined = keepDraft<typeof blank>(`editSegment:${where.segmentId}`, blank, {
+    // A copy, its lists copied too; the dates are Temporal values, which a snapshot would turn to text.
+    read: (): typeof blank =>
+      Object.fromEntries(
+        Object.entries(form).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value])
+      ) as typeof blank,
+    saved: () => saved,
+    reopen: () => {
+      // Still on the booking: its screen opens the form again. Moved on: it is asked to, as it opens.
+      if (ui.screen.name === 'trip' && ui.screen.segmentId === where.segmentId) onreopen();
+      else {
+        ui.reopenEdit = where.segmentId;
+        ui.go({ name: 'trip', ...where });
+      }
+    }
+  });
+  let form = $state(back ?? blank);
   const outcome = $derived(applyForm(form, original, party));
   const edited = $derived('saved' in outcome ? outcome.saved : null);
   const problem = $derived('refused' in outcome ? describeProblem(outcome.refused) : null);
@@ -50,6 +74,7 @@
 
   async function save() {
     if (!edited) return;
+    saved = true;
     await model.saveSegment(edited);
     onsaved();
   }
@@ -58,7 +83,7 @@
 <section class="screen" aria-labelledby="edit-title">
   <header class="screen-head">
     <button type="button" class="btn-icon" aria-label="Cancel" onclick={oncancel}
-      ><Icon name="arrowLeft" /></button
+      ><Icon name="chevronLeft" /></button
     >
     <h1 class="t-card-title" id="edit-title">Edit booking</h1>
   </header>

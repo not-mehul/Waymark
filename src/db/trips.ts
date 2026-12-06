@@ -12,17 +12,23 @@ import {
   normaliseParty,
   tripWithSaneTimes,
   withSaneTimes,
+  type RaisedReminder,
   type Segment,
   type Traveler,
   type Trip,
   type TripCosts,
+  type TripDocument,
   type TripDossier
 } from '../domain/model';
 import type { TripBundle } from '../share/trip-archive';
 import {
   expenseOf,
   expenseRow,
+  type CostSettingsRow,
+  type ExpenseRow,
   type IdeaRow,
+  type MemberRow,
+  type RateRow,
   ideaOf,
   ideaRow,
   present,
@@ -44,6 +50,22 @@ export interface SegmentRemoval {
   documentIds: string[];
   /** Its raised reminders that were still unread. */
   alertSignatures: string[];
+}
+
+/** Every row of a deleted trip, kept for the few seconds Undo is offered. */
+export interface TripRemoval {
+  trip: Trip;
+  members: MemberRow[];
+  segments: Segment[];
+  ideas: IdeaRow[];
+  expenses: ExpenseRow[];
+  costSettings: CostSettingsRow | null;
+  rates: RateRow[];
+  documents: TripDocument[];
+  /** The profiles of its party, some of which went with it when they were on no other trip. */
+  travelers: Traveler[];
+  /** Its raised reminders. */
+  alerts: RaisedReminder[];
 }
 
 /** Full 128-bit ids: rows are put, not inserted, so a collision would overwrite silently. */
@@ -125,9 +147,30 @@ export class TripRepository {
    * the reminders raised for its bookings, and profiles of people who were on
    * this trip and no other.
    */
-  async deleteTrip(tripId: string): Promise<void> {
+  /** Deletes a trip and everything on it; returns what went, for Undo (restoreTrip). */
+  async deleteTrip(tripId: string): Promise<TripRemoval | null> {
     const { db } = this;
+    let removal: TripRemoval | null = null;
     await db.transaction('rw', [...this.everyTable()], async () => {
+      const trip = await db.trips.get(tripId);
+      if (trip) {
+        const members = await db.members.where('tripId').equals(tripId).toArray();
+        const segments = await db.segments.where('tripId').equals(tripId).toArray();
+        const onIt = new Set(segments.map((seg) => seg.id));
+        const party = new Set(members.map((m) => m.travelerId));
+        removal = {
+          trip,
+          members,
+          segments,
+          ideas: await db.ideas.where('tripId').equals(tripId).toArray(),
+          expenses: await db.expenses.where('tripId').equals(tripId).toArray(),
+          costSettings: (await db.costSettings.get(tripId)) ?? null,
+          rates: await db.rates.where('tripId').equals(tripId).toArray(),
+          documents: await db.documents.where('tripId').equals(tripId).toArray(),
+          travelers: (await db.travelers.toArray()).filter((t) => party.has(t.id)),
+          alerts: (await db.alerts.toArray()).filter((a) => onIt.has(a.segmentId))
+        };
+      }
       await db.trips.delete(tripId);
       await db.members.where('tripId').equals(tripId).delete();
       await db.segments.where('tripId').equals(tripId).delete();
@@ -138,6 +181,28 @@ export class TripRepository {
       await db.documents.where('tripId').equals(tripId).delete();
       await this.pruneAlerts();
       await this.pruneTravelers();
+    });
+    return removal;
+  }
+
+  /** Puts a deleted trip back as it was, unless one with its id has come back meanwhile. */
+  async restoreTrip(removal: TripRemoval): Promise<void> {
+    const { db } = this;
+    await db.transaction('rw', [...this.everyTable()], async () => {
+      if (await db.trips.get(removal.trip.id)) return;
+      await db.trips.put(removal.trip);
+      // A profile edited since (it was on another trip too) keeps its edits.
+      for (const traveler of removal.travelers) {
+        if (!(await db.travelers.get(traveler.id))) await db.travelers.put(traveler);
+      }
+      await db.members.bulkPut(removal.members);
+      await db.segments.bulkPut(removal.segments);
+      await db.ideas.bulkPut(removal.ideas);
+      await db.expenses.bulkPut(removal.expenses);
+      if (removal.costSettings) await db.costSettings.put(removal.costSettings);
+      await db.rates.bulkPut(removal.rates);
+      await db.documents.bulkPut(removal.documents);
+      await db.alerts.bulkPut(removal.alerts);
     });
   }
 

@@ -1,20 +1,34 @@
 <script lang="ts">
+  import { keepDraft } from '../../state/ui.svelte';
   import { displayName, initials } from '../../domain/model';
   import Field from '../ui/Field.svelte';
   import ModalHead from '../ui/ModalHead.svelte';
   import { useTrip } from './context';
 
-  const { model, close } = useTrip();
-  let name = $state('');
-  let nickname = $state('');
+  const { model, close, open } = useTrip();
+  // Closed half-filled, the draft goes with Undo, which reopens it (style.md §8.12).
+  let added = false;
+  const back = keepDraft<{ name: string; nickname: string }>(
+    'addTraveler',
+    { name: '', nickname: '' },
+    {
+      read: (): { name: string; nickname: string } => ({ name, nickname }),
+      saved: () => added,
+      reopen: () => open({ name: 'addTraveler' })
+    }
+  );
+  let name = $state(back?.name ?? '');
+  let nickname = $state(back?.nickname ?? '');
 
   async function add() {
     if (name.trim() === '') return;
+    added = true;
     close();
     await model.addTraveler(name, nickname);
   }
 
   async function bring(travelerId: string) {
+    added = true;
     close();
     await model.addExistingTraveler(travelerId);
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { countUp } from 'dusk-dawn';
   // Every trip, counted: the shelf added up. Only trips that have begun
   // count; the ones still to come are named beside them.
   import { distanceInPerspective } from '../../domain/analytics';
@@ -33,21 +34,22 @@
   {:else}
     <div class="stats spread lifetime-stats">
       <div>
-        <span class="t-stat accent">{report.trips}</span><span class="t-field-label"
-          >{report.trips === 1 ? 'Trip' : 'Trips'}</span
+        <span class="t-stat accent" use:countUp={{ value: report.trips }}>{report.trips}</span><span
+          class="t-field-label">{report.trips === 1 ? 'Trip' : 'Trips'}</span
         >
       </div>
       <div>
-        <span class="t-stat">{grouped(report.daysAway)}</span><span class="t-field-label">Days away</span>
+        <span class="t-stat" use:countUp={{ value: report.daysAway, format: (n) => grouped(Math.round(n)) }}
+          >{grouped(report.daysAway)}</span
+        ><span class="t-field-label">Days away</span>
       </div>
       <div>
-        <span class="t-stat">{report.countries.length}</span><span class="t-field-label"
-          >{report.countries.length === 1 ? 'Country' : 'Countries'}</span
-        >
+        <span class="t-stat" use:countUp={{ value: report.countries.length }}>{report.countries.length}</span
+        ><span class="t-field-label">{report.countries.length === 1 ? 'Country' : 'Countries'}</span>
       </div>
       <div>
-        <span class="t-stat">{report.flights}</span><span class="t-field-label"
-          >{report.flights === 1 ? 'Flight' : 'Flights'}</span
+        <span class="t-stat" use:countUp={{ value: report.flights }}>{report.flights}</span><span
+          class="t-field-label">{report.flights === 1 ? 'Flight' : 'Flights'}</span
         >
       </div>
     </div>

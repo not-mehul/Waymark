@@ -87,16 +87,25 @@
         void model.setArchived(!archived);
       }
     },
-    // Last, and the only row in the danger colour.
-    { icon: 'trash', title: 'Delete', danger: true, act: opens({ name: 'delete' }) }
+    // Last, and the only row in the danger colour. It goes at once, with Undo in the toast (style.md §8.12).
+    {
+      icon: 'trash',
+      title: 'Delete',
+      danger: true,
+      act: () => {
+        close();
+        ui.go({ name: 'shelf' });
+        void model.deleteTrip();
+      }
+    }
   ]);
 </script>
 
 {#snippet tiles(list: Tile[], label: string)}
-  <ul class="share-tiles" aria-label={label}>
+  <ul class="menu-tiles" aria-label={label}>
     {#each list as tile (tile.title)}
       <li>
-        <button type="button" class="share-tile" aria-label={tile.label} onclick={tile.act}>
+        <button type="button" class="menu-tile" aria-label={tile.label} onclick={tile.act}>
           <Icon name={tile.icon} />
           <span>{tile.title}</span>
         </button>
@@ -109,10 +118,10 @@
   <ul class="menu-list">
     {#each list as row (row.title)}
       <li>
-        <button type="button" class="menu-item" class:danger={row.danger} onclick={row.act}>
+        <button type="button" class="menu-row" class:is-danger={row.danger} onclick={row.act}>
           <Icon name={row.icon} />
-          <span class="menu-text"><span class="t-body-small">{row.title}</span></span>
-          {#if row.value}<span class="t-data-small dim">{row.value}</span>{/if}
+          <span class="menu-row-text">{row.title}</span>
+          {#if row.value}<span class="menu-row-value">{row.value}</span>{/if}
           <Icon name="chevronRight" />
         </button>
       </li>
@@ -127,51 +136,4 @@
 {@render tiles(viewTiles, 'More of this trip')}
 <SectionHeader label="Settings" />
 {@render rows(settingsRows)}
-<hr class="hairline" />
 {@render rows(tripRows)}
-
-<style>
-  /* The trip menu's tiles: four in a row, each a full touch target. */
-  .share-tiles {
-    display: grid;
-    /* Four across on a phone; fewer, and wrapping, as the text grows. */
-    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .share-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: 72px;
-    padding: var(--space-3) 2px;
-    border: 1px solid var(--border-soft);
-    border-radius: var(--corner-md);
-    background: var(--chip-bg);
-    color: var(--text-body);
-    transition: background-color var(--spring-effects-fast-dur) var(--spring-effects-fast);
-  }
-  .share-tile:hover {
-    background: var(--chip-bg-hover);
-  }
-  .share-tile:active {
-    transform: scale(var(--press-scale));
-  }
-  .share-tile span {
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    text-align: center;
-    overflow-wrap: break-word;
-    hyphens: auto;
-  }
-  .share-tile :global(svg) {
-    width: 20px;
-    height: 20px;
-    color: var(--accent-amber);
-  }
-</style>

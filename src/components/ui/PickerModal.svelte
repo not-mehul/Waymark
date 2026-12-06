@@ -3,6 +3,7 @@
   // never changes a value until Choose. Cancel, Escape, a backdrop tap and
   // Android Back all leave the value as it was.
   import { tick, type Snippet } from 'svelte';
+  import { dialogOut } from 'dusk-dawn';
   import { pushBackHandler } from '../../platform/native';
   import Icon from './Icon.svelte';
 
@@ -29,7 +30,9 @@
     return () => {
       release();
       if (dialog.open) dialog.close();
-      if (returnTo?.isConnected) returnTo.focus();
+      // Back to the field, unless focus has already moved on while the picker left.
+      const now = document.activeElement;
+      if (returnTo?.isConnected && (!now || now === document.body || dialog.contains(now))) returnTo.focus();
     };
   });
 </script>
@@ -38,6 +41,7 @@
   bind:this={dialog}
   class="modal-dialog picker-dialog"
   aria-labelledby="{id}-picker-title"
+  out:dialogOut
   onclick={(ev) => {
     if (ev.target === dialog) oncancel();
   }}

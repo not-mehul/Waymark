@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keepDraft } from '../../state/ui.svelte';
   // The four facts a trip was created with, editable afterwards. Bookings
   // keep their own dates: a trip's window is only the frame they are read
   // against, and a booking outside it is a truer thing to show than one
@@ -13,12 +14,25 @@
   import ModalHead from '../ui/ModalHead.svelte';
   import { useTrip } from './context';
 
-  const { model, close } = useTrip();
+  const { model, close, open } = useTrip();
   const trip = model.dossier!.trip;
-  let name = $state(trip.name);
-  let destination = $state(trip.destinationSummary);
-  let start = $state(tripStartDate(trip));
-  let end = $state(tripEndDate(trip));
+  // Closed with changes unsaved, they go with Undo, which reopens the form on them (style.md §8.12).
+  let saved = false;
+  const blank = {
+    name: trip.name,
+    destination: trip.destinationSummary,
+    start: tripStartDate(trip),
+    end: tripEndDate(trip)
+  };
+  const back: typeof blank | undefined = keepDraft<typeof blank>(`editTrip:${trip.id}`, blank, {
+    read: (): typeof blank => ({ name, destination, start, end }),
+    saved: () => saved,
+    reopen: () => open({ name: 'edit' })
+  });
+  let name = $state(back?.name ?? blank.name);
+  let destination = $state(back?.destination ?? blank.destination);
+  let start = $state(back?.start ?? blank.start);
+  let end = $state(back?.end ?? blank.end);
 
   const days = $derived(daysBetween(start, end) + 1);
   const ready = $derived(name.trim() !== '' || destination.trim() !== '');
@@ -37,11 +51,13 @@
 
   async function save() {
     if (!ready) return;
+    saved = true;
     close();
     await model.updateTrip(name, destination, start, end);
   }
 
   async function fit() {
+    saved = true;
     close();
     await model.fitDatesToBookings();
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { countUp } from 'dusk-dawn';
   // Who paid for what, and the fewest payments that square it. Everything is
   // settled in one currency, converted once at the rates listed at the foot.
   import { liveQuery } from 'dexie';
@@ -104,13 +105,21 @@
     <div class="panel">
       <div class="stats">
         <div>
-          <span class="t-stat accent">{money(summary.total)}</span><span class="t-field-label"
-            >spent together</span
-          >
+          <span
+            class="t-stat accent"
+            use:countUp={{ value: summary.total, format: (n) => money(Math.round(n)) }}
+            >{money(summary.total)}</span
+          ><span class="t-field-label">spent together</span>
         </div>
         {#if costs.party.length > 0}
           <div>
-            <span class="t-stat">{money(Math.trunc(summary.total / costs.party.length))}</span>
+            <span
+              class="t-stat"
+              use:countUp={{
+                value: Math.trunc(summary.total / costs.party.length),
+                format: (n) => money(Math.round(n))
+              }}>{money(Math.trunc(summary.total / costs.party.length))}</span
+            >
             <span class="t-field-label">a head</span>
           </div>
         {/if}
@@ -189,7 +198,12 @@
   {#each byDay as day (day.key)}
     <span class="t-field-label">{day.label}</span>
     {#each day.expenses as expense (expense.id)}
-      <button type="button" class="panel expense-row" onclick={() => open({ name: 'expense', expense })}>
+      <button
+        type="button"
+        class="panel expense-row"
+        data-expense={expense.id}
+        onclick={() => open({ name: 'expense', expense })}
+      >
         <span class="menu-text">
           <span class="t-card-title">{expense.description}</span>
           <span class="t-data-small muted">

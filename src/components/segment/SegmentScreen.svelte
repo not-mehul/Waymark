@@ -40,7 +40,8 @@
 
   const segment = $derived(model.segment(segmentId));
   const party = $derived(model.party);
-  let editing = $state(false);
+  // svelte-ignore state_referenced_locally
+  let editing = $state(ui.takeReopenEdit(segmentId));
 
   /** Back to the timeline, and the booking goes at once with Undo in the toast. */
   async function remove(s: Segment) {
@@ -207,12 +208,13 @@
     {party}
     oncancel={() => (editing = false)}
     onsaved={() => (editing = false)}
+    onreopen={() => (editing = true)}
   />
 {:else}
   <section class="screen" aria-labelledby="segment-title">
     <header class="screen-head">
       <button type="button" class="btn-icon" aria-label="Back" onclick={() => ui.back()}>
-        <Icon name="arrowLeft" />
+        <Icon name="chevronLeft" />
       </button>
       <h1 class="t-card-title ellipsis" id="segment-title">{segment ? segmentTitle(segment) : 'Booking'}</h1>
       {#if segment}

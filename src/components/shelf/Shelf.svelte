@@ -1,17 +1,21 @@
+<script lang="ts" module>
+  /** The shelf settles in card after card once a launch, never again on coming back to it. */
+  let settled = false;
+</script>
+
 <script lang="ts">
   import { liveQuery } from 'dexie';
   import { trips } from '../../state/app';
   import { loadExample } from '../../state/actions';
   import { arrangeShelf } from '../../state/shelf';
   import { segmentStart, segmentTitle } from '../../domain/model';
-  import { systemZone, todayIn } from '../../domain/time';
-  import { clock, day, dayCompact, relative } from '../../domain/time-text';
+  import { clock, dayCompact, relative } from '../../domain/time-text';
   import { ui } from '../../state/ui.svelte';
   import Fab from '../ui/Fab.svelte';
   import Icon from '../ui/Icon.svelte';
   import SectionHeader from '../ui/SectionHeader.svelte';
   import Waiting from '../ui/Waiting.svelte';
-  import { konami, play, secretTaps } from 'dusk-dawn';
+  import { eyebrowDate, konami, play, secretTaps } from 'dusk-dawn';
   import { flyBy, hatch } from '../../util/delight';
   import TripCard from './TripCard.svelte';
 
@@ -19,7 +23,7 @@
   let showArchived = $state(false);
 
   const now = Date.now();
-  const today = day(todayIn(systemZone(), now));
+  const today = eyebrowDate(new Date(now));
   // The one booking that comes next, whichever trip it is on: what the widget shows.
   const upNext = liveQuery(() => trips.nextAcrossTrips(Date.now(), 1));
   const next = $derived($upNext?.[0] ?? null);
@@ -29,6 +33,15 @@
     shelf !== null && shelf.active.length > 0 && (shelf.upcoming.length > 0 || shelf.past.length > 0)
   );
   const open = (tripId: string) => ui.go({ name: 'trip', tripId });
+
+  // The first time the shelf appears its trips rise one after another (style.md §11.2).
+  let arriving = $state(!settled);
+  $effect(() => {
+    if (!arriving || !shelf) return;
+    settled = true;
+    const done = setTimeout(() => (arriving = false), 1000);
+    return () => clearTimeout(done);
+  });
 
   // Easter eggs (style.md §11.3). The Konami code clears a paper plane for
   // take-off; seven taps on the title find where you are.
@@ -50,14 +63,9 @@
 <section class="screen shelf" aria-labelledby="shelf-title">
   <header class="masthead">
     <div>
-      <span class="t-section-label shelf-eyebrow">{today}</span>
-      <h1
-        class="t-page-title title-word"
-        id="shelf-title"
-        bind:this={title}
-        use:secretTaps={{ count: 7, onunlock: youAreHere }}
-      >
-        Waymark
+      <p class="eyebrow shelf-eyebrow">{today}</p>
+      <h1 class="t-page-title" id="shelf-title" use:secretTaps={{ count: 7, onunlock: youAreHere }}>
+        <em class="title-word" bind:this={title}>Waymark</em>
       </h1>
       <p class="t-tagline">Your whole trip, offline.</p>
     </div>
@@ -98,7 +106,7 @@
   {#if shelf}
     {#if shelf.active.length > 0}
       {#if grouped}<SectionHeader label="Under way" />{/if}
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.active as trip (trip.id)}
           <TripCard {trip} {now} onclick={() => open(trip.id)} />
         {/each}
@@ -122,7 +130,7 @@
       {/if}
     {:else}
       {#if grouped && shelf.upcoming.length > 0}<SectionHeader label="Ahead" />{/if}
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.upcoming as trip (trip.id)}
           <TripCard {trip} {now} onclick={() => open(trip.id)} />
         {/each}
@@ -131,7 +139,7 @@
 
     {#if shelf.past.length > 0}
       <SectionHeader label="Behind" />
-      <div class="trip-grid">
+      <div class="trip-grid" class:dd-stagger={arriving}>
         {#each shelf.past as trip (trip.id)}
           <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
         {/each}
@@ -144,7 +152,7 @@
         {showArchived ? 'Hide archived' : `Archived (${shelf.archived.length})`}
       </button>
       {#if showArchived}
-        <div class="trip-grid">
+        <div class="trip-grid" class:dd-stagger={arriving}>
           {#each shelf.archived as trip (trip.id)}
             <TripCard {trip} {now} dimmed onclick={() => open(trip.id)} />
           {/each}
@@ -155,7 +163,7 @@
     <Waiting label="Reading the shelf" />
   {/if}
 
-  <Fab label="Add trip" wide onclick={() => ui.open({ name: 'newTrip' })} />
+  <Fab label="Add trip" onclick={() => ui.open({ name: 'newTrip' })} />
 </section>
 
 <style>
@@ -225,7 +233,7 @@
   }
   /* The title that spins when you find where you are (an easter egg). */
   .title-word {
-    width: fit-content;
+    display: inline-block;
   }
   .masthead > :first-child {
     flex: 1 1 12rem;

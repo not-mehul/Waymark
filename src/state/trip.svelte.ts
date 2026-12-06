@@ -4,7 +4,6 @@
 // shows here without asking; the clock ticks once a minute for the "now"
 // line and the countdowns.
 
-import type { IconName } from '../util/icons';
 import { askForReminders } from './shell.svelte';
 import { ui } from './ui.svelte';
 import { liveQuery, type Subscription } from 'dexie';
@@ -32,20 +31,18 @@ export type TripTab = 'TIMELINE' | 'IDEAS' | 'PARTY' | 'COSTS';
 export const TRIP_TABS: readonly {
   id: TripTab;
   label: string;
-  icon: IconName;
   domId: string;
   controls: string;
 }[] = [
   {
     id: 'TIMELINE',
     label: 'Timeline',
-    icon: 'route',
     domId: 'trip-tab-timeline',
     controls: 'trip-tab-panel'
   },
-  { id: 'IDEAS', label: 'Ideas', icon: 'lightbulb', domId: 'trip-tab-ideas', controls: 'trip-tab-panel' },
-  { id: 'PARTY', label: 'Party', icon: 'users', domId: 'trip-tab-party', controls: 'trip-tab-panel' },
-  { id: 'COSTS', label: 'Expenses', icon: 'wallet', domId: 'trip-tab-costs', controls: 'trip-tab-panel' }
+  { id: 'IDEAS', label: 'Ideas', domId: 'trip-tab-ideas', controls: 'trip-tab-panel' },
+  { id: 'PARTY', label: 'Party', domId: 'trip-tab-party', controls: 'trip-tab-panel' },
+  { id: 'COSTS', label: 'Expenses', domId: 'trip-tab-costs', controls: 'trip-tab-panel' }
 ];
 
 const MINUTE = 60_000;
@@ -152,8 +149,14 @@ export class TripModel {
     return trips.setArchived(this.tripId, archived);
   }
 
-  deleteTrip(): Promise<void> {
-    return trips.deleteTrip(this.tripId);
+  /** Deleted at once, and offered back for a few seconds (style.md §8.12): Undo, not a typed confirmation. */
+  async deleteTrip(): Promise<void> {
+    const removed = await trips.deleteTrip(this.tripId);
+    if (!removed) return;
+    ui.notify(`Deleted “${removed.trip.name}”.`, 'info', {
+      label: 'Undo',
+      run: () => void trips.restoreTrip(removed)
+    });
   }
 
   dismissBanner(segmentId: string): Promise<void> {
@@ -172,7 +175,7 @@ export class TripModel {
   async deleteSegment(segmentId: string): Promise<void> {
     const removed = await trips.deleteSegment(segmentId);
     if (!removed) return;
-    ui.notify(`Removed “${segmentTitle(removed.segment)}”.`, 'info', {
+    ui.notify(`Deleted “${segmentTitle(removed.segment)}”.`, 'info', {
       label: 'Undo',
       run: () => void trips.restoreSegment(removed)
     });
@@ -180,9 +183,9 @@ export class TripModel {
 
   // — Ideas ——————————————————————————————————————————————————————————————
 
-  async addIdea(draft: IdeaDraft): Promise<void> {
-    if (draft.title.trim() === '') return;
-    await ideas.add(this.tripId, ideaFields(draft, this.dossier, this.costs.settle));
+  async addIdea(draft: IdeaDraft): Promise<Idea | null> {
+    if (draft.title.trim() === '') return null;
+    return ideas.add(this.tripId, ideaFields(draft, this.dossier, this.costs.settle));
   }
 
   setIdeaStatus(ideaId: string, status: IdeaStatus): Promise<void> {
@@ -201,7 +204,7 @@ export class TripModel {
   async deleteIdea(ideaId: string): Promise<void> {
     const removed = await ideas.delete(ideaId);
     if (!removed) return;
-    ui.notify(`Removed “${removed.title}”.`, 'info', { label: 'Undo', run: () => void ideas.save(removed) });
+    ui.notify(`Deleted “${removed.title}”.`, 'info', { label: 'Undo', run: () => void ideas.save(removed) });
   }
 
   /** A note about one person, for this trip only. Empty takes it away. */

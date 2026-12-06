@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fitSegments } from 'dusk-dawn';
   // The unscheduled half of the trip: places to see, food to try, walks to
   // take. Nothing here has a time on it, which is the point. Anything on the
   // list can be promoted onto the timeline, where it becomes an ordinary
@@ -63,7 +64,7 @@
   {/if}
 
   <!-- The same list, read three ways: by what it is, by where it is, and by the day it is pencilled in for. -->
-  <div class="segmented full" role="radiogroup" aria-label="Group ideas">
+  <div class="segmented full" role="radiogroup" aria-label="Group ideas" use:fitSegments>
     {#each GROUPINGS as option (option.value)}
       <button
         type="button"

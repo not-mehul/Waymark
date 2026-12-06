@@ -1,6 +1,8 @@
 <script lang="ts">
-  // The theme: System follows the device, Dusk and Dawn stay put. The full
-  // width of wherever it sits.
+  // The theme: System follows the device, Dusk and Dawn stay put. It sits on
+  // the right of Settings' theme row (style.md §8.17).
+  // The new side spreads from the tapped choice (reveal, style.md §11.2).
+  import { reveal } from 'dusk-dawn';
   import { settings } from '../../state/app';
   import type { ThemeChoice } from '../../state/settings.svelte';
 
@@ -11,13 +13,16 @@
   ];
 </script>
 
-<div class="segmented full" role="radiogroup" aria-label="Theme">
+<div class="segmented" role="radiogroup" aria-label="Theme">
   {#each CHOICES as choice (choice.value)}
     <button
       type="button"
       role="radio"
       aria-checked={settings.theme === choice.value}
-      onclick={() => settings.setTheme(choice.value)}>{choice.label}</button
+      onclick={(ev) => {
+        const value = choice.value;
+        if (value !== settings.theme) reveal(ev.currentTarget, () => settings.setTheme(value));
+      }}>{choice.label}</button
     >
   {/each}
 </div>

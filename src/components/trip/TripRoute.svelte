@@ -30,7 +30,6 @@
   import AddTraveler from './AddTraveler.svelte';
   import ScheduleIdea from './ScheduleIdea.svelte';
   import RemoveTraveler from './RemoveTraveler.svelte';
-  import DeleteTrip from './DeleteTrip.svelte';
   import EditTrip from './EditTrip.svelte';
   import OnlineExtras from './OnlineExtras.svelte';
   import Reminders from './Reminders.svelte';
@@ -138,8 +137,6 @@
         <Reminders />
       {:else if current.name === 'online'}
         <OnlineExtras />
-      {:else if current.name === 'delete'}
-        <DeleteTrip />
       {:else if current.name === 'budget'}
         <BudgetSheet />
       {:else if current.name === 'expense'}

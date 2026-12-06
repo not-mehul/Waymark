@@ -299,3 +299,23 @@ test('every trip, counted, from settings', async ({ page }) => {
   await expect(page.getByText(/1 trip still to come/)).toBeVisible();
   await noViolations(page);
 });
+
+test('a trip deleted from its menu goes at once, and Undo brings it back', async ({ page }) => {
+  await newTrip(page);
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('#shelf-title')).toBeVisible();
+  await expect(page.getByText('Deleted “Lisbon long weekend”.')).toBeVisible();
+  await expect(page.locator('.trip-grid').getByText('Lisbon long weekend')).toHaveCount(0);
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.trip-grid').getByText('Lisbon long weekend')).toBeVisible();
+});
+
+test('a half-filled new trip closed is discarded, and Undo opens it again as it was', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add trip' }).click();
+  await page.getByLabel('Name').fill('Porto');
+  await page.getByRole('dialog', { name: 'New trip' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('Discarded your draft.')).toBeVisible();
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('dialog', { name: 'New trip' }).getByLabel('Name')).toHaveValue('Porto');
+});

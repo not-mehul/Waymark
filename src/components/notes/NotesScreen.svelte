@@ -55,7 +55,7 @@
       aria-label="Back"
       onclick={() => ui.go({ name: 'trip', tripId: model.tripId })}
     >
-      <Icon name="arrowLeft" />
+      <Icon name="chevronLeft" />
     </button>
     <h1 class="t-card-title" id="notes-title">Details</h1>
   </header>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { WavyProgress, fitSegments } from 'dusk-dawn';
   import { tripEndDate, tripStartDate } from '../../domain/model';
   import { dateRange } from '../../domain/time-text';
   import type { TripBundle } from '../../share/trip-archive';
@@ -105,7 +106,7 @@
     <span class="t-field-label" id="import-mode"
       >{bundles.length === 1 ? 'This trip is' : 'Some of these are'} already here</span
     >
-    <div class="segmented full" role="radiogroup" aria-labelledby="import-mode">
+    <div class="segmented full" role="radiogroup" aria-labelledby="import-mode" use:fitSegments>
       <button type="button" role="radio" aria-checked={mode === 'merge'} onclick={() => (mode = 'merge')}
         >Merge</button
       >
@@ -131,6 +132,8 @@
     {skipped === 1 ? 'is' : 'are'} left out.
   </p>
 {/if}
+<!-- Long work shows it is going, with words saying what (style.md §8.21). -->
+{#if busy}<WavyProgress label={mode === 'merge' && overlapping ? 'Merging…' : 'Adding the trips…'} />{/if}
 <div class="btn-row">
   <button type="button" class="btn btn-muted" onclick={() => ui.close()}>Cancel</button>
   <button type="button" class="btn btn-primary" disabled={busy || !ready} onclick={confirm}>
